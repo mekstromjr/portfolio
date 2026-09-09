@@ -157,16 +157,17 @@
 
 - slug: audio-pipeline
   name: Archival audio cleanup
-  status: archived
+  status: in-progress
   featured: false
   public: false
   since: 2026
-  pitch: Hours-long tape and CD transfers, split into tracks, identified, and sorted.
+  pitch: Hours-long tape, record, and CD transfers, split into tracks, identified, and sorted.
   summary: >-
     Fingerprinting identifies commercial recordings; anything unmatched is treated as a home
     recording and transcribed with a CPU-sized speech-to-text model so decades of unlabeled
-    audio could be classified at all. Also untangled a library fractured by playlist names
-    written into album tags.
+    audio can be classified at all. Also untangled a library fractured by playlist names
+    written into album tags. Next step is folding it into vinyl as the stage that splits
+    record captures and delivers the tracks into Jellyfin.
   highlights: []
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
