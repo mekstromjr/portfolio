@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Resume · {{ site.name }}{% endblock %}
-{% block description %}{{ site.name }}: experience, projects, skills, and education. Print this page for a PDF.{% endblock %}
+{% block description %}{{ site.name }}: experience, projects, skills, and education.{% endblock %}
 {% block content %}
 <section class="hero hero-compact resume-head">
   <div>
@@ -8,7 +8,6 @@
     <h1 class="display">{{ site.name }}</h1>
     <p class="mono muted">{{ site.location }} · <a href="mailto:{{ site.email }}">{{ site.email }}</a> · <a href="{{ site.github }}">github.com/mekstromjr</a>{% if site.linkedin %} · <a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
   </div>
-  <p class="print-hint muted">Print this page for a clean single-column PDF.</p>
 </section>
 
 <section class="resume-section">
