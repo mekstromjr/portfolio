@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site.name }}{% endblock %} · meklab</title>
+<meta name="description" content="{% block description %}{{ site.tagline }}{% endblock %}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ site.site }}/{{ page.removesuffix('index.html') }}">
+<meta property="og:image" content="{{ site.site }}/static/og.svg">
+<meta name="theme-color" content="#f4efe6">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>meklab<span class="brand-tld">.net</span></a>
+  <nav aria-label="Primary">
+    <a href="/" {% if page == 'index.html' %}aria-current="page"{% endif %}>About</a>
+    <a href="/projects/" {% if page.startswith('projects') %}aria-current="page"{% endif %}>Projects</a>
+    <a href="/homelab/" {% if page.startswith('homelab') %}aria-current="page"{% endif %}>Homelab</a>
+    <a href="/resume/" {% if page.startswith('resume') %}aria-current="page"{% endif %}>Resume</a>
+  </nav>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+<footer class="colophon">
+  <div>
+    <p class="colophon-name">{{ site.name }} · {{ site.location }}</p>
+    <p><a href="mailto:{{ site.email }}">{{ site.email }}</a> · <a href="{{ site.github }}">GitHub</a>{% if site.linkedin %} · <a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
+  </div>
+  <p class="colophon-meta">Static site, built {{ built }} by a small Python generator and deployed by GitLab CI to Cloudflare Pages. Source of truth is a self-hosted GitLab; GitHub carries read-only mirrors.</p>
+</footer>
+</body>
+</html>

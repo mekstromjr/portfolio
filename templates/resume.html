@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Resume · {{ site.name }}{% endblock %}
+{% block description %}{{ site.name }}: experience, projects, skills, and education. Print this page for a PDF.{% endblock %}
+{% block content %}
+<section class="hero hero-compact resume-head">
+  <div>
+    <p class="eyebrow">Resume</p>
+    <h1 class="display">{{ site.name }}</h1>
+    <p class="mono muted">{{ site.location }} · <a href="mailto:{{ site.email }}">{{ site.email }}</a> · <a href="{{ site.github }}">github.com/mekstromjr</a>{% if site.linkedin %} · <a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
+  </div>
+  <p class="print-hint muted">Print this page for a clean single-column PDF.</p>
+</section>
+
+<section class="resume-section">
+  <h2>Experience</h2>
+  {% for job in site.experience %}
+  <article class="entry">
+    <div class="entry-head">
+      <h3>{{ job.role }} <span class="org">· {{ job.org }}</span></h3>
+      <p class="mono muted">{{ job.when }}</p>
+    </div>
+    <p>{{ job.summary }}</p>
+    {% if job.bullets %}
+    <ul class="ticks">
+      {% for b in job.bullets %}<li>{{ b }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if job.stack %}<p class="stack mono">{{ job.stack }}</p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="resume-section">
+  <h2>Projects</h2>
+  <p class="muted">Personal work, not employment. Detail on the <a href="/projects/">projects page</a>.</p>
+  {% for p in projects if p.featured %}
+  <article class="entry">
+    <div class="entry-head">
+      <h3>{{ p.name }}</h3>
+      <p class="mono muted">{{ p.status_label }} · since {{ p.since }}</p>
+    </div>
+    <p>{{ p.pitch }} {{ p.summary }}</p>
+    <p class="stack mono">{{ p.stack|join(' · ') }}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="resume-section">
+  <h2>Working with AI tools</h2>
+  <ul class="ticks">
+    {% for item in site.ai_practice %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="resume-section">
+  <h2>Skills</h2>
+  <dl class="skills">
+    {% for group in site.skills %}
+    <dt>{{ group.label }}</dt>
+    <dd>{{ group['items']|join(' · ') }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="resume-section">
+  <h2>Education</h2>
+  <article class="entry">
+    <div class="entry-head">
+      <h3>{{ site.education.degree }} <span class="org">· {{ site.education.school }}</span></h3>
+      <p class="mono muted">{{ site.education.when }}</p>
+    </div>
+    <p class="muted">Coursework: {{ site.education.coursework|join(', ') }}.</p>
+  </article>
+</section>
+{% endblock %}

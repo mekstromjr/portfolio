@@ -1,0 +1,185 @@
+# One source of truth for the meklab.net projects page and the GitHub profile README.
+# status: live | in-progress | archived     featured: shown on the home page
+# public: has a GitHub mirror (link rendered); otherwise the project is described only.
+
+- slug: meklab
+  name: meklab
+  status: live
+  featured: true
+  public: false
+  since: 2025
+  pitch: A three-node Kubernetes cluster at home, operated like production.
+  summary: >-
+    Migrated a Docker Compose estate on Proxmox to a highly available k3s cluster managed
+    by Flux. Vault-backed secrets through External Secrets Operator, Prometheus and Loki
+    observability deployed before any user-facing service, Traefik and cert-manager
+    ingress, Longhorn block storage, Garage object storage, KEDA scale-to-zero for
+    accessory services, and Authentik single sign-on in front of everything. The security
+    posture assumes public exposure even though reachability is private.
+  highlights:
+    - GitOps from a self-hosted GitLab CE, with CI reaching the cluster through an agent tunnel rather than a kubeconfig secret
+    - Split-horizon DNS across three resolvers, all managed by ExternalDNS
+    - Backup strategy across VMs, cluster volumes, and an offsite archive, with restores actually exercised
+  stack: [k3s, Flux, Vault, Longhorn, Traefik, Prometheus, Loki, Authentik, Proxmox, Tailscale]
+
+- slug: openclef
+  name: OpenClef
+  status: in-progress
+  featured: true
+  public: true
+  since: 2026
+  pitch: An open-source, self-hosted sheet music library for performers.
+  summary: >-
+    Existing tools are tablet-locked and single-user, or treat scores as generic files. OpenClef
+    models what musicians actually search by: works, arrangements, parts, instruments, and
+    composers. Product design and technical requirements documents were validated with
+    prospective users before implementation began. Full export to forScore is a first-class
+    requirement so the tool fits how musicians already perform.
+  highlights:
+    - Native authentication and a storage abstraction layer
+    - Chunked upload-and-parts pipeline
+    - Frontend framework chosen through a written decision document
+  stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
+
+- slug: ripper
+  name: DVD ripping appliance
+  status: live
+  featured: true
+  public: false
+  since: 2026
+  pitch: A 2009 MacBook Pro turned into a one-button DVD archiver for a grandfather.
+  summary: >-
+    Insert a disc, get a lossless rip, transferred to network staging, auto-ejected, with a
+    chime. No terminal, no login, no decisions. A FastAPI and htmx interface with server-sent
+    events shows progress in plain language. The ripper is an explicit SQLite-backed state
+    machine, so a bad disc, a dropped network, or a power cut resumes rather than restarts.
+  highlights:
+    - Pull-based deployment so the appliance updates itself over the mesh network
+    - TMDB metadata lookup so discs land in the library correctly named
+    - Audio CD support in progress
+  stack: [Python, FastAPI, htmx, SQLite, ffmpeg, mkvmerge]
+
+- slug: vinyl
+  name: vinyl
+  status: in-progress
+  featured: true
+  public: true
+  since: 2026
+  pitch: "Digitizing an inherited record collection: inventory, capture, QC, and library import."
+  summary: >-
+    A capture station with a kiosk interface, an inventory server with barcode accession
+    cards, and a pipeline from raw capture through track splitting and quality checks into
+    the media library. Built so a non-technical operator can run a whole session alone.
+  highlights:
+    - Two-pass silence-detection track splitting with ffmpeg, after rejecting in-memory approaches that fail on long sides
+    - Acoustic fingerprinting through AcoustID and MusicBrainz, with fingerprint failure used as a signal that a recording is home-made
+    - Printed accession cards with barcodes tie the physical record to its digital master
+  stack: [Python, FastAPI, ffmpeg, Chromaprint, MusicBrainz, ReportLab]
+
+- slug: recipe-pipeline
+  name: recipe-pipeline
+  status: live
+  featured: true
+  public: true
+  since: 2026
+  pitch: Handwritten family recipe cards, scanned, OCR'd, structured, and served from Mealie.
+  summary: >-
+    Scans go through a handwriting OCR model, then a text model turns noisy output into
+    well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
+    escalate to a stronger cloud vision model, and only the failed tail ever leaves the
+    machine. Results land in a self-hosted Mealie instance in the cluster.
+  highlights:
+    - Prompt regression harness that checks the structuring stage against every sample card
+    - Ingredient parsing on import, with a backfill for existing recipes
+    - Worker runs in-cluster against CPU-only inference sized deliberately for the hardware
+  stack: [Python, FastAPI, Ollama, Mealie, S3]
+
+- slug: scribe
+  name: scribe
+  status: live
+  featured: false
+  public: true
+  since: 2026
+  pitch: Send a link, PDF, or image to Slack; get a summary in thread and a full note in Obsidian.
+  summary: >-
+    A headless Slack-first service that extracts text, summarizes it through an LLM
+    gateway, writes a note into a vault, and can produce a narrated audio version with
+    chapter markers for an audiobook library.
+  highlights:
+    - Text-to-speech output as chaptered m4b files, deep-linked from the note
+    - Runs against local CPU inference with a documented context budget
+  stack: [Python, Slack API, Ollama, Kokoro TTS, Obsidian]
+
+- slug: yardwise
+  name: YardWise
+  status: live
+  featured: false
+  public: true
+  since: 2026
+  pitch: A garden journal built for one family, handed over with an AI-readable maintainer manual.
+  summary: >-
+    Django with server-rendered templates and htmx, phone-first, no build step. The owner
+    is non-technical, so the repo ships a handover manual written for an AI assistant with
+    a project-scoped token: the owner directs, the assistant edits, the pipeline gates the
+    release.
+  highlights:
+    - Property map, plant inventory with filters, sharing between family accounts
+    - Release is a semver tag; Flux image automation promotes it with no manual deploy step
+    - Project-only membership and a scoped token keep the blast radius to one repo
+  stack: [Python, Django, htmx, PostgreSQL, Flux]
+
+- slug: mekchess
+  name: mekchess
+  status: in-progress
+  featured: false
+  public: true
+  since: 2026
+  pitch: Chess engines, neural nets, and Lichess bots in Rust, self-hosted.
+  summary: >-
+    A long-term playground in Rust: a Cargo workspace with a core move generator checked
+    against an established oracle, with engines and a Lichess bot planned on top.
+  highlights:
+    - FEN parsing and board representation with property-style tests against a reference library
+  stack: [Rust]
+
+- slug: pocket-agc
+  name: pocket-agc
+  status: in-progress
+  featured: false
+  public: true
+  since: 2026
+  pitch: A jailbroken smartphone as a faithful drop-in replacement for the Apollo Guidance Computer.
+  summary: >-
+    Research and design scaffold for running an Apollo Guidance Computer emulation on a
+    phone with a period-faithful DSKY interface.
+  highlights: []
+  stack: [Research]
+
+- slug: audio-pipeline
+  name: Archival audio cleanup
+  status: archived
+  featured: false
+  public: false
+  since: 2026
+  pitch: Hours-long tape and CD transfers, split into tracks, identified, and sorted.
+  summary: >-
+    Fingerprinting identifies commercial recordings; anything unmatched is treated as a home
+    recording and transcribed with a CPU-sized speech-to-text model so decades of unlabeled
+    audio could be classified at all. Also untangled a library fractured by playlist names
+    written into album tags.
+  highlights: []
+  stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
+
+- slug: wits-and-wagers
+  name: Wits and Wagers
+  status: live
+  featured: false
+  public: false
+  since: 2025
+  pitch: A multiplayer party game with a large tabletop question pack, deployed to the cluster.
+  summary: >-
+    Containerized and deployed from the private registry. Evaluated LLM-generated trivia
+    and measured that small models fix answer shape but not facts, so the shipped pack is
+    the curated tabletop one.
+  highlights: []
+  stack: [TypeScript, Next.js]

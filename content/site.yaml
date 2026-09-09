@@ -1,0 +1,98 @@
+name: Michael Ekstrom
+tagline: Platform engineer in training. I build infrastructure the way a real platform team would, then ship software on top of it for people who will never open a terminal.
+location: Salt Lake City, Utah
+email: michael.ekstrom@me.com
+github: https://github.com/mekstromjr
+linkedin: ""   # fill in the public profile URL
+site: https://meklab.net
+
+# Short paragraphs for the home page. Plain prose, no metrics that are not in the dossier.
+intro:
+  - >-
+    I am a computer science student at the University of Utah, graduating in spring 2028,
+    and most recently the engineer who owned SimpleCitizen's internal retrieval platform
+    end to end: requirements, architecture, implementation, CI/CD, and the documentation
+    that let someone else run it.
+  - >-
+    Outside of work I run meklab, a three-node Kubernetes cluster in my home that I operate
+    like production: GitOps, Vault-backed secrets, observability before any user-facing
+    service, and a security posture that assumes the thing is publicly exposed even though
+    it never is. The projects on this site run there.
+  - >-
+    The through-line is building for real users. A DVD-ripping appliance whose only user is
+    a grandfather. A recipe archive digitized from a grandmother's handwritten cards. A
+    garden journal for a parent. Each one had to survive contact with someone who did not
+    care how it worked.
+
+now:
+  - Algorithms and Computer Networks, fall 2026
+  - Mirroring my active projects to GitHub and making meklab.net a proper front door
+  - Open to platform, backend, and AI-tooling roles
+
+experience:
+  - role: Web-Development Intern
+    org: SimpleCitizen
+    where: Salt Lake City, Utah
+    when: Jul 2025 – Sep 2026
+    summary: >-
+      Title of record was intern. By the end of the 14-month contract I owned the internal
+      RAG platform end to end.
+    bullets:
+      - Wrote the product requirements and technical design for SC-RAG v2 and drove both to accepted status.
+      - "Redefined the platform after a company pivot: serve internal non-technical staff, replace self-hosted inference with an API gateway, and guarantee immigration PII never leaves company infrastructure."
+      - Designed the PII-scrubbing boundary so neither the vector store nor any external LLM API ever receives customer data.
+      - Replaced an underused self-hosted GPU host with OpenRouter as a routed gateway.
+      - "Built the production path: GitLab CI with a tag-gated deploy, EC2 bootstrap, secrets via AWS SSM, OAuth, Cloudflare Tunnel ingress."
+      - Added Alembic migrations, an SQLAdmin interface, a Typer management CLI, and S3-backed preview storage.
+      - Shipped features and fixes in the Django, Graphene GraphQL, and Celery product codebase under team review standards.
+    stack: Python, Django, Graphene, Celery, PostgreSQL, Docker Compose, GitLab CI, AWS, Cloudflare, OpenRouter
+
+  - role: Shuttle Driver and Dispatcher
+    org: University of Utah
+    where: Salt Lake City, Utah
+    when: May 2021 – Dec 2025
+    summary: >-
+      Four and a half years of continuous employment while carrying a full course load,
+      including ADA paratransit service and dispatch duties. Current Class B CDL with
+      passenger endorsement.
+    bullets: []
+    stack: ""
+
+  - role: Assistant to the President
+    org: Volunteer service, Bucharest, Romania
+    where: Romania
+    when: 2018 – 2020
+    summary: >-
+      Two years of full-time volunteer service abroad. Directed and supported forty
+      full-time volunteers, managed nationwide logistics and legal residency, and sat on the
+      team that planned the operation's COVID-19 response. Worked daily in Romanian.
+    bullets: []
+    stack: ""
+
+education:
+  school: University of Utah
+  degree: B.S., Computer Science
+  when: Expected spring 2028
+  coursework:
+    - Algorithms
+    - Computer Networks
+    - Engineering Probability and Statistics
+    - Models of Computation
+
+ai_practice:
+  - Author a personal library of Claude Code skills, scoped subagents, and project context files so an agent produces correct work on the first pass.
+  - Built and operate an MCP server exposing internal infrastructure to agents over an authenticated endpoint, plus an LLM gateway centralizing routing and key custody.
+  - Run scheduled autonomous agents against real systems, including a weekly security-advisory review that diffs a service inventory against upstream advisories.
+  - "Apply AI where it is the right tool: fingerprint failure as a classifier, speech-to-text for unlabeled archival audio, handwriting OCR for scanned cards. Each chosen after a written evaluation of alternatives."
+
+skills:
+  - label: Production and professional
+    items: [Python, Django, GraphQL, Celery, PostgreSQL, Docker, GitLab CI/CD, Linux, AWS, REST API design]
+  - label: Personal infrastructure
+    items: [Kubernetes (k3s), Flux, Helm, HashiCorp Vault, Prometheus, Grafana, Loki, Traefik, cert-manager, Longhorn, KEDA, Proxmox, Authentik, Tailscale, Cloudflare, S3-compatible storage, FastAPI, htmx, SQLite, ffmpeg]
+  - label: AI and ML engineering
+    items: [RAG architecture, vector stores, PII scrubbing, LLM gateways and routing, Model Context Protocol, agent design, Claude Code tooling, speech-to-text, OCR, audio fingerprinting]
+  - label: Practice
+    items: [PRDs and technical design docs, architecture decision records, code review, runbooks, incident response, designing for non-technical users]
+  - label: Languages
+    items: [English (native), Romanian (professional working proficiency)]

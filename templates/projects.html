@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Projects · {{ site.name }}{% endblock %}
+{% block description %}Infrastructure, archival pipelines, and applications built for real users. Source on a self-hosted GitLab, mirrored to GitHub.{% endblock %}
+{% block content %}
+<section class="hero hero-compact">
+  <p class="eyebrow">Projects</p>
+  <h1 class="display">Things I run, and the people they are for.</h1>
+  <p class="lede">Everything here runs on the <a href="/homelab/">meklab cluster</a>. Public projects link to a read-only GitHub mirror; the source of truth is a self-hosted GitLab.</p>
+  <p class="legend mono">
+    <span class="stamp" data-status="live">Live</span> in daily use
+    <span class="stamp" data-status="in-progress">In progress</span> active development
+    <span class="stamp" data-status="archived">Archived</span> finished or superseded
+  </p>
+</section>
+
+<ol class="project-list">
+  {% for p in projects %}
+  <li class="project project-full" id="{{ p.slug }}" data-status="{{ p.status }}">
+    <div class="project-meta">
+      <span class="stamp">{{ p.status_label }}</span>
+      <span class="since mono">since {{ p.since }}</span>
+      {% if p.github %}<a class="mono" href="{{ p.github }}">github.com/mekstromjr/{{ p.slug }}</a>{% else %}<span class="mono muted">private source</span>{% endif %}
+    </div>
+    <div class="project-body">
+      <h2><a href="#{{ p.slug }}">{{ p.name }}</a></h2>
+      <p class="pitch">{{ p.pitch }}</p>
+      <p>{{ p.summary }}</p>
+      {% if p.highlights %}
+      <ul class="ticks">
+        {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <p class="stack mono">{{ p.stack|join(' · ') }}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

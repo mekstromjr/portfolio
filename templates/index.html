@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Salt Lake City · Computer Science, University of Utah · class of 2028</p>
+  <h1 class="display">{{ site.name }}</h1>
+  <p class="lede">{{ site.tagline }}</p>
+  <div class="hero-actions">
+    <a class="btn" href="/projects/">See the projects</a>
+    <a class="btn btn-ghost" href="/resume/">Resume</a>
+    <a class="btn btn-ghost" href="{{ site.github }}">GitHub</a>
+  </div>
+</section>
+
+<section class="two-col">
+  <div class="prose">
+    {% for para in site.intro %}
+    <p>{{ para }}</p>
+    {% endfor %}
+  </div>
+  <aside class="now card">
+    <h2 class="card-title">Now</h2>
+    <ul class="plain">
+      {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+  </aside>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Selected work</h2>
+    <a class="more" href="/projects/">All {{ projects|length }} projects</a>
+  </div>
+  <ol class="project-grid">
+    {% for p in featured %}
+    <li class="project" data-status="{{ p.status }}">
+      <div class="project-head">
+        <span class="stamp">{{ p.status_label }}</span>
+        <span class="since mono">since {{ p.since }}</span>
+      </div>
+      <h3><a href="/projects/#{{ p.slug }}">{{ p.name }}</a></h3>
+      <p>{{ p.pitch }}</p>
+      <p class="stack mono">{{ p.stack|join(' · ') }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="two-col">
+  <div>
+    <h2>Working with AI tools</h2>
+    <p class="muted">Not a line on a skills list. The artifacts are the claim.</p>
+    <ul class="ticks">
+      {% for item in site.ai_practice %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h2>Most recently</h2>
+    {% set job = site.experience[0] %}
+    <p class="muted mono">{{ job.org }} · {{ job.when }}</p>
+    <p>{{ job.summary }}</p>
+    <p><a class="more" href="/resume/">Full resume</a></p>
+  </div>
+</section>
+{% endblock %}
