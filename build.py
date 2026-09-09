@@ -1,0 +1,96 @@
+"""Render content/*.yaml through templates/ into dist/.
+
+    uv run python build.py            # site -> dist/
+    uv run python build.py --profile  # also render the GitHub profile README -> dist-profile/README.md
+"""
+from __future__ import annotations
+
+import datetime as dt
+import shutil
+import sys
+from pathlib import Path
+
+import markdown
+import yaml
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+ROOT = Path(__file__).parent
+DIST = ROOT / "dist"
+PROFILE_DIST = ROOT / "dist-profile"
+
+STATUS_LABEL = {"live": "Live", "in-progress": "In progress", "archived": "Archived"}
+
+PAGES = {
+    "index.html": "index.html",
+    "projects.html": "projects/index.html",
+    "homelab.html": "homelab/index.html",
+    "resume.html": "resume/index.html",
+}
+
+
+def load() -> dict:
+    site = yaml.safe_load((ROOT / "content/site.yaml").read_text())
+    projects = yaml.safe_load((ROOT / "content/projects.yaml").read_text())
+    for p in projects:
+        p["status_label"] = STATUS_LABEL[p["status"]]
+        p["github"] = f"{site['github']}/{p['slug']}" if p.get("public") else None
+    return {
+        "site": site,
+        "projects": projects,
+        "featured": [p for p in projects if p.get("featured")],
+        "year": dt.date.today().year,
+        "built": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d"),
+    }
+
+
+def env() -> Environment:
+    e = Environment(
+        loader=FileSystemLoader(ROOT / "templates"),
+        autoescape=select_autoescape(["html"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    e.filters["md"] = lambda s: markdown.markdown(s or "")
+    return e
+
+
+def build_site(ctx: dict) -> None:
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    DIST.mkdir()
+    e = env()
+    for tpl, out in PAGES.items():
+        target = DIST / out
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(e.get_template(tpl).render(**ctx, page=out))
+    shutil.copytree(ROOT / "static", DIST / "static")
+    (DIST / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://meklab.net/sitemap.xml\n")
+    urls = "".join(f"<url><loc>https://meklab.net/{o.removesuffix('index.html')}</loc></url>" for o in PAGES.values())
+    (DIST / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    )
+    # Cloudflare Pages: security headers for every response.
+    (DIST / "_headers").write_text(
+        "/*\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  X-Frame-Options: DENY\n"
+        "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
+        "  Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'none'; frame-ancestors 'none'\n"
+    )
+
+
+def build_profile(ctx: dict) -> None:
+    PROFILE_DIST.mkdir(exist_ok=True)
+    e = Environment(loader=FileSystemLoader(ROOT / "templates"), trim_blocks=True, lstrip_blocks=True)
+    (PROFILE_DIST / "README.md").write_text(e.get_template("profile-readme.md").render(**ctx))
+
+
+if __name__ == "__main__":
+    ctx = load()
+    build_site(ctx)
+    print(f"site -> {DIST} ({sum(1 for _ in DIST.rglob('*') if _.is_file())} files)")
+    if "--profile" in sys.argv:
+        build_profile(ctx)
+        print(f"profile -> {PROFILE_DIST / 'README.md'}")

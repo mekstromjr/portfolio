@@ -1,0 +1,9 @@
+[project]
+name = "meklab-portfolio"
+version = "0.1.0"
+description = "Static generator for meklab.net"
+requires-python = ">=3.12"
+dependencies = ["jinja2>=3.1", "pyyaml>=6.0", "markdown>=3.6"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
