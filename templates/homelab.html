@@ -11,11 +11,12 @@
 <section class="prose">
   <h2>Principles</h2>
   <dl class="principles">
-    <dt>Education first</dt><dd>It is a learning environment. Understanding comes before automation.</dd>
-    <dt>Future-me optimization</dt><dd>Invest in setup to reduce maintenance. Runbooks, tickets, and design docs are part of the deliverable.</dd>
-    <dt>Clear environment boundaries</dt><dd>Strict separation between dev, staging, and production.</dd>
-    <dt>DNS is public, reachability is private</dt><dd>Names resolve publicly; packets only arrive over a mesh VPN with tag-based ACLs. This site is the one exception, and it lives on Cloudflare, not in the cluster.</dd>
-    <dt>Containers are disposable, data is not</dt><dd>Every stateful volume has a backup with a tested restore.</dd>
+    <dt>Education first</dt><dd>A lab and a playground before it is a production platform. Reliability matters, but not at the cost of slowing experimentation or adding mental overhead.</dd>
+    <dt>Future-me optimization</dt><dd>Spend more effort up front when it cuts long-term maintenance, ambiguity, or decision fatigue. Infrastructure as code throughout, with as little configuration inside services and UIs as possible.</dd>
+    <dt>Enterprise emulation</dt><dd>Follow industry standards and best practices, and emulate real enterprise patterns within reason.</dd>
+    <dt>Good neighbor</dt><dd>The home network stays fast and up. The lab can be in the middle of a catastrophe and everyone else in the house should still be streaming without noticing.</dd>
+    <dt>Default in-house</dt><dd>Where practical, infrastructure and tooling are hosted and run internally. This site is a deliberate exception: it runs on Cloudflare Pages so it can be public without exposing the cluster.</dd>
+    <dt>Documentation determination</dt><dd>Documentation is comprehensive, consistent, and kept up to date.</dd>
   </dl>
 </section>
 
