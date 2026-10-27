@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_dsky.html" import dsky %}
-{% block scripts %}<script src="/static/dsky.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('dsky.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% set live_count = projects|selectattr("status", "equalto", "live")|list|length %}
 {% set building_count = projects|selectattr("status", "equalto", "in-progress")|list|length %}
@@ -53,7 +53,7 @@
           {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
         </ul>
       </div>
-      <img class="portrait" src="/static/michael.jpg" alt="{{ site.name }}" width="640" height="640">
+      <img class="portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640">
     </div>
     {% elif p.id == "projects" %}
     <div class="section-head">

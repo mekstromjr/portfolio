@@ -9,13 +9,14 @@
 <meta property="og:description" content="{{ self.description() }}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ site.site }}/{{ page.removesuffix('index.html') }}">
-<meta property="og:image" content="{{ site.site }}/static/og.svg">
+<meta property="og:image" content="{{ site.site }}{{ asset('og.svg') }}">
 <meta name="theme-color" content="#1f2429">
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 {% block scripts %}{% endblock %}
 </head>
 <body class="page-{{ page.split('/')[0].removesuffix('.html') }}">
