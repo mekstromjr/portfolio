@@ -22,7 +22,12 @@
         <span class="el-field"><span class="el-label">NOUN</span><span class="el-digits">{{ digit("noun", 0, initial.noun[0]) }}{{ digit("noun", 1, initial.noun[1]) }}</span></span>
       </div>
       {% for reg in ["r1", "r2", "r3"] %}
-      <div class="el-register">{{ register(reg, initial[reg]) }}</div>
+      {% set label = initial.labels[loop.index0] %}
+      <div class="el-register">
+        <button type="button" class="reg-info" data-reg="{{ reg }}" aria-describedby="tip-{{ reg }}"{% if not label %} hidden{% endif %}><span aria-hidden="true">i</span><span class="visually-hidden">What R{{ loop.index }} shows</span></button>
+        <span class="reg-tip" id="tip-{{ reg }}" role="tooltip">R{{ loop.index }} · <span class="reg-tip-text">{{ label }}</span></span>
+        {{ register(reg, initial[reg]) }}
+      </div>
       {% endfor %}
     </div>
   </div>
