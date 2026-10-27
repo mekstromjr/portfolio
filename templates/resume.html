@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Resume · {{ site.name }}{% endblock %}
+{% block title %}Résumé · {{ site.name }}{% endblock %}
 {% block description %}{{ site.name }}: experience, projects, skills, and education.{% endblock %}
 {% block content %}
 <section class="hero hero-compact resume-head">
   <div>
-    <p class="eyebrow">Resume</p>
+    <p class="eyebrow">Résumé</p>
     <h1 class="display">{{ site.name }}</h1>
     <p class="mono muted">{{ site.location }} · <a href="mailto:{{ site.email }}">{{ site.email }}</a> · <a href="{{ site.github }}">github.com/mekstromjr</a>{% if site.linkedin %} · <a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
   </div>

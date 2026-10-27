@@ -13,7 +13,7 @@
   {"id": "about", "noun": "01", "label": "About me", "regs": [reg|format(2028), reg|format(14), reg|format(public_count)], "legend": "R1 graduating class · R2 months as an intern · R3 public repositories"},
   {"id": "projects", "noun": "02", "label": "Projects", "regs": [reg|format(projects|length), reg|format(live_count), reg|format(building_count)], "legend": "R1 projects · R2 live · R3 in progress"},
   {"id": "homelab", "noun": "03", "label": "Homelab", "regs": [reg|format(hosts), reg|format(pods), reg|format(commit_total)], "legend": "R1 servers · R2 running pods · R3 commits since January"},
-  {"id": "resume", "noun": "04", "label": "Resume", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "legend": "R1 positions · R2 technical projects · R3 graduating class"},
+  {"id": "resume", "noun": "04", "label": "Résumé", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "legend": "R1 positions · R2 technical projects · R3 graduating class"},
   {"id": "contact", "noun": "05", "label": "Contact", "regs": ["", "", ""], "legend": "Registers clear. Standing by."},
 ] %}
 {% set first = programs[0] %}
@@ -90,9 +90,9 @@
       {% endfor %}
     </div>
     {% elif p.id == "resume" %}
-    <h2>Resume</h2>
+    <h2>Résumé</h2>
     <p class="panel-lede">Fourteen months owning an internal AI search tool at SimpleCitizen, four and a half years of campus passenger service, two years leading volunteers in Romania, and the projects on this site.</p>
-    <p class="hero-actions"><a class="btn" href="/resume/">Open the resume</a></p>
+    <p class="hero-actions"><a class="btn" href="/resume/">Open the résumé</a></p>
     {% elif p.id == "contact" %}
     <h2>Contact</h2>
     <ul class="contact-list">

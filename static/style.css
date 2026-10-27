@@ -39,7 +39,14 @@ a:hover { color: var(--accent-hi); text-decoration: underline; text-decoration-t
 .plain { list-style: none; padding: 0; margin: 0; }
 
 /* Masthead */
-.masthead { max-width: var(--max); margin: 0 auto; padding: 1.4rem 1.5rem 0 var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+/* Floating top bar: a separate console panel that stays near the top while the page scrolls beneath.
+   To go back to a bar that scrolls away, drop position/top/z-index (and the html scroll-padding). */
+html { scroll-padding-top: 5.5rem; }
+.masthead { position: sticky; top: .75rem; z-index: 20; width: min(calc(var(--max) - 2rem), calc(100% - 1.5rem)); margin: .75rem auto 0;
+  padding: .65rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap;
+  background: rgba(46, 53, 60, .9); border: 1px solid #4a535c; border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .06);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .brand { display: inline-flex; align-items: center; gap: .5rem; font: 600 1.55rem/1 var(--silk); letter-spacing: .01em; color: var(--paper); }
 .brand:hover { text-decoration: none; color: var(--paper); }
 .brand-mark { width: 28px; height: 28px; flex: none; }
@@ -317,13 +324,13 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .page-resume .entry .org { font-weight: 500; color: #5c4a38; }
 .page-resume .eyebrow { color: #5f7646; }
 .page-resume .muted, .page-resume .stack, .page-resume .since { color: #6d5b48; }
-.page-resume a { color: #8f4f22; }
-.page-resume a:hover { color: #5e3214; }
+.page-resume main a { color: #8f4f22; }
+.page-resume main a:hover { color: #5e3214; }
 .page-resume .entry { border-top-color: #ddcfb6; }
 .page-resume .resume-section > h2 + .entry, .page-resume .resume-section > h2 + p + .entry { border-top: 0; }
 .page-resume .ticks li::before { border-color: #a8693a; }
 .page-resume .skills dt { color: #5f7646; }
-.page-resume :focus-visible { outline-color: #8f4f22; }
+.page-resume main :focus-visible { outline-color: #8f4f22; }
 
 /* Footer */
 .colophon { max-width: var(--max); margin: 0 auto; padding: 1.6rem 1.5rem 2.4rem var(--gutter); border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font: 500 1rem/1.4 var(--silk); color: var(--dim); }
@@ -333,9 +340,15 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 
 @media (max-width: 46rem) {
   :root { --gutter: 1.25rem; }
-  .masthead { padding-left: 1.25rem; }
-  .masthead nav { gap: 1.1rem; }
+  .masthead { padding: .5rem .8rem; flex-wrap: nowrap; }
+  .masthead nav { gap: .85rem; }
+  .masthead nav a { font-size: .98rem; }
+  .brand { font-size: 1.3rem; }
+  .brand-mark { width: 22px; height: 22px; }
+  .brand-tld { display: none; }
 }
+
+@media (max-width: 22rem) { .masthead { flex-wrap: wrap; } }
 
 @media print {
   html, body { background: #fff; color: #000; font-size: 10.5pt; }
