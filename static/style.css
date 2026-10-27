@@ -93,8 +93,16 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .roles { display: flex; flex-wrap: wrap; margin: -.4rem 0 1.3rem; font: 500 clamp(1.15rem, 2.2vw, 1.45rem)/1.25 var(--silk); letter-spacing: .03em; color: var(--paper-soft); }
 .roles span { white-space: nowrap; }
 .roles span:not(:last-child)::after { content: "/"; color: var(--accent); margin: 0 .55em; }
-.hero-dsky { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem); gap: 3rem; align-items: start; }
-@media (max-width: 52rem) { .hero-dsky { grid-template-columns: 1fr; gap: 2rem; } }
+/* Desktop: copy and program list on the left, DSKY on the right.
+   Phones: copy, then the DSKY, then the program list, so a tap and the DSKY's response are on screen together. */
+.hero-dsky { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem); grid-template-areas: "copy dsky" "programs dsky"; grid-template-rows: auto 1fr; column-gap: 3rem; align-items: start; }
+.hero-copy { grid-area: copy; }
+.programs { grid-area: programs; }
+.dsky-wrap { grid-area: dsky; }
+@media (max-width: 52rem) {
+  .hero-dsky { grid-template-columns: 1fr; grid-template-areas: "copy" "dsky" "programs"; grid-template-rows: auto; row-gap: 1.6rem; }
+  .programs { margin-top: 0; }
+}
 .programs { list-style: none; padding: 0; margin: 1.8rem 0 0; display: grid; gap: .45rem; max-width: 26rem; }
 .program-link { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem .85rem .5rem; border: 1px solid var(--rule); border-radius: 3px; color: var(--paper); background: var(--panel); }
 .program-link:hover { text-decoration: none; border-color: var(--accent); color: var(--paper); }
@@ -104,6 +112,11 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .program-link[aria-current="true"] .program-code { color: var(--accent); }
 
 .dsky-wrap { container-type: inline-size; }
+.dsky-placard { display: grid; gap: .15rem; margin: 0 0 .7rem; }
+.placard-title { font: 600 1.15rem/1.15 var(--silk); letter-spacing: .04em; color: var(--paper); }
+.placard-sub { font-size: .92rem; line-height: 1.35; color: var(--dim); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.js .dsky-legend { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
 .dsky-legend { margin: .7rem 0 0; font: 500 1rem/1.35 var(--silk); letter-spacing: .02em; color: var(--console); min-height: 1.35em; }
 .dsky-about { margin-top: .5rem; color: var(--paper-soft); font-size: .95rem; }
 .dsky-about summary { cursor: pointer; font: 500 1rem/1.3 var(--silk); letter-spacing: .02em; color: var(--dim); width: max-content; }
@@ -130,7 +143,22 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
   color: #1c2a17; background: #1c2a17; transition: background .05s, color .05s; }
 .el-lamp.on { background: var(--el); color: #0b120c; box-shadow: 0 0 .9em rgba(166,242,92,.55); }
 .el-digits, .el-register { display: flex; justify-content: flex-end; gap: .22em; }
-.el-register { padding-top: .45em; border-top: .14em solid rgba(166, 242, 92, .55); }
+.el-register { position: relative; align-items: center; padding-top: .45em; border-top: .14em solid rgba(166, 242, 92, .55); }
+
+/* Register info markers: a faint "i" in the empty space left of each register; hover, focus or tap shows what it holds. */
+.reg-info { display: none; }
+.js .reg-info:not([hidden]) { display: flex; align-items: center; justify-content: center; margin-right: auto; position: relative;
+  width: 1.45em; height: 1.45em; padding: 0; border-radius: 50%; border: .1em solid rgba(166, 242, 92, .5); background: transparent;
+  color: rgba(166, 242, 92, .75); font: 600 1em/1 var(--serif); font-style: italic; cursor: pointer; }
+.reg-info::before { content: ""; position: absolute; inset: -.55em; }   /* larger tap target */
+.reg-info:hover, .reg-info:focus-visible, .el-register.open .reg-info { border-color: var(--el); color: #0b120c; background: var(--el); }
+.reg-info:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reg-tip { display: none; position: absolute; left: 0; bottom: calc(100% + .15em); z-index: 5; padding: .35rem .55rem .3rem; border-radius: 3px;
+  background: #0b120c; border: 1px solid var(--el); color: var(--el); font: 500 .95rem/1.2 var(--silk); letter-spacing: .03em; white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45); pointer-events: none; }
+.js .el-register:has(.reg-info:not([hidden]):hover) .reg-tip,
+.js .el-register:has(.reg-info:not([hidden]):focus-visible) .reg-tip,
+.js .el-register.open .reg-tip { display: block; }
 .dg, .sg { display: block; width: 1.18em; height: 2em; }
 .dg svg, .sg svg { display: block; width: 100%; height: 100%; }
 .dg polygon, .sg polygon { fill: #111a0d; transition: fill .05s; }
