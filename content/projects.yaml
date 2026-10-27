@@ -3,12 +3,13 @@
 # public: has a GitHub mirror (link rendered); otherwise the project is described only.
 
 - slug: meklab
+  group: platform
   name: meklab
   status: live
   featured: true
   public: false
   since: 2025
-  pitch: A three-node Kubernetes cluster at home, operated like production.
+  pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   summary: >-
     Migrated a Docker Compose estate on Proxmox to a highly available k3s cluster managed
     by Flux. Vault-backed secrets through External Secrets Operator, Prometheus and Loki
@@ -23,6 +24,7 @@
   stack: [k3s, Flux, Vault, Longhorn, Traefik, Prometheus, Loki, Authentik, Proxmox, Tailscale]
 
 - slug: openclef
+  group: apps
   name: OpenClef
   status: in-progress
   featured: true
@@ -42,6 +44,7 @@
   stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
 
 - slug: ripper
+  group: archival
   name: DVD ripping appliance
   status: live
   featured: true
@@ -60,12 +63,13 @@
   stack: [Python, FastAPI, htmx, SQLite, ffmpeg, mkvmerge]
 
 - slug: vinyl
+  group: archival
   name: vinyl
   status: in-progress
   featured: true
   public: true
   since: 2026
-  pitch: "Digitizing an inherited record collection: inventory, capture, QC, and library import."
+  pitch: An inherited record collection, digitized one side at a time.
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
     cards, and a pipeline from raw capture through track splitting and quality checks into
@@ -77,12 +81,13 @@
   stack: [Python, FastAPI, ffmpeg, Chromaprint, MusicBrainz, ReportLab]
 
 - slug: recipe-pipeline
+  group: archival
   name: recipe-pipeline
   status: live
   featured: true
   public: true
   since: 2026
-  pitch: Handwritten family recipe cards, scanned, OCR'd, structured, and served from Mealie.
+  pitch: A grandmother's handwritten recipe cards, read by OCR and served from a family recipe app.
   summary: >-
     Scans go through a handwriting OCR model, then a text model turns noisy output into
     well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
@@ -95,22 +100,25 @@
   stack: [Python, FastAPI, Ollama, Mealie, S3]
 
 - slug: scribe
+  group: platform
   name: scribe
   status: live
-  featured: false
+  featured: true
   public: true
   since: 2026
-  pitch: Send a link, PDF, or image to Slack; get a summary in thread and a full note in Obsidian.
+  pitch: Send a link, PDF, or image to Slack; get a summary, the full note, and a narrated version back in thread.
   summary: >-
-    A headless Slack-first service that extracts text, summarizes it through an LLM
-    gateway, writes a note into a vault, and can produce a narrated audio version with
-    chapter markers for an audiobook library.
+    A Slack bot running in the cluster. It reads a document's embedded text first and
+    falls back to OCR only for pages with none, so a 39-page PDF finishes in about half a
+    second instead of an estimated 15 to 25 minutes. Everything runs on local, CPU-only
+    models, so documents never leave my own hardware.
   highlights:
-    - Text-to-speech output as chaptered m4b files, deep-linked from the note
-    - Runs against local CPU inference with a documented context budget
-  stack: [Python, Slack API, Ollama, Kokoro TTS, Obsidian]
+    - Full note delivered in thread as PDF, Markdown, or Word, chosen per user
+    - Optional narrated audio as chaptered m4b files in the audiobook library
+  stack: [Python, Slack API, Ollama, Kokoro TTS]
 
 - slug: yardwise
+  group: apps
   name: YardWise
   status: live
   featured: false
@@ -129,6 +137,7 @@
   stack: [Python, Django, htmx, PostgreSQL, Flux]
 
 - slug: mekchess
+  group: experiments
   name: mekchess
   status: in-progress
   featured: false
@@ -143,6 +152,7 @@
   stack: [Rust]
 
 - slug: pocket-agc
+  group: experiments
   name: pocket-agc
   status: in-progress
   featured: false
@@ -156,6 +166,7 @@
   stack: [Research]
 
 - slug: audio-pipeline
+  group: archival
   name: Archival audio cleanup
   status: in-progress
   featured: false
@@ -172,6 +183,7 @@
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
 - slug: wits-and-wagers
+  group: apps
   name: Wits and Wagers
   status: live
   featured: false

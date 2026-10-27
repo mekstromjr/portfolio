@@ -16,10 +16,4 @@ Everything here is a **read-only mirror** of a self-hosted GitLab instance. Issu
 
 Projects without a link are described on [meklab.net/projects]({{ site.site }}/projects/); their source stays private.
 
-#### Working with AI tools
-
-{% for item in site.ai_practice %}
-- {{ item }}
-{% endfor %}
-
 <sub>Generated from `content/` in the site repo, built {{ built }}.</sub>

@@ -15,7 +15,7 @@
       {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
     </ul>
   </div>
-  <img class="portrait" src="/static/michael.jpg" alt="{{ site.name }}" width="480" height="480">
+  <img class="portrait" src="/static/michael.jpg" alt="{{ site.name }}" width="640" height="640">
 </section>
 
 <section>
@@ -38,18 +38,8 @@
   </ol>
 </section>
 
-<section class="two-col">
-  <div class="prose">
-    <h2>In short</h2>
-    <p>{{ site.short }}</p>
-  </div>
-  <aside class="card">
-    <h2 class="card-title">Elsewhere</h2>
-    <ul class="plain">
-      <li><a href="/homelab/">The homelab</a> this all runs on</li>
-      <li><a href="{{ site.github }}">GitHub</a>, read-only mirrors of the public projects</li>
-      <li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
-    </ul>
-  </aside>
+<section class="prose">
+  <h2>In short</h2>
+  <p>{{ site.short }}</p>
 </section>
 {% endblock %}
