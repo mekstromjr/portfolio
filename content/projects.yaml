@@ -97,18 +97,19 @@
 - slug: scribe
   name: scribe
   status: live
-  featured: false
+  featured: true
   public: true
   since: 2026
-  pitch: Send a link, PDF, or image to Slack; get a summary in thread and a full note in Obsidian.
+  pitch: Send a link, PDF, or image to Slack; get a summary, the full note, and a narrated version back in thread.
   summary: >-
-    A headless Slack-first service that extracts text, summarizes it through an LLM
-    gateway, writes a note into a vault, and can produce a narrated audio version with
-    chapter markers for an audiobook library.
+    A Slack bot running in the cluster. It reads a document's embedded text first and
+    falls back to OCR only for pages with none, so a 39-page PDF finishes in about half a
+    second instead of an estimated 15 to 25 minutes. Everything runs on local, CPU-only
+    models, so documents never leave my own hardware.
   highlights:
-    - Text-to-speech output as chaptered m4b files, deep-linked from the note
-    - Runs against local CPU inference with a documented context budget
-  stack: [Python, Slack API, Ollama, Kokoro TTS, Obsidian]
+    - Full note delivered in thread as PDF, Markdown, or Word, chosen per user
+    - Optional narrated audio as chaptered m4b files in the audiobook library
+  stack: [Python, Slack API, Ollama, Kokoro TTS]
 
 - slug: yardwise
   name: YardWise
