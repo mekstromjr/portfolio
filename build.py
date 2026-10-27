@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import shutil
 import sys
@@ -117,6 +118,15 @@ def load() -> dict:
     }
 
 
+def asset_url(name: str) -> str:
+    """URL for a file in static/ with a content hash, so a changed file never meets a stale browser cache.
+
+    meklab.net served a different site's /static/style.css before 2026-10-26, and some browsers kept it.
+    """
+    digest = hashlib.sha256((ROOT / "static" / name).read_bytes()).hexdigest()[:10]
+    return f"/static/{name}?v={digest}"
+
+
 def env() -> Environment:
     e = Environment(
         loader=FileSystemLoader(ROOT / "templates"),
@@ -125,6 +135,7 @@ def env() -> Environment:
         lstrip_blocks=True,
     )
     e.filters["md"] = lambda s: markdown.markdown(s or "")
+    e.globals["asset"] = asset_url
     return e
 
 
