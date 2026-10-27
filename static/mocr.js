@@ -23,16 +23,17 @@ if (section && window.matchMedia(WIDE_ENOUGH).matches && webglAvailable()) {
 }
 
 // ---------- the room, in meters: x across (left to right facing the screens), y up, z toward the back ----------
-// Console banks follow NASA's MOCR 2 diagram and the Smithsonian caption for it: each bank is a start x and its
-// positions left to right. Gaps between banks are the aisles. The trench is lowest; each row behind steps up.
+// Console banks follow NASA's MOCR 2 diagram, its numbered key and the Smithsonian caption: each bank is a start x
+// and its positions left to right. Gaps between banks are the aisles. The trench is lowest; each row behind steps up.
 const SEAT = 1.7;
 const ROWS = [
-  { floor: 0.0, z: -4.0, banks: [[-4.4, ["BOOSTER", "RETRO"]], [-1.0, ["FIDO", "GUIDO"]]] },
+  { floor: 0.0, z: -4.0, banks: [[-4.4, ["BOOSTER", "RETRO"]], [0.0, ["FIDO", "GUIDO"]]] },
   { floor: 0.35, z: -1.4, banks: [[-4.4, ["SURGEON", "CAPCOM"]], [0.0, ["EECOM", "GNC", "TELMU", "CONTROL"]]] },
   { floor: 0.7, z: 1.2, banks: [[-6.1, ["INCO", "O&P", "AFLIGHT"]], [0.0, ["FLIGHT"]], [2.7, ["FAO", "NETWORK"]]] },
   { floor: 1.05, z: 3.8, banks: [[-1.7, ["PAO", "DFO"]], [2.7, ["HQ", "DOD"]]] },
 ];
-const LONE_CONSOLE = { x: 5.0, z: -5.4 };     // #18 on the diagram, alone near the screens
+// #18 on the diagram: the Maintenance and Operations Supervisor, alone near the screens and turned to face across the room.
+const LONE_CONSOLE = { call: "M&O", x: 5.6, z: -4.9 };
 const ROOM = { left: -7.1, right: 7.8, front: -7.4, wing: -6.0, glass: 5.6, ceiling: 4.6 };
 const VIEWING = { floor: 1.6, back: 9.4 };
 
@@ -358,10 +359,13 @@ async function start() {
     [-0.26, 0.26].forEach((offset) => group.add(at(box(0.05, 0.05, 0.4, materials.chrome), x + offset, 0.66, 1.02)));
   }
 
-  function bank(row, startX, calls, variant) {
+  const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
+
+  function bank(row, startX, calls, variant, turn = 0) {
     const width = calls.length * SEAT;
     const group = new THREE.Group();
     group.position.set(startX + width / 2, row.floor, row.z);
+    group.rotation.y = turn;
     scene.add(group);
 
     group.add(at(box(width, 0.7, 0.75, materials.sage), 0, 0.35, -0.12));
@@ -383,7 +387,7 @@ async function start() {
 
     calls.forEach((call, index) => {
       const x = -width / 2 + SEAT * (index + 0.5);
-      const id = call.toLowerCase();
+      const id = stationId(call);
       const interactive = panels.has(id);
 
       // Upright face: two CRTs in black bezels, lamp columns beside and between them.
@@ -403,7 +407,6 @@ async function start() {
       group.add(at(box(0.42, 0.66, 0.5, materials.sageDark), pedestalX, 0.35, 0.2));
       [0.18, 0.38, 0.57].forEach((y) => group.add(at(box(0.16, 0.025, 0.02, materials.handle), pedestalX, y, 0.46)));
       chairAt(group, x + 0.12);
-      if (!call) return;
 
       // Position name on top, lit amber where a station holds projects.
       group.add(at(plane(0.52, 0.13, glow(placardTexture(call, interactive))), x, 1.555, -0.36));
@@ -420,7 +423,7 @@ async function start() {
   }
 
   ROWS.forEach((row, rowIndex) => row.banks.forEach(([startX, calls]) => bank(row, startX, calls, rowIndex)));
-  bank({ floor: 0, z: LONE_CONSOLE.z }, LONE_CONSOLE.x - SEAT / 2, [""], 0);
+  bank({ floor: 0, z: LONE_CONSOLE.z }, LONE_CONSOLE.x - SEAT / 2, [LONE_CONSOLE.call], 0, Math.PI / 2);
 
   // ---------- camera: an orbit around the room's center, kept inside the walls ----------
   const ORBIT_TARGET = new THREE.Vector3(0.4, 0.8, -1.6);
@@ -486,16 +489,56 @@ async function start() {
     placeTags();
   }
 
+  // Each tag's ring sits on its console's name placard; a 45-degree leader runs up to the project name.
+  // Labels are placed nearest console first. Each tries short to long leaders, leaning away from the middle of the
+  // view first, and takes the first spot that overlaps no label already placed and stays inside the view.
+  const LEADERS = [26, 46, 66, 86];
+  const labelSize = new Map();   // station id -> { width, height } of the name alone, measured once fonts are in
   const projected = new THREE.Vector3();
+  function measureLabels() {
+    tags.forEach((tag, id) => {
+      const name = tag.querySelector(".mocr-tag-name");
+      labelSize.set(id, { width: name.offsetWidth, height: name.offsetHeight });
+    });
+  }
   function placeTags() {
+    const points = [];
     stations.forEach((station, id) => {
-      projected.set(station.seat.x, station.seat.y + 1.75, station.seat.z - 0.3).project(camera);
-      const x = (projected.x * 0.5 + 0.5) * size.width;
-      const y = (-projected.y * 0.5 + 0.5) * size.height;
-      const onScreen = projected.z < 1 && x > 0 && x < size.width && y > 30 && y < size.height;
+      projected.set(station.seat.x, station.seat.y + 1.6, station.seat.z - 0.36).project(camera);
+      points.push({
+        id,
+        x: (projected.x * 0.5 + 0.5) * size.width,
+        y: (-projected.y * 0.5 + 0.5) * size.height,
+        depth: projected.z,
+      });
+    });
+    points.sort((a, b) => a.depth - b.depth);
+    const placed = [];
+    const overlaps = (box) => placed.some((other) => box.left < other.right + 4 && box.right > other.left - 4
+      && box.top < other.bottom + 3 && box.bottom > other.top - 3);
+    points.forEach(({ id, x, y, depth }) => {
       const tag = tags.get(id);
+      const onScreen = depth < 1 && x > 0 && x < size.width && y > 40 && y < size.height;
       tag.classList.toggle("offscreen", !onScreen);
-      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (!onScreen) return;
+      const { width, height } = labelSize.get(id);
+      const sides = x < size.width / 2 ? [true, false] : [false, true];   // true: label to the left of the ring
+      let choice = null;
+      for (const leader of LEADERS) {
+        for (const leanLeft of sides) {
+          const left = leanLeft ? x - leader - width : x + leader;
+          const box = { left, right: left + width, top: y - leader - height, bottom: y - leader };
+          const inside = box.left >= 4 && box.right <= size.width - 4 && box.top >= 4;
+          if (inside && !overlaps(box)) { choice = { leader, leanLeft, box }; break; }
+          if (!choice && inside) choice = { leader, leanLeft, box, fallback: true };
+        }
+        if (choice && !choice.fallback) break;
+      }
+      choice ||= { leader: LEADERS[0], leanLeft: sides[0], box: { left: x, right: x, top: y, bottom: y } };
+      placed.push(choice.box);
+      tag.classList.toggle("lean-left", choice.leanLeft);
+      tag.style.setProperty("--leader", `${choice.leader}px`);
+      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     });
   }
 
@@ -591,6 +634,15 @@ async function start() {
     tag.addEventListener("blur", () => { hovered = null; paintHighlights(); });
   });
   section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", close));
+  // The "i" beside a console's name: what that position did in the real room, and why this project sits there.
+  section.querySelectorAll(".mocr-info").forEach((button) => {
+    const about = section.querySelector(`#${button.getAttribute("aria-controls")}`);
+    button.addEventListener("click", () => {
+      const opening = about.hidden;
+      about.hidden = !opening;
+      button.setAttribute("aria-expanded", String(opening));
+    });
+  });
   section.addEventListener("keydown", (event) => { if (event.key === "Escape" && current) close(); });
 
   // ---------- looking around: drag, arrow keys, + and - ----------
@@ -689,6 +741,7 @@ async function start() {
 
   // ---------- go ----------
   section.hidden = false;
+  measureLabels();
   if (hint) hint.hidden = false;
   document.documentElement.classList.add("mocr-ready");
   const linked = window.location.hash.match(/^#station-([a-z]+)$/);

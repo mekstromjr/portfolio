@@ -28,24 +28,43 @@ PROJECT_GROUPS = {  # projects page sections, in display order
     "experiments": ("Experiments", "Long-running side quests, mostly for the learning."),
 }
 
-# Mission Control stations on /projects/. Row and seat follow the lunar-era MOCR 2 (Smithsonian NASM diagram);
-# each interactive station shows the projects whose work matches the job that console did.
+# Mission Control on /projects/: one project per lit console, at the position whose real job it most resembles.
+# Positions and their numbers follow NASA's MOCR 2 diagram and its key (Honeysuckle Creek); the other consoles stay dark.
+# Listed front row first, left to right, which is also the keyboard order of the tags.
 STATIONS = [
-    {"id": "flight", "call": "FLIGHT", "title": "Flight Director",
-     "job": "Ran the room. Every console reported to FLIGHT, and FLIGHT made the final call.",
-     "here": "The platform everything else runs on.", "match": lambda p: p["group"] == "platform" and p["slug"] != "scribe"},
-    {"id": "retro", "call": "RETRO", "title": "Retrofire Officer",
+    {"id": "retro", "call": "RETRO", "title": "Retrofire Officer", "project": "ripper",
      "job": "Planned the burns that brought a crew home safely, including every abort.",
-     "here": "Bringing old media home safely, before the formats die.", "match": lambda p: p["group"] == "archival"},
-    {"id": "inco", "call": "INCO", "title": "Instrumentation and Communications Officer",
-     "job": "Kept the spacecraft's data, television and radio links working.",
-     "here": "Apps, each built for specific people and problems.", "match": lambda p: p["group"] == "apps"},
-    {"id": "guido", "call": "GUIDO", "title": "Guidance Officer",
-     "job": "Watched the guidance computers and their software, including the AGC.",
-     "here": "Experiments, mostly for the learning.", "match": lambda p: p["group"] == "experiments"},
-    {"id": "capcom", "call": "CAPCOM", "title": "Capsule Communicator",
+     "why": "The DVD appliance brings a family's discs home before the format dies."},
+    {"id": "fido", "call": "FIDO", "title": "Flight Dynamics Officer", "project": "mekchess",
+     "job": "Planned the trajectory and every maneuver, working out where the spacecraft would be long before it got there.",
+     "why": "A chess engine does the same: it searches many moves ahead before committing to one."},
+    {"id": "guido", "call": "GUIDO", "title": "Guidance Officer", "project": "pocket-agc",
+     "job": "Watched the spacecraft's guidance computers and their software, including the Apollo Guidance Computer.",
+     "why": "pocket-agc is an Apollo Guidance Computer, so it sits with the officer who watched the real one."},
+    {"id": "capcom", "call": "CAPCOM", "title": "Capsule Communicator", "project": "scribe",
      "job": "The one voice that talked to the crew, usually a fellow astronaut.",
-     "here": "Turning what people say and share into notes they can find.", "match": lambda p: p["slug"] == "scribe"},
+     "why": "scribe is the one place people send things to: share it in Slack, and the answer comes back in thread."},
+    {"id": "eecom", "call": "EECOM", "title": "Electrical, Environmental and Consumables Manager", "project": "yardwise",
+     "job": "Watched the spacecraft's power, life support and consumables: the oxygen, water and air the crew lived on.",
+     "why": "YardWise keeps the record of a living environment: a family's garden, plant by plant."},
+    {"id": "inco", "call": "INCO", "title": "Instrumentation and Communications Officer", "project": "vinyl",
+     "job": "Kept the spacecraft's data, television and radio links working, and commanded playback of its onboard tape recorders.",
+     "why": "vinyl plays an inherited record collection back, one side at a time, and keeps the recording."},
+    {"id": "op", "call": "O&P", "title": "Operations and Procedures Officer", "project": "openclef",
+     "job": "Kept the control center's procedures and the mission rules the whole room worked from.",
+     "why": "OpenClef keeps the scores performers work from, in one library they control."},
+    {"id": "flight", "call": "FLIGHT", "title": "Flight Director", "project": "meklab",
+     "job": "Ran the room. Every console reported to FLIGHT, and FLIGHT made the final call.",
+     "why": "meklab is the platform every other project here runs on."},
+    {"id": "fao", "call": "FAO", "title": "Flight Activities Officer", "project": "recipe-pipeline",
+     "job": "Kept the flight plan and the crew's checklists: the step-by-step procedure for every task.",
+     "why": "recipe-pipeline keeps a grandmother's recipe cards, the family's own step-by-step procedures."},
+    {"id": "network", "call": "NETWORK", "title": "Network Controller", "project": "audio-pipeline",
+     "job": "Ran the worldwide tracking stations and the voice and data circuits that brought their signals to Houston.",
+     "why": "The audio pipeline takes in hours of transfers and routes every track to where it belongs."},
+    {"id": "pao", "call": "PAO", "title": "Public Affairs Officer", "project": "wits-and-wagers",
+     "job": "The voice of Mission Control for the public, giving live commentary to the press and television.",
+     "why": "Wits and Wagers is built for a crowd: a party game for a room full of players."},
 ]
 
 
@@ -124,6 +143,10 @@ def load() -> dict:
     for p in projects:
         p["status_label"] = STATUS_LABEL[p["status"]]
         p["github"] = f"{site['github']}/{p['slug']}" if p.get("public") else None
+    seated = [s["project"] for s in STATIONS]
+    unseated = sorted({p["slug"] for p in projects} - set(seated))
+    if unseated or len(seated) != len(set(seated)) or set(seated) - {p["slug"] for p in projects}:
+        raise SystemExit(f"Mission Control needs exactly one console per project; check STATIONS (unseated: {unseated})")
     return {
         "site": site,
         "projects": projects,
@@ -132,10 +155,7 @@ def load() -> dict:
             {"label": label, "blurb": blurb, "projects": [p for p in projects if p.get("group") == key]}
             for key, (label, blurb) in PROJECT_GROUPS.items()
         ],
-        "stations": [
-            {**{k: v for k, v in s.items() if k != "match"}, "projects": [p["slug"] for p in projects if s["match"](p)]}
-            for s in STATIONS
-        ],
+        "stations": STATIONS,
         "commits": commit_map(),
         "timeline": timeline(),
         "year": dt.date.today().year,

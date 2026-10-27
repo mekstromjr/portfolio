@@ -19,36 +19,45 @@
 <section class="mocr" id="mission-control" aria-labelledby="mocr-title" hidden>
   <div class="mocr-head">
     <h2 id="mocr-title">Mission Control</h2>
-    <p class="muted">Apollo's Mission Operations Control Room, with each project at the console whose job it most resembles. Pick a lit console, or browse every project below.</p>
+    <p class="muted">Apollo's Mission Operations Control Room, with each project at the console whose job it most resembles. Point at a project for a summary and pick it to take the seat, or browse every project below.</p>
   </div>
   <div class="mocr-stage">
     <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
     <p class="mocr-hint" hidden>Drag or use the arrow keys to look around</p>
     <button type="button" class="mocr-reset" hidden>Reset view</button>
-    <div class="mocr-tags" role="group" aria-label="Consoles">
-      {% for s in stations %}
-      <button type="button" class="mocr-tag" data-station="{{ s.id }}" aria-controls="station-{{ s.id }}"><span class="mocr-call">{{ s.call }}</span><span class="mocr-tag-count">{{ s.projects|length }} {{ "project" if s.projects|length == 1 else "projects" }}</span></button>
+    <div class="mocr-tags" role="group" aria-label="Projects in the room">
+      {% for s in stations %}{% set p = by_slug[s.project] %}
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-pitch">
+        <span class="mocr-tag-leader" aria-hidden="true"></span><span class="mocr-tag-ring" aria-hidden="true"></span>
+        <span class="mocr-tag-label"><span class="mocr-tag-name">{{ p.name }}</span><span class="mocr-tag-pitch" id="tag-{{ s.id }}-pitch">{{ p.pitch }}</span></span>
+      </button>
       {% endfor %}
     </div>
-    {% for s in stations %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+    {% for s in stations %}{% set p = by_slug[s.project] %}
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <button type="button" class="mocr-back">Back to the room</button>
-      <h3 id="station-{{ s.id }}-title"><span class="mocr-panel-call">{{ s.call }}</span><span class="mocr-panel-title">{{ s.title }}</span></h3>
-      <p class="mocr-job">{{ s.job }}</p>
-      <p class="mocr-here">{{ s.here }}</p>
-      <ul class="mocr-projects">
-        {% for slug in s.projects %}{% set p = by_slug[slug] %}
-        <li data-status="{{ p.status }}">
-          <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
-          <h4><a href="#{{ p.slug }}">{{ p.name }}</a></h4>
-          <p>{{ p.pitch }}</p>
-        </li>
-        {% endfor %}
+      <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
+      <h3 id="station-{{ s.id }}-title">{{ p.name }}</h3>
+      <p class="mocr-seat">At <span class="mocr-seat-call">{{ s.call }}</span>
+        <button type="button" class="mocr-info" aria-expanded="false" aria-controls="station-{{ s.id }}-about"><span aria-hidden="true">i</span><span class="visually-hidden">About the {{ s.title }} console</span></button></p>
+      <div class="mocr-about" id="station-{{ s.id }}-about" hidden>
+        <p class="mocr-about-title">{{ s.call }}: {{ s.title }}</p>
+        <p>{{ s.job }}</p>
+        <p class="mocr-about-why">{{ s.why }}</p>
+      </div>
+      <p class="mocr-pitch">{{ p.pitch }}</p>
+      <p>{{ p.summary }}</p>
+      {% if p.highlights %}
+      <ul class="ticks">
+        {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
       </ul>
+      {% endif %}
+      <p class="stack mono">{{ p.stack|join(' · ') }}</p>
+      <p class="mocr-links">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
     </section>
     {% endfor %}
   </div>
-  <p class="mocr-credit muted">Room modelled on Mission Operations Control Room 2, Houston, in its lunar-era layout: console banks and aisles from NASA's room diagram, positions from the Smithsonian's caption for it.</p>
+  <p class="mocr-credit muted">Room modelled on Mission Operations Control Room 2, Houston: console banks and aisles from NASA's room diagram, positions from its numbered key and the Smithsonian's caption. Console 18, turned to face across the room, is the Maintenance and Operations Supervisor, who kept the control center's own equipment running.</p>
 </section>
 
 {% for group in project_groups if group.projects %}
