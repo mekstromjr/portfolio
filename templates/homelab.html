@@ -8,6 +8,21 @@
   <p class="lede">A small datacenter in a basement server rack, run the way a platform team runs production. It is where I learn by doing, and now and then by fixing what I broke.</p>
 </section>
 
+<section>
+  <h2>By the numbers</h2>
+  <div class="scale">
+    {% for group in site.scale.groups %}
+    <dl class="scale-group">
+      <dt class="scale-label">{{ group.label }}</dt>
+      {% for figure, label in group['items'] %}
+      <dd class="scale-row"><span class="scale-figure">{{ figure }}</span><span class="scale-text">{{ label }}</span></dd>
+      {% endfor %}
+    </dl>
+    {% endfor %}
+  </div>
+  <p class="scale-note muted">Counted in {{ site.scale.as_of }} from GitLab, the cluster and Proxmox.</p>
+</section>
+
 <section class="prose">
   <h2>Principles</h2>
   <dl class="principles">

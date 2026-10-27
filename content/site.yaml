@@ -8,6 +8,7 @@ site: https://meklab.net
 
 now:
   - Drawn to flight software, aviation safety, and applied AI
+  - The homelab runs 142 containers on 6 servers, with 852 changes merged
   - Fall 2026 is algorithms and computer networks
   - Off the keyboard, it's cello, piano, choir, and a drone
 
@@ -89,3 +90,26 @@ skills:
     items: [English (native), Romanian (conversational; fluent 2018–2020)]
   - label: Licenses
     items: [Class B CDL with passenger endorsement]
+
+# Homelab scale, counted from GitLab, the cluster and Proxmox. Refresh by hand; keep as_of honest.
+scale:
+  as_of: October 2026
+  groups:
+    - label: Hardware
+      items:
+        - [ "6", "Proxmox hosts" ]
+        - [ "60", "CPU cores" ]
+        - [ "181 GB", "memory" ]
+        - [ "56 TB", "raw storage, copied offsite" ]
+    - label: Cluster
+      items:
+        - [ "142", "running pods" ]
+        - [ "104", "workloads in 26 namespaces" ]
+        - [ "35", "HTTPS services" ]
+        - [ "21", "Helm releases via Flux" ]
+    - label: Work
+      items:
+        - [ "315", "tickets completed" ]
+        - [ "35", "tickets in progress" ]
+        - [ "852", "merged merge requests" ]
+        - [ "443", "cluster config releases" ]

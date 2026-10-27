@@ -168,6 +168,17 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .topo-chip { font: 500 .98rem/1 var(--silk); color: var(--bone); background: var(--walnut-deep); border: 1px solid var(--grain); border-radius: 3px; padding: .38rem .7rem .32rem; }
 .topo-edge { border-style: dashed; }
 
+/* Homelab scale: read like a board's spec sheet */
+.scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+@media (max-width: 64rem) { .scale { grid-template-columns: 1fr; max-width: 34rem; } }
+.scale-group { margin: 0; padding: 1.1rem 1.25rem .9rem; background: rgba(58, 41, 27, .82); border: 1px solid var(--grain); border-radius: 4px; }
+.scale-label { font: 500 1.05rem/1.2 var(--silk); letter-spacing: .02em; color: var(--moss); margin: 0 0 .5rem; }
+.scale-row { margin: 0; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: baseline; gap: .75rem; padding: .45rem 0; border-top: 1px dashed var(--grain); }
+.scale-row:first-of-type { border-top: 0; }
+.scale-figure { font: 600 1.75rem/1 var(--silk); color: var(--brass); text-align: right; font-variant-numeric: tabular-nums; }
+.scale-text { color: var(--bone-soft); font-size: .98rem; line-height: 1.35; }
+.scale-note { margin: .8rem 0 0; font-size: .92rem; }
+
 /* Resume */
 .resume-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
 .resume-section { margin-top: 3.5rem; }
