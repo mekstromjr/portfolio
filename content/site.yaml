@@ -1,37 +1,23 @@
 name: Michael Ekstrom
-tagline: Platform engineer in training. I build infrastructure the way a real platform team would, then ship software on top of it for people who will never open a terminal.
+tagline: I want to know why things work, and why they fail. I run a small datacenter at home to learn how the big ones do, build tools for family who will never see a terminal, and hope to spend my career making the software people trust with their lives a little safer.
 location: Salt Lake City, Utah
 email: michael.ekstrom@me.com
 github: https://github.com/mekstromjr
 linkedin: https://www.linkedin.com/in/michael-ekstrom-812422435/
 site: https://meklab.net
 
-# Short paragraphs for the home page. Plain prose, no metrics that are not in the dossier.
-intro:
-  - >-
-    I am a computer science student at the University of Utah, graduating in spring 2028,
-    and most recently the engineer who owned SimpleCitizen's internal retrieval platform
-    end to end: requirements, architecture, implementation, CI/CD, and the documentation
-    that let someone else run it.
-  - >-
-    Outside of work I run meklab, a three-node Kubernetes cluster in my home that I operate
-    like production: GitOps, Vault-backed secrets, observability before any user-facing
-    service, and a security posture that assumes the thing is publicly exposed even though
-    it never is. The projects on this site run there.
-  - >-
-    The through-line is building for real users. A DVD-ripping appliance whose only user is
-    a grandfather. A recipe archive digitized from a grandmother's handwritten cards. A
-    garden journal for a parent. Each one had to survive contact with someone who did not
-    care how it worked.
-
 now:
-  - interested in flight software, safety-critical systems, and applied AI
-  - algorithms and networks, fall 2026
+  - Drawn to flight software, aviation safety, and applied AI
+  - Fall 2026 is algorithms and computer networks
+  - Off the keyboard, it's cello, piano, choir, and a drone
 
 short: >-
-  Most recently I owned SimpleCitizen's internal retrieval platform end to end, from
-  requirements through production. At home I run a three-node Kubernetes cluster like
-  production and ship software on it for family members who will never see a terminal.
+  Most recently I spent fourteen months at SimpleCitizen, where an internship turned into
+  owning the company's internal AI search tool, from the first requirements document to
+  production. At home I run meklab, a Kubernetes cluster I operate like a production
+  platform, because every outage there teaches me something a textbook can't. What I build
+  on it has real users: a grandfather with a shelf of DVDs, a box of handwritten recipe
+  cards, a family garden. The best compliment any of it gets is that nobody notices it.
 
 experience:
   - role: Web-Development Intern

@@ -8,7 +8,7 @@
   featured: true
   public: false
   since: 2025
-  pitch: A three-node Kubernetes cluster at home, operated like production.
+  pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   summary: >-
     Migrated a Docker Compose estate on Proxmox to a highly available k3s cluster managed
     by Flux. Vault-backed secrets through External Secrets Operator, Prometheus and Loki
@@ -65,7 +65,7 @@
   featured: true
   public: true
   since: 2026
-  pitch: "Digitizing an inherited record collection: inventory, capture, QC, and library import."
+  pitch: An inherited record collection, digitized one side at a time.
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
     cards, and a pipeline from raw capture through track splitting and quality checks into
@@ -82,7 +82,7 @@
   featured: true
   public: true
   since: 2026
-  pitch: Handwritten family recipe cards, scanned, OCR'd, structured, and served from Mealie.
+  pitch: A grandmother's handwritten recipe cards, read by OCR and served from a family recipe app.
   summary: >-
     Scans go through a handwriting OCR model, then a text model turns noisy output into
     well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
