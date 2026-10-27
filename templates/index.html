@@ -1,45 +1,107 @@
 {% extends "base.html" %}
+{% from "_dsky.html" import dsky %}
+{% block scripts %}<script src="/static/dsky.js" defer></script>{% endblock %}
 {% block content %}
-<section class="hero hero-home">
-  <div>
+{% set live_count = projects|selectattr("status", "equalto", "live")|list|length %}
+{% set building_count = projects|selectattr("status", "equalto", "in-progress")|list|length %}
+{% set public_count = projects|selectattr("public")|list|length %}
+{% set hosts = site.scale.groups[0]['items'][0][0]|int %}
+{% set pods = site.scale.groups[1]['items'][0][0]|int %}
+{% set commit_total = commits.total if commits else 0 %}
+{% set reg = "+%05d" %}
+{% set programs = [
+  {"id": "about", "noun": "01", "label": "About me", "regs": [reg|format(2028), reg|format(14), reg|format(public_count)], "legend": "R1 graduating class · R2 months as an intern · R3 public repositories"},
+  {"id": "projects", "noun": "02", "label": "Projects", "regs": [reg|format(projects|length), reg|format(live_count), reg|format(building_count)], "legend": "R1 projects · R2 live · R3 in progress"},
+  {"id": "homelab", "noun": "03", "label": "Homelab", "regs": [reg|format(hosts), reg|format(pods), reg|format(commit_total)], "legend": "R1 servers · R2 running pods · R3 commits since January"},
+  {"id": "resume", "noun": "04", "label": "Resume", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "legend": "R1 positions · R2 technical projects · R3 graduating class"},
+  {"id": "contact", "noun": "05", "label": "Contact", "regs": ["", "", ""], "legend": "Registers clear. Standing by."},
+] %}
+{% set first = programs[0] %}
+
+<section class="hero hero-dsky">
+  <div class="hero-copy">
     <p class="eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
     <h1 class="display">{{ site.name }}</h1>
+    <p class="roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
     <p class="lede">{{ site.tagline }}</p>
-    <div class="hero-actions">
-      <a class="btn" href="/projects/">Projects</a>
-      <a class="btn btn-ghost" href="/resume/">Resume</a>
-      <a class="btn btn-ghost" href="{{ site.github }}">GitHub</a>
-      {% if site.linkedin %}<a class="btn btn-ghost" href="{{ site.linkedin }}">LinkedIn</a>{% endif %}
-    </div>
-    <ul class="facts">
-      {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
-    </ul>
+    <ol class="programs" aria-label="Sections">
+      {% for p in programs %}
+      <li><a class="program-link" href="#{{ p.id }}" data-noun="{{ p.noun }}"{% if loop.first %} aria-current="true"{% endif %}><span class="program-name">{{ p.label }}</span><span class="program-code">V06 N{{ p.noun }}</span></a></li>
+      {% endfor %}
+    </ol>
   </div>
-  <img class="portrait" src="/static/michael.jpg" alt="{{ site.name }}" width="640" height="640">
+  <div class="dsky-wrap">
+    {{ dsky({"verb": "06", "noun": first.noun, "r1": first.regs[0], "r2": first.regs[1], "r3": first.regs[2]}) }}
+    <p class="dsky-legend" aria-live="polite">{{ first.legend }}</p>
+    <details class="dsky-about">
+      <summary>About the DSKY</summary>
+      <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit; on the real DSKY it ran for five seconds, and here any key cuts it short. V16 N36 still shows the clock.</p>
+    </details>
+  </div>
 </section>
 
-<section>
-  <div class="section-head">
-    <h2>Selected work</h2>
-    <a class="more" href="/projects/">All {{ projects|length }} projects</a>
-  </div>
-  <ol class="project-grid">
-    {% for p in featured %}
-    <li class="project" data-status="{{ p.status }}">
-      <div class="project-head">
-        <span class="stamp">{{ p.status_label }}</span>
-        <span class="since mono">{{ p.since }}</span>
+<div class="program-panels">
+  {% for p in programs %}
+  <section class="program-panel" id="{{ p.id }}" data-noun="{{ p.noun }}" data-r1="{{ p.regs[0] }}" data-r2="{{ p.regs[1] }}" data-r3="{{ p.regs[2] }}" data-legend="{{ p.legend }}" tabindex="-1">
+    <p class="panel-code mono">V06 N{{ p.noun }}</p>
+    {% if p.id == "about" %}
+    <div class="about-grid">
+      <div class="prose">
+        <h2>About me</h2>
+        <p>{{ site.short }}</p>
+        <ul class="facts">
+          {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
+        </ul>
       </div>
-      <h3><a href="/projects/#{{ p.slug }}">{{ p.name }}</a></h3>
-      <p>{{ p.pitch }}</p>
-      <p class="stack mono">{{ p.stack[:4]|join(' · ') }}</p>
-    </li>
-    {% endfor %}
-  </ol>
-</section>
-
-<section class="prose">
-  <h2>In short</h2>
-  <p>{{ site.short }}</p>
-</section>
+      <img class="portrait" src="/static/michael.jpg" alt="{{ site.name }}" width="640" height="640">
+    </div>
+    {% elif p.id == "projects" %}
+    <div class="section-head">
+      <h2>Selected work</h2>
+      <a class="more" href="/projects/">All {{ projects|length }} projects</a>
+    </div>
+    <ol class="project-grid">
+      {% for proj in featured %}
+      <li class="project" data-status="{{ proj.status }}">
+        <div class="project-head">
+          <span class="stamp">{{ proj.status_label }}</span>
+          <span class="since mono">{{ proj.since }}</span>
+        </div>
+        <h3><a href="/projects/#{{ proj.slug }}">{{ proj.name }}</a></h3>
+        <p>{{ proj.pitch }}</p>
+        <p class="stack mono">{{ proj.stack[:4]|join(' · ') }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif p.id == "homelab" %}
+    <div class="section-head">
+      <h2>The homelab</h2>
+      <a class="more" href="/homelab/">Tour the homelab</a>
+    </div>
+    <p class="panel-lede">A small datacenter in a basement server rack, run the way a platform team runs production.</p>
+    <div class="scale">
+      {% for group in site.scale.groups %}
+      <dl class="scale-group">
+        <dt class="scale-label">{{ group.label }}</dt>
+        {% for figure, label in group['items'][:3] %}
+        <dd class="scale-row"><span class="scale-figure">{{ figure }}</span><span class="scale-text">{{ label }}</span></dd>
+        {% endfor %}
+      </dl>
+      {% endfor %}
+    </div>
+    {% elif p.id == "resume" %}
+    <h2>Resume</h2>
+    <p class="panel-lede">Fourteen months owning an internal AI search tool at SimpleCitizen, four and a half years of campus passenger service, two years leading volunteers in Romania, and the projects on this site.</p>
+    <p class="hero-actions"><a class="btn" href="/resume/">Open the resume</a></p>
+    {% elif p.id == "contact" %}
+    <h2>Contact</h2>
+    <ul class="contact-list">
+      <li><span class="mono">Email</span><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+      <li><span class="mono">GitHub</span><a href="{{ site.github }}">github.com/mekstromjr</a></li>
+      {% if site.linkedin %}<li><span class="mono">LinkedIn</span><a href="{{ site.linkedin }}">Michael Ekstrom</a></li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
 {% endblock %}
