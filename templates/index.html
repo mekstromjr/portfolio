@@ -10,10 +10,10 @@
 {% set commit_total = commits.total if commits else 0 %}
 {% set reg = "+%05d" %}
 {% set programs = [
-  {"id": "about", "noun": "01", "label": "About me", "regs": [reg|format(2028), reg|format(14), reg|format(public_count)], "labels": ["Graduating class", "Months as an intern", "Public repositories"]},
-  {"id": "projects", "noun": "02", "label": "Projects", "regs": [reg|format(projects|length), reg|format(live_count), reg|format(building_count)], "labels": ["Projects", "Live", "In progress"]},
-  {"id": "homelab", "noun": "03", "label": "Homelab", "regs": [reg|format(hosts), reg|format(pods), reg|format(commit_total)], "labels": ["Servers", "Running pods", "Commits since January"]},
-  {"id": "resume", "noun": "04", "label": "Résumé", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "labels": ["Positions", "Technical projects", "Graduating class"]},
+  {"id": "about", "noun": "01", "label": "About me", "regs": [reg|format(2028), reg|format(14), reg|format(public_count)], "labels": ["Class of 2028", "14 months as an intern", public_count ~ " public repositories"]},
+  {"id": "projects", "noun": "02", "label": "Projects", "regs": [reg|format(projects|length), reg|format(live_count), reg|format(building_count)], "labels": [(projects|length) ~ " projects in total", live_count ~ " live", building_count ~ " in progress"]},
+  {"id": "homelab", "noun": "03", "label": "Homelab", "regs": [reg|format(hosts), reg|format(pods), reg|format(commit_total)], "labels": [hosts ~ " servers", pods ~ " running pods", "{:,}".format(commit_total) ~ " commits since January"]},
+  {"id": "resume", "noun": "04", "label": "Résumé", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "labels": ["4 positions held", "4 technical projects", "Graduating in 2028"]},
   {"id": "contact", "noun": "05", "label": "Contact", "regs": ["", "", ""], "labels": ["", "", ""]},
 ] %}
 {% set first = programs[0] %}
@@ -32,8 +32,8 @@
   </ol>
   <div class="dsky-wrap">
     <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub">The display and keyboard Apollo crews used to talk to the guidance computer</span></p>
-    {{ dsky({"verb": "06", "noun": first.noun, "r1": first.regs[0], "r2": first.regs[1], "r3": first.regs[2], "labels": first.labels}) }}
-    <p class="dsky-legend" aria-live="polite">{% for label in first.labels if label %}R{{ loop.index }} {{ label|lower }}{% if not loop.last %} · {% endif %}{% else %}Registers clear.{% endfor %}</p>
+    {{ dsky({"verb": "06", "noun": first.noun, "r1": first.regs[0], "r2": first.regs[1], "r3": first.regs[2], "labels": first.labels, "section": first.label}) }}
+    <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun {{ first.noun }} ({{ first.label }}). {% for label in first.labels if label %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% else %}Registers clear.{% endfor %}</p>
     <details class="dsky-about">
       <summary>About the DSKY</summary>
       <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit; on the real DSKY it ran for five seconds, and here any key cuts it short. V16 N36 still shows the clock.</p>
@@ -43,7 +43,7 @@
 
 <div class="program-panels">
   {% for p in programs %}
-  <section class="program-panel" id="{{ p.id }}" data-noun="{{ p.noun }}" data-r1="{{ p.regs[0] }}" data-r2="{{ p.regs[1] }}" data-r3="{{ p.regs[2] }}" data-l1="{{ p.labels[0] }}" data-l2="{{ p.labels[1] }}" data-l3="{{ p.labels[2] }}" tabindex="-1">
+  <section class="program-panel" id="{{ p.id }}" data-noun="{{ p.noun }}" data-r1="{{ p.regs[0] }}" data-r2="{{ p.regs[1] }}" data-r3="{{ p.regs[2] }}" data-l1="{{ p.labels[0] }}" data-l2="{{ p.labels[1] }}" data-l3="{{ p.labels[2] }}" data-label="{{ p.label }}" tabindex="-1">
     <p class="panel-code mono">V06 N{{ p.noun }}</p>
     {% if p.id == "about" %}
     <div class="about-grid">
