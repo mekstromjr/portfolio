@@ -83,6 +83,7 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .facts li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--console); flex: none; }
 
 /* Home: hero with the DSKY */
+.lede-intro { color: var(--paper-soft); margin-bottom: .9rem; }
 .hero-dsky { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem); gap: 3rem; align-items: start; }
 @media (max-width: 52rem) { .hero-dsky { grid-template-columns: 1fr; gap: 2rem; } }
 .programs { list-style: none; padding: 0; margin: 1.8rem 0 0; display: grid; gap: .45rem; max-width: 26rem; }
