@@ -49,7 +49,7 @@
     <div class="about-grid">
       <div class="prose">
         <h2>About me</h2>
-        <p>{{ site.short }}</p>
+        {{ site.short|md|safe }}
         <ul class="facts">
           {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
         </ul>
