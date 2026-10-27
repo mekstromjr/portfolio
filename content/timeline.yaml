@@ -12,6 +12,10 @@
   title: Infrastructure moved into Git with self-hosted CI
   detail: Started the infrastructure repo on a self-hosted GitLab with runners and Terraform-managed DNS, for a three-node Proxmox cluster reachable only over Tailscale.
   kind: build
+- date: "2026-02-12"
+  title: Separate staging and production environments
+  detail: Planned from the start as dev, staging and production, each service ran in isolated environments with its own DNS names, ingress and secrets.
+  kind: build
 - date: "2026-03-03"
   title: Single sign-on across all services
   detail: Put Authentik in front of every production and infrastructure service, replacing per-app logins with one identity provider.
