@@ -59,15 +59,38 @@
     setLamp("comp-acty", false);
   }
 
-  async function lampTest() {
+  // V35, as written in the Apollo 11 CM software (Comanche 055, VBTSTLTS): one pass turns on these lamps,
+  // every digit to 8, the three plus signs, and the VERB/NOUN flash. After 5 seconds (SHOLTS, octal 764 cs)
+  // it turns the caution and status lamps off, stops the flash and redisplays the program number.
+  // STBY, RESTART and COMP ACTY are not part of it; ALT and VEL exist only on the LM DSKY.
+  const TEST_LAMPS = ["uplink-acty", "temp", "key-rel", "opr-err", "no-att", "gimbal-lock", "tracker", "prog"];
+  const TEST_MS = 5000;
+  let lampTestTimer = null;
+  let lampTestDone = null;
+
+  function lampTest() {
     stopClock();
-    dsky.querySelectorAll(".lamp:not(:empty), .el-lamp").forEach((element) => element.classList.add("on"));
+    TEST_LAMPS.forEach((name) => setLamp(name, true));
     ["prog", "verb", "noun"].forEach((reg) => setPair(reg, "88"));
     ["r1", "r2", "r3"].forEach((reg) => setRegister(reg, "+88888"));
-    await wait(1400);
-    dsky.querySelectorAll(".lamp, .el-lamp").forEach((element) => element.classList.remove("on"));
+    if (!reduceMotion) dsky.classList.add("vn-flash");
+    return new Promise((resolve) => {
+      lampTestDone = resolve;
+      lampTestTimer = setTimeout(endLampTest, TEST_MS);
+    });
+  }
+
+  // Also called early when a visitor presses anything: here the test can be cut short.
+  function endLampTest() {
+    if (!lampTestTimer) return;
+    clearTimeout(lampTestTimer);
+    lampTestTimer = null;
+    TEST_LAMPS.forEach((name) => setLamp(name, false));
+    dsky.classList.remove("vn-flash");
     setPair("prog", "00");
     render(shown);
+    lampTestDone?.();
+    lampTestDone = null;
   }
 
   function startClock() {
@@ -110,10 +133,10 @@
     busy = true;
     stopClock();
     await computerActivity(verb === "06" ? 650 : 300);
-    if (verb === "35") await lampTest();
+    busy = false;   // released before the lamp test so any key can still cut it short
+    if (verb === "35") lampTest();
     else if (verb === "16" && noun === "36") startClock();
     else if (!(verb === "06" && showPanel(noun, { focus: true }))) setLamp("opr-err", true);
-    busy = false;
   }
 
   function flash(key) {
@@ -124,6 +147,7 @@
   }
 
   function press(key) {
+    if (lampTestTimer) endLampTest();
     if (busy) return;
     flash(key);
     if (/^[0-9]$/.test(key)) {
@@ -156,6 +180,7 @@
   }
 
   async function keyIn(noun) {
+    if (lampTestTimer) endLampTest();
     if (busy) return;
     setLamp("opr-err", false);
     for (const key of ["VERB", "0", "6", "NOUN", noun[0], noun[1], "ENTR"]) {
@@ -173,8 +198,8 @@
     keyIn(link.dataset.noun);
   }));
 
-  // Start-up: the lamp test, then the section named in the URL (or About).
+  // On every load: the V35 lamp test, then the section named in the URL (or About).
   const fromHash = panels.find((panel) => "#" + panel.id === window.location.hash);
   showPanel((fromHash || panels[0]).dataset.noun, { updateHash: Boolean(fromHash) });
-  if (!reduceMotion) lampTest();
+  lampTest();
 })();

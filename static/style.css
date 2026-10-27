@@ -136,6 +136,9 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .dg.d7 :is(.a, .b, .c) { fill: var(--el); }
 .dg.d8 :is(.a, .b, .c, .d, .e, .f, .g) { fill: var(--el); }
 .dg.d9 :is(.a, .b, .c, .d, .f, .g) { fill: var(--el); }
+/* V/N flash during the lamp test: VERB and NOUN digits blink */
+.dsky.vn-flash :is(.dg[data-reg="verb"], .dg[data-reg="noun"]) { animation: vn-flash 1s steps(1, end) infinite; }
+@keyframes vn-flash { 50% { opacity: 0; } }
 .dsky-display :is(.dg, .sg, .el-label) { filter: drop-shadow(0 0 .12em rgba(166, 242, 92, .35)); }
 
 .dsky-keys { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1.7em); gap: .5em; margin-top: 1em; padding: .7em; background: #55595c; border-radius: .25em; }
