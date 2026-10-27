@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Projects · {{ site.name }}{% endblock %}
 {% block description %}Infrastructure, archival pipelines, and applications built for real users. Source on a self-hosted GitLab, mirrored to GitHub.{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('mocr.js') }}"></script>{% endblock %}
 {% block content %}
 <section class="hero hero-compact">
   <p class="eyebrow">Projects</p>
@@ -11,6 +12,41 @@
     <span class="stamp" data-status="in-progress">In progress</span> active development
     <span class="stamp" data-status="archived">Archived</span> finished or superseded
   </p>
+</section>
+
+{% set by_slug = {} %}{% for p in projects %}{% set _ = by_slug.update({p.slug: p}) %}{% endfor %}
+{# Mission Control: a 3D room drawn by static/mocr.js. Hidden unless WebGL starts; the catalog below is the full list. #}
+<section class="mocr" id="mission-control" aria-labelledby="mocr-title" hidden>
+  <div class="mocr-head">
+    <h2 id="mocr-title">Mission Control</h2>
+    <p class="muted">Apollo's Mission Operations Control Room, with each project at the console whose job it most resembles. Pick a lit console, or browse every project below.</p>
+  </div>
+  <div class="mocr-stage">
+    <div class="mocr-canvas" aria-hidden="true"></div>
+    <div class="mocr-tags" role="group" aria-label="Consoles">
+      {% for s in stations %}
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" aria-controls="station-{{ s.id }}"><span class="mocr-call">{{ s.call }}</span><span class="mocr-tag-count">{{ s.projects|length }} {{ "project" if s.projects|length == 1 else "projects" }}</span></button>
+      {% endfor %}
+    </div>
+    {% for s in stations %}
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+      <button type="button" class="mocr-back">Back to the room</button>
+      <h3 id="station-{{ s.id }}-title"><span class="mocr-panel-call">{{ s.call }}</span><span class="mocr-panel-title">{{ s.title }}</span></h3>
+      <p class="mocr-job">{{ s.job }}</p>
+      <p class="mocr-here">{{ s.here }}</p>
+      <ul class="mocr-projects">
+        {% for slug in s.projects %}{% set p = by_slug[slug] %}
+        <li data-status="{{ p.status }}">
+          <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
+          <h4><a href="#{{ p.slug }}">{{ p.name }}</a></h4>
+          <p>{{ p.pitch }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  <p class="mocr-credit muted">Room modelled on the lunar-era layout of Mission Operations Control Room 2, Houston. Rows follow the Smithsonian's console diagram.</p>
 </section>
 
 {% for group in project_groups if group.projects %}

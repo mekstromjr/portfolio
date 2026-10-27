@@ -28,6 +28,27 @@ PROJECT_GROUPS = {  # projects page sections, in display order
     "experiments": ("Experiments", "Long-running side quests, mostly for the learning."),
 }
 
+# Mission Control stations on /projects/. Row and seat follow the lunar-era MOCR 2 (Smithsonian NASM diagram);
+# each interactive station shows the projects whose work matches the job that console did.
+STATIONS = [
+    {"id": "flight", "call": "FLIGHT", "title": "Flight Director",
+     "job": "Ran the room. Every console reported to FLIGHT, and FLIGHT made the final call.",
+     "here": "The platform everything else runs on.", "match": lambda p: p["group"] == "platform" and p["slug"] != "scribe"},
+    {"id": "retro", "call": "RETRO", "title": "Retrofire Officer",
+     "job": "Planned the burns that brought a crew home safely, including every abort.",
+     "here": "Bringing old media home safely, before the formats die.", "match": lambda p: p["group"] == "archival"},
+    {"id": "inco", "call": "INCO", "title": "Instrumentation and Communications Officer",
+     "job": "Kept the spacecraft's data, television and radio links working.",
+     "here": "Apps, each built for specific people and problems.", "match": lambda p: p["group"] == "apps"},
+    {"id": "guido", "call": "GUIDO", "title": "Guidance Officer",
+     "job": "Watched the guidance computers and their software, including the AGC.",
+     "here": "Experiments, mostly for the learning.", "match": lambda p: p["group"] == "experiments"},
+    {"id": "capcom", "call": "CAPCOM", "title": "Capsule Communicator",
+     "job": "The one voice that talked to the crew, usually a fellow astronaut.",
+     "here": "Turning what people say and share into notes they can find.", "match": lambda p: p["slug"] == "scribe"},
+]
+
+
 PAGES = {
     "index.html": "index.html",
     "projects.html": "projects/index.html",
@@ -110,6 +131,10 @@ def load() -> dict:
         "project_groups": [
             {"label": label, "blurb": blurb, "projects": [p for p in projects if p.get("group") == key]}
             for key, (label, blurb) in PROJECT_GROUPS.items()
+        ],
+        "stations": [
+            {**{k: v for k, v in s.items() if k != "match"}, "projects": [p["slug"] for p in projects if s["match"](p)]}
+            for s in STATIONS
         ],
         "commits": commit_map(),
         "timeline": timeline(),
