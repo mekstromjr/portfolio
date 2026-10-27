@@ -9,7 +9,6 @@ site: https://meklab.net
 
 now:
   - Drawn to flight software, aviation safety, and applied AI
-  - The homelab runs 142 containers on 6 servers, with 852 changes merged
   - Fall 2026 is algorithms and computer networks
   - Off the keyboard, it's cello, piano, choir, and a drone
 
@@ -18,8 +17,8 @@ short: |-
   owning the company's internal AI search tool, from the first requirements document to
   production.
 
-  At home I run meklab, a Kubernetes cluster I operate like a production
-  platform, because every outage there teaches me something a textbook can't. What I build
+  At home I run meklab, a Kubernetes cluster where every outage teaches me something a
+  textbook can't. What I build
   on it has real users: a grandfather with a shelf of DVDs, a box of handwritten recipe
   cards, a family garden. The compliment I value most is that none of it feels like a
   server in a basement: it works nearly all the time, and it looks and feels professional.

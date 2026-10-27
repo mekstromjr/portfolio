@@ -39,7 +39,7 @@
       <p class="mono muted">{{ p.status_label }} · since {{ p.since }}</p>
     </div>
     <p>{{ p.pitch }} {{ p.summary }}</p>
-    <p class="stack mono">{{ p.stack|join(' · ') }}</p>
+    {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
   </article>
   {% endfor %}
 </section>
