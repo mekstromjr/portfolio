@@ -1,0 +1,35 @@
+{# Block II DSKY: indicator lamps (left), electroluminescent display (right), 19-key keypad (below).
+   Digits are seven-segment SVGs; static/dsky.js lights them by setting d0-d9 classes. #}
+{% macro digit(reg, pos, initial="") %}<span class="dg{% if initial %} d{{ initial }}{% endif %}" data-reg="{{ reg }}" data-pos="{{ pos }}"><svg viewBox="0 0 20 34" aria-hidden="true"><polygon class="a" points="4,1 16,1 18,3 16,5 4,5 2,3"/><polygon class="b" points="18,4 20,6 20,15 18,17 16,15 16,6"/><polygon class="c" points="18,17 20,19 20,28 18,30 16,28 16,19"/><polygon class="d" points="4,29 16,29 18,31 16,33 4,33 2,31"/><polygon class="e" points="2,17 4,19 4,28 2,30 0,28 0,19"/><polygon class="f" points="2,4 4,6 4,15 2,17 0,15 0,6"/><polygon class="g" points="4,15 16,15 18,17 16,19 4,19 2,17"/></svg></span>{% endmacro %}
+{% macro sign(reg, initial="") %}<span class="sg{% if initial == '+' %} plus{% elif initial == '-' %} minus{% endif %}" data-reg="{{ reg }}"><svg viewBox="0 0 20 34" aria-hidden="true"><polygon class="h" points="3,15 17,15 19,17 17,19 3,19 1,17"/><polygon class="v" points="8,9 10,7 12,9 12,25 10,27 8,25"/></svg></span>{% endmacro %}
+{% macro register(reg, value) %}{{ sign(reg, value[0]) }}{% for i in range(5) %}{{ digit(reg, i, value[i + 1]) }}{% endfor %}{% endmacro %}
+
+{% macro dsky(initial) %}
+<div class="dsky" role="group" aria-label="DSKY: Apollo Guidance Computer display and keyboard">
+  <div class="dsky-top">
+    <div class="dsky-lamps">
+      {% for name, color in [("UPLINK ACTY", "white"), ("TEMP", "amber"), ("NO ATT", "white"), ("GIMBAL LOCK", "amber"), ("STBY", "white"), ("PROG", "amber"), ("KEY REL", "white"), ("RESTART", "amber"), ("OPR ERR", "white"), ("TRACKER", "amber"), ("", "white"), ("ALT", "amber"), ("", "white"), ("VEL", "amber")] %}
+      <span class="lamp" data-color="{{ color }}" data-lamp="{{ name|lower|replace(' ', '-') }}">{{ name }}</span>
+      {% endfor %}
+    </div>
+    <div class="dsky-display">
+      <div class="el-row">
+        <span class="el-lamp" data-lamp="comp-acty">COMP<br>ACTY</span>
+        <span class="el-field"><span class="el-label">PROG</span><span class="el-digits">{{ digit("prog", 0, "0") }}{{ digit("prog", 1, "0") }}</span></span>
+      </div>
+      <div class="el-row">
+        <span class="el-field"><span class="el-label">VERB</span><span class="el-digits">{{ digit("verb", 0, initial.verb[0]) }}{{ digit("verb", 1, initial.verb[1]) }}</span></span>
+        <span class="el-field"><span class="el-label">NOUN</span><span class="el-digits">{{ digit("noun", 0, initial.noun[0]) }}{{ digit("noun", 1, initial.noun[1]) }}</span></span>
+      </div>
+      {% for reg in ["r1", "r2", "r3"] %}
+      <div class="el-register">{{ register(reg, initial[reg]) }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="dsky-keys">
+    {% for key, cls in [("VERB", "k-verb"), ("NOUN", "k-noun"), ("+", ""), ("-", ""), ("0", ""), ("7", ""), ("4", ""), ("1", ""), ("8", ""), ("5", ""), ("2", ""), ("9", ""), ("6", ""), ("3", ""), ("CLR", "k-word"), ("PRO", "k-word"), ("KEY REL", "k-word"), ("ENTR", "k-entr k-word"), ("RSET", "k-rset k-word")] %}
+    <button type="button" class="key {{ cls }}" data-key="{{ key }}" disabled>{% if key == "KEY REL" %}KEY<br>REL{% elif key == "-" %}&minus;{% else %}{{ key }}{% endif %}</button>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
