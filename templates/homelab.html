@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Homelab · {{ site.name }}{% endblock %}
-{% block description %}meklab: a three-node k3s cluster on Proxmox, run with GitOps, Vault, and observability first. Architecture overview.{% endblock %}
+{% block description %}meklab: a Proxmox and Kubernetes homelab run like a production platform. Scale, history, and the principles behind it.{% endblock %}
 {% block content %}
 <section class="hero hero-compact">
   <p class="eyebrow">Homelab</p>
@@ -23,28 +23,54 @@
   <p class="scale-note muted">Counted in {{ site.scale.as_of }} from GitLab, the cluster and Proxmox.</p>
 </section>
 
-<section class="prose">
+{% if commits %}
+<section>
+  <h2>Every commit since {{ commits.since }}</h2>
+  <p class="muted">{{ "{:,}".format(commits.total) }} commits on {{ commits.active_days }} days, across every repository in the lab.</p>
+  <div class="commit-frame">{{ commits.svg|safe }}</div>
+  <p class="commit-key muted"><span>Fewer</span>{% for level in range(5) %}<i class="k{{ level }}"></i>{% endfor %}<span>More</span></p>
+</section>
+{% endif %}
+
+{% if timeline %}
+<section>
+  <h2>How it got here</h2>
+  <ol class="timeline">
+    {% for event in timeline %}
+    <li class="timeline-event" data-kind="{{ event.kind }}">
+      <p class="timeline-date">{{ event.date_label }}</p>
+      <h3>{{ event.title }}</h3>
+      <p>{{ event.detail }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<section>
   <h2>Principles</h2>
   <dl class="principles">
-    <dt>Education first</dt><dd>A lab and a playground before it is a production platform. Reliability matters, but not at the cost of slowing experimentation or adding mental overhead.</dd>
-    <dt>Future-me optimization</dt><dd>Spend more effort up front when it cuts long-term maintenance, ambiguity, or decision fatigue. Infrastructure as code throughout, with as little configuration inside services and UIs as possible.</dd>
-    <dt>Enterprise emulation</dt><dd>Follow industry standards and best practices, and emulate real enterprise patterns within reason.</dd>
-    <dt>Good neighbor</dt><dd>The home network stays fast and up. The lab can be in the middle of a catastrophe and everyone else in the house should still be streaming without noticing.</dd>
-    <dt>Default in-house</dt><dd>Where practical, infrastructure and tooling are hosted and run internally. This site is a deliberate exception: it runs on Cloudflare Pages so it can be public without exposing the cluster.</dd>
-    <dt>Documentation determination</dt><dd>Documentation is comprehensive, consistent, and kept up to date.</dd>
+    <div><dt>Education first</dt><dd>A lab and a playground before it is a production platform. Reliability matters, but not at the cost of slowing experimentation or adding mental overhead.</dd></div>
+    <div><dt>Future-me optimization</dt><dd>Spend more effort up front when it cuts long-term maintenance, ambiguity, or decision fatigue. Infrastructure as code throughout, with as little configuration inside services and UIs as possible.</dd></div>
+    <div><dt>Enterprise emulation</dt><dd>Follow industry standards and best practices, and emulate real enterprise patterns within reason.</dd></div>
+    <div><dt>Good neighbor</dt><dd>The home network stays fast and up. The lab can be in the middle of a catastrophe and everyone else in the house should still be streaming without noticing.</dd></div>
+    <div><dt>Default in-house</dt><dd>Where practical, infrastructure and tooling are hosted and run internally. This site is a deliberate exception: it runs on Cloudflare Pages so it can be public without exposing the cluster.</dd></div>
+    <div><dt>Documentation determination</dt><dd>Documentation is comprehensive, consistent, and kept up to date.</dd></div>
   </dl>
 </section>
 
 <section>
   <h2>Topology</h2>
-  <div class="topo" role="img" aria-label="Three Proxmox hosts each run one k3s server node, all etcd members. Kubernetes runs the platform layer, observability, and storage and backup.">
+  <div class="topo" role="img" aria-label="Six Proxmox hosts: three run k3s servers that are all etcd members, one runs a k3s worker and ZFS storage, one is the console, UPS master and backup server, and one runs local AI on a GPU. Kubernetes runs the platform layer, observability, and storage and backup.">
     <div class="topo-tier">
-      <p class="topo-label">Proxmox cluster · 4 hosts · quorum 3</p>
-      <div class="topo-row">
+      <p class="topo-label">Proxmox cluster · 6 hosts · quorum 3</p>
+      <div class="topo-row topo-row-3">
         {% for i in range(3) %}
         <div class="topo-node"><strong>host {{ i+1 }}</strong><span>k3s server · etcd</span></div>
         {% endfor %}
-        <div class="topo-node topo-node-dim"><strong>host 4</strong><span>console · UPS master</span></div>
+        <div class="topo-node"><strong>host 4</strong><span>k3s worker · ZFS storage</span></div>
+        <div class="topo-node topo-node-dim"><strong>host 5</strong><span>console · UPS master · backups</span></div>
+        <div class="topo-node topo-node-dim"><strong>host 6</strong><span>GPU · local AI</span></div>
       </div>
     </div>
     <div class="topo-tier">
@@ -62,7 +88,7 @@
       </div>
       <div class="topo-tier">
         <p class="topo-label">Storage and backup</p>
-        <p class="topo-text">Longhorn (2 replicas) · Garage S3<br>PBS for VMs · Velero for volumes · offsite copy</p>
+        <p class="topo-text">Longhorn (2 replicas) · Garage S3 · ZFS<br>PBS for VMs · Velero for volumes · offsite copy</p>
       </div>
     </div>
     <div class="topo-tier topo-edge">
@@ -70,40 +96,5 @@
       <p class="topo-text">MikroTik routing and VLANs · split-horizon DNS on three resolvers · Tailscale as the only remote path</p>
     </div>
   </div>
-</section>
-
-<section>
-  <h2>What runs there</h2>
-  <div class="grid-3">
-    <div class="card">
-      <h3 class="card-title">Platform</h3>
-      <p>Three k3s servers, all etcd members, one per Proxmox host. Longhorn block storage with two replicas. Garage for S3. Traefik with cert-manager certificates from Let's Encrypt over DNS-01. MetalLB for bare-metal load balancing.</p>
-    </div>
-    <div class="card">
-      <h3 class="card-title">Delivery</h3>
-      <p>Self-hosted GitLab CE runs in the cluster with its own runners and container registry. Application repos build images on semver tags; Flux image automation promotes them. Nothing is deployed by hand.</p>
-    </div>
-    <div class="card">
-      <h3 class="card-title">Secrets and identity</h3>
-      <p>HashiCorp Vault on Raft, synced by External Secrets Operator. Authentik provides OIDC, LDAP, and forward-auth in front of every service, including GitLab, Grafana, and Vault itself.</p>
-    </div>
-    <div class="card">
-      <h3 class="card-title">Network</h3>
-      <p>MikroTik routing and switching with VLAN segmentation. Split-horizon DNS across three resolvers, all managed by ExternalDNS. Tailscale as the only remote path, with tag-based ACLs.</p>
-    </div>
-    <div class="card">
-      <h3 class="card-title">Backup</h3>
-      <p>Proxmox Backup Server for VMs, Velero and Longhorn snapshots for cluster volumes, Garage as the S3 target, and an offsite copy. Restores are exercised, not assumed. A data-loss incident in 2026 was recovered from these.</p>
-    </div>
-    <div class="card">
-      <h3 class="card-title">Services</h3>
-      <p>Media (Jellyfin, Audiobookshelf), home automation (Home Assistant, Zigbee2MQTT), recipe and garden apps for family, local LLM inference, a metasearch engine, and the archival pipelines described on the projects page.</p>
-    </div>
-  </div>
-</section>
-
-<section class="prose">
-  <h2>Operating it</h2>
-  <p>The lab is tracked like a real engineering estate: issues and milestones in GitLab, design documents before builds, runbooks for hardware maintenance and disaster recovery, and a weekly automated security-advisory review that diffs the service inventory against upstream advisories. The interesting failures get written up. An etcd brown-out caused by three simultaneous VM backups, a filesystem corruption on distributed block storage, a FUSE mount leak that starved a node: each became a reference document and a change in practice.</p>
 </section>
 {% endblock %}

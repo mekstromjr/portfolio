@@ -3,6 +3,7 @@
 # public: has a GitHub mirror (link rendered); otherwise the project is described only.
 
 - slug: meklab
+  group: platform
   name: meklab
   status: live
   featured: true
@@ -23,6 +24,7 @@
   stack: [k3s, Flux, Vault, Longhorn, Traefik, Prometheus, Loki, Authentik, Proxmox, Tailscale]
 
 - slug: openclef
+  group: apps
   name: OpenClef
   status: in-progress
   featured: true
@@ -42,6 +44,7 @@
   stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
 
 - slug: ripper
+  group: archival
   name: DVD ripping appliance
   status: live
   featured: true
@@ -60,6 +63,7 @@
   stack: [Python, FastAPI, htmx, SQLite, ffmpeg, mkvmerge]
 
 - slug: vinyl
+  group: archival
   name: vinyl
   status: in-progress
   featured: true
@@ -77,6 +81,7 @@
   stack: [Python, FastAPI, ffmpeg, Chromaprint, MusicBrainz, ReportLab]
 
 - slug: recipe-pipeline
+  group: archival
   name: recipe-pipeline
   status: live
   featured: true
@@ -95,6 +100,7 @@
   stack: [Python, FastAPI, Ollama, Mealie, S3]
 
 - slug: scribe
+  group: platform
   name: scribe
   status: live
   featured: true
@@ -112,6 +118,7 @@
   stack: [Python, Slack API, Ollama, Kokoro TTS]
 
 - slug: yardwise
+  group: apps
   name: YardWise
   status: live
   featured: false
@@ -130,6 +137,7 @@
   stack: [Python, Django, htmx, PostgreSQL, Flux]
 
 - slug: mekchess
+  group: experiments
   name: mekchess
   status: in-progress
   featured: false
@@ -144,6 +152,7 @@
   stack: [Rust]
 
 - slug: pocket-agc
+  group: experiments
   name: pocket-agc
   status: in-progress
   featured: false
@@ -157,6 +166,7 @@
   stack: [Research]
 
 - slug: audio-pipeline
+  group: archival
   name: Archival audio cleanup
   status: in-progress
   featured: false
@@ -173,6 +183,7 @@
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
 - slug: wits-and-wagers
+  group: apps
   name: Wits and Wagers
   status: live
   featured: false

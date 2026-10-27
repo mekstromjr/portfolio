@@ -1,5 +1,5 @@
 /* meklab.net: a circuit board made of walnut. Copper traces, brass pads, bone silkscreen, moss accents.
-   One bold element: the copper trace down the left gutter that every section heading hangs from. */
+   The copper trace appears once, on the homelab timeline, where it stands for time. */
 :root {
   --walnut:      #2b1d13;   /* the board */
   --walnut-deep: #20150d;   /* insets, behind the portrait */
@@ -14,8 +14,7 @@
   --moss:        #8da66a;   /* live, accents */
   --moss-deep:   #5f7646;
   --max: 66rem;
-  --gutter: 2.75rem;        /* room for the trace */
-  --trace-x: .95rem;
+  --gutter: 1.5rem;
   --silk: "Barlow Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
   --serif: "Literata", Georgia, "Iowan Old Style", serif;
   color-scheme: dark;
@@ -53,19 +52,7 @@ a:hover { color: var(--copper-hi); text-decoration: underline; text-decoration-t
 .masthead nav a:hover { color: var(--bone); text-decoration: none; }
 .masthead nav a[aria-current="page"] { color: var(--bone); border-bottom-color: var(--copper); }
 
-/* The trace */
 main { position: relative; max-width: var(--max); margin: 0 auto; padding: 0 1.5rem 4.5rem var(--gutter); }
-main::before { content: ""; position: absolute; left: var(--trace-x); top: 2.4rem; bottom: 2.2rem; width: 2px; background: var(--copper); opacity: .85; }
-main::after { /* a via where the trace ends */
-  content: ""; position: absolute; left: calc(var(--trace-x) - 5px); bottom: 1.6rem; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--walnut-deep); border: 3px solid var(--copper); }
-main > section > h2, main > section > .section-head > h2, .two-col > .prose > h2, .resume-section > h2 { position: relative; }
-main > section > h2::before, main > section > .section-head > h2::before, .two-col > .prose > h2::before, .resume-section > h2::before {
-  /* solder pad on the trace, with a short stub out to the heading */
-  content: ""; position: absolute; top: 50%; left: calc(var(--trace-x) - var(--gutter) - 6px); width: 14px; height: 14px; margin-top: -7px;
-  border-radius: 50%; background: var(--walnut-deep); border: 4px solid var(--brass);
-  box-shadow: 14px 0 0 -5px var(--copper), 22px 0 0 -5px var(--copper); }
-
 main > section { margin-top: 4.25rem; }
 main > section:first-child { margin-top: 3.25rem; }
 
@@ -137,21 +124,57 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .project .stack { margin-top: auto; padding-top: .8rem; color: var(--bark); }
 .since { color: var(--bark); }
 
-/* Project list (projects page) */
-.project-list { list-style: none; padding: 0; margin: 2.5rem 0 0; display: flex; flex-direction: column; gap: 1rem; }
-.project-full { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem; padding: 1.9rem 2rem 1.8rem; scroll-margin-top: 2rem; }
-@media (max-width: 52rem) { .project-full { grid-template-columns: 1fr; gap: .75rem; padding: 1.4rem 1.25rem; } }
-.project-meta { display: flex; flex-direction: column; gap: .55rem; align-items: flex-start; }
-.project-meta a { word-break: break-all; }
-.project-full h2 { font-size: 1.7rem; margin: 0 0 .2rem; }
-.project-full .pitch { font-size: 1.08rem; color: var(--bone); margin: 0 0 .7rem; }
-.project-full p { max-width: 66ch; color: var(--bone-soft); }
-.project-full .pitch { color: var(--bone); }
-.project-full .stack { color: var(--bark); margin-top: 1rem; }
+/* Projects page: a catalog, grouped by what the work is for */
+.catalog-group { margin-top: 3.5rem; }
+.catalog-head { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: .3rem 2rem; align-items: baseline; padding-bottom: .8rem; border-bottom: 1px solid var(--grain); }
+.catalog-head h2 { margin: 0; }
+.catalog-head p { margin: 0; }
+@media (max-width: 46rem) { .catalog-head { grid-template-columns: 1fr; } }
+.catalog { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 52rem) { .catalog { grid-template-columns: 1fr; } }
+.catalog-item { padding: 1.35rem 1.45rem 1.2rem; scroll-margin-top: 2rem; }
+.catalog-item h3 { font-size: 1.55rem; margin-top: .2rem; }
+.catalog-item .pitch { color: var(--bone); font-size: 1.04rem; }
+.catalog-item p { color: var(--bone-soft); }
+.catalog-item .ticks li { font-size: .96rem; }
+.catalog-item .stack { padding-top: .6rem; }
+.catalog-source { margin: .1rem 0 0 !important; }
 
 /* Homelab */
-.principles dt { font: 600 1.2rem/1.3 var(--silk); margin-top: 1rem; color: var(--bone); }
-.principles dd { margin: .15rem 0 0; color: var(--bone-soft); max-width: 60ch; }
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 2rem; margin: 1.2rem 0 0; }
+@media (max-width: 60rem) { .principles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 38rem) { .principles { grid-template-columns: 1fr; } }
+.principles > div { border-top: 2px solid var(--copper); padding-top: .7rem; }
+.principles dt { font: 600 1.25rem/1.25 var(--silk); color: var(--bone); }
+.principles dd { margin: .35rem 0 0; color: var(--bone-soft); font-size: .98rem; }
+.topo-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Commit map: one square per day, copper deepening with activity */
+.commit-frame { margin-top: 1rem; padding: 1.1rem 1.2rem .9rem; background: var(--walnut-deep); border: 1px solid var(--grain); border-radius: 4px; overflow-x: auto; }
+.commit-map { display: block; max-width: none; }
+.commit-map text { font: 500 11px var(--silk); fill: var(--bark); }
+.commit-map .c0, .commit-key .k0 { fill: #33241a; background: #33241a; }
+.commit-map .c1, .commit-key .k1 { fill: #5e3d26; background: #5e3d26; }
+.commit-map .c2, .commit-key .k2 { fill: #8a5532; background: #8a5532; }
+.commit-map .c3, .commit-key .k3 { fill: #c8834e; background: #c8834e; }
+.commit-map .c4, .commit-key .k4 { fill: #ecc185; background: #ecc185; }
+.commit-key { display: flex; align-items: center; gap: .3rem; margin: .6rem 0 0; font-size: .9rem; }
+.commit-key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+.commit-key span:first-child { margin-right: .3rem; }
+.commit-key span:last-child { margin-left: .3rem; }
+
+/* Timeline: the copper trace, one brass pad per milestone */
+.timeline { list-style: none; margin: 1.6rem 0 0; padding: 0 0 0 2.4rem; position: relative; }
+.timeline::before { content: ""; position: absolute; left: .55rem; top: .4rem; bottom: .4rem; width: 2px; background: var(--copper); }
+.timeline-event { position: relative; padding: 0 0 1.9rem; max-width: 46rem; }
+.timeline-event:last-child { padding-bottom: 0; }
+.timeline-event::before { content: ""; position: absolute; left: calc(-2.4rem + .55rem - 6px); top: .2rem; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--walnut-deep); border: 4px solid var(--brass); }
+.timeline-event[data-kind="incident"]::before { border-color: var(--copper); background: var(--copper); }
+.timeline-event[data-kind="incident"] .timeline-date { color: var(--copper-hi); }
+.timeline-date { font: 500 1.02rem/1.2 var(--silk); letter-spacing: .02em; color: var(--moss); margin: 0 0 .2rem; }
+.timeline-event h3 { margin: 0 0 .25rem; }
+.timeline-event p:last-child { margin: 0; color: var(--bone-soft); }
 .topo { display: flex; flex-direction: column; gap: .9rem; margin-top: 1.2rem; }
 .topo-tier { padding: 1.1rem 1.25rem; }
 .topo-label { font: 500 1.05rem/1.2 var(--silk); letter-spacing: .02em; color: var(--moss); margin: 0 0 .8rem; }
@@ -190,6 +213,25 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .skills dt { font: 600 1.12rem/1.3 var(--silk); color: var(--moss); margin-top: 1rem; }
 .skills dd { margin: .2rem 0 0; max-width: 80ch; }
 
+/* Resume page: a printed sheet lying on the board */
+.page-resume main { max-width: 54rem; margin: 2.5rem auto 4rem; padding: 3.2rem 3.8rem 3rem; background: #f4ebda; color: #2b2119;
+  border-radius: 2px; box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 14px 40px rgba(10, 6, 3, .45); }
+@media (max-width: 46rem) { .page-resume main { margin: 1rem .75rem 2.5rem; padding: 1.8rem 1.3rem; } }
+.page-resume main > section:first-child { margin-top: 0; }
+.page-resume .display { font-size: clamp(2.4rem, 5vw, 3.4rem); color: #22190f; }
+.page-resume h2 { color: #22190f; font-size: 1.55rem; padding-bottom: .3rem; border-bottom: 2px solid #b8834f; }
+.page-resume h3, .page-resume .entry .org { color: #22190f; }
+.page-resume .entry .org { font-weight: 500; color: #5c4a38; }
+.page-resume .eyebrow { color: #5f7646; }
+.page-resume .muted, .page-resume .stack, .page-resume .since { color: #6d5b48; }
+.page-resume a { color: #8f4f22; }
+.page-resume a:hover { color: #5e3214; }
+.page-resume .entry { border-top-color: #ddcfb6; }
+.page-resume .resume-section > h2 + .entry, .page-resume .resume-section > h2 + p + .entry { border-top: 0; }
+.page-resume .ticks li::before { border-color: #a8693a; }
+.page-resume .skills dt { color: #5f7646; }
+.page-resume :focus-visible { outline-color: #8f4f22; }
+
 /* Footer */
 .colophon { max-width: var(--max); margin: 0 auto; padding: 1.6rem 1.5rem 2.4rem var(--gutter); border-top: 1px solid var(--grain); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font: 500 1rem/1.4 var(--silk); color: var(--bark); }
 .colophon a { color: var(--bone-soft); }
@@ -197,16 +239,16 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .colophon-links { display: flex; gap: 1.2rem; }
 
 @media (max-width: 46rem) {
-  :root { --gutter: 2rem; --trace-x: .7rem; }
+  :root { --gutter: 1.25rem; }
   .masthead { padding-left: 1.25rem; }
   .masthead nav { gap: 1.1rem; }
 }
 
 @media print {
   html, body { background: #fff; color: #000; font-size: 10.5pt; }
+  .page-resume main { box-shadow: none; background: none; margin: 0; padding: 0; color: #000; }
   body { background-image: none; }
-  main::before, main::after, .masthead, .colophon, .btn, .hero-actions, .portrait { display: none !important; }
-  main > section > h2::before, .resume-section > h2::before, .two-col > .prose > h2::before { display: none; }
+  .masthead, .colophon, .btn, .hero-actions, .portrait { display: none !important; }
   main { max-width: none; padding: 0; }
   .display, h2, h3, .entry .org, .skills dt { color: #000; }
   .display { font-size: 24pt; animation: none; }

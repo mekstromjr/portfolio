@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -19,6 +20,12 @@ DIST = ROOT / "dist"
 PROFILE_DIST = ROOT / "dist-profile"
 
 STATUS_LABEL = {"live": "Live", "in-progress": "In progress", "archived": "Archived"}
+PROJECT_GROUPS = {  # projects page sections, in display order
+    "platform": ("Platform and services", "The cluster itself, and the services that run on it for everyone."),
+    "archival": ("Archival and digitization", "Moving decades of media off dying formats and into something searchable."),
+    "apps": ("Apps", "Software for specific people and problems."),
+    "experiments": ("Experiments", "Long-running side quests, mostly for the learning."),
+}
 
 PAGES = {
     "index.html": "index.html",
@@ -26,6 +33,67 @@ PAGES = {
     "homelab.html": "homelab/index.html",
     "resume.html": "resume/index.html",
 }
+
+
+COMMIT_LEVELS = (1, 5, 15, 40)  # commits per day at which each darker copper shade starts
+CELL, GAP = 11, 3
+
+
+def commit_map() -> dict | None:
+    """Daily commit grid (weeks as columns, Monday on top) from content/commits.json, as inline SVG."""
+    path = ROOT / "content/commits.json"
+    if not path.exists():
+        return None
+    snapshot = json.loads(path.read_text())
+    counts = snapshot["days"]
+    first = dt.date.fromisoformat(snapshot["first_day"])
+    last = dt.date.fromisoformat(snapshot["as_of"])
+    start = first - dt.timedelta(days=first.weekday())
+    weeks = (last - start).days // 7 + 1
+    step = CELL + GAP
+    top = 18
+    cells, labels = [], []
+    seen_months = set()
+    for week in range(weeks):
+        for weekday in range(7):
+            day = start + dt.timedelta(days=week * 7 + weekday)
+            if day > last:
+                continue
+            count = counts.get(day.isoformat(), 0)
+            level = sum(count >= threshold for threshold in COMMIT_LEVELS)
+            noun = "commit" if count == 1 else "commits"
+            cells.append(
+                f'<rect class="c{level}" x="{week * step}" y="{top + weekday * step}" width="{CELL}" height="{CELL}" rx="2">'
+                f"<title>{count} {noun} on {day:%b} {day.day}, {day.year}</title></rect>"
+            )
+            label_day = first if week == 0 else day
+            if weekday == 0 and (week == 0 or day.day <= 7) and (label_day.year, label_day.month) not in seen_months:
+                seen_months.add((label_day.year, label_day.month))
+                labels.append(f'<text x="{week * step}" y="11">{label_day:%b}</text>')
+    width, height = weeks * step - GAP, top + 7 * step - GAP
+    svg = (
+        f'<svg class="commit-map" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" '
+        f'aria-label="{snapshot["total"]} commits on {snapshot["active_days"]} days since {first:%B %Y}">'
+        + "".join(labels) + "".join(cells) + "</svg>"
+    )
+    return {"svg": svg, "total": snapshot["total"], "active_days": snapshot["active_days"], "since": f"{first:%B %Y}",
+            "levels": COMMIT_LEVELS}
+
+
+def timeline() -> list[dict]:
+    """Homelab milestones from content/timeline.yaml, oldest first, with a readable date label."""
+    path = ROOT / "content/timeline.yaml"
+    if not path.exists():
+        return []
+    events = yaml.safe_load(path.read_text()) or []
+    for event in events:
+        raw = str(event["date"])
+        if len(raw) == 7:
+            event["date_label"] = dt.datetime.strptime(raw, "%Y-%m").strftime("%B %Y")
+        else:
+            day = dt.date.fromisoformat(raw)
+            event["date_label"] = f"{day:%B} {day.day}, {day.year}"
+    return sorted(events, key=lambda event: str(event["date"]))
 
 
 def load() -> dict:
@@ -38,6 +106,12 @@ def load() -> dict:
         "site": site,
         "projects": projects,
         "featured": [p for p in projects if p.get("featured")],
+        "project_groups": [
+            {"label": label, "blurb": blurb, "projects": [p for p in projects if p.get("group") == key]}
+            for key, (label, blurb) in PROJECT_GROUPS.items()
+        ],
+        "commits": commit_map(),
+        "timeline": timeline(),
         "year": dt.date.today().year,
         "built": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d"),
     }

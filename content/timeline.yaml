@@ -1,0 +1,74 @@
+# Homelab milestones for the timeline on /homelab/. Oldest first; dates verified against git history,
+# GitLab issues, and lab notes (2026-10-26). kind: build | migration | incident | ops (incident gets a solid copper pad).
+- date: "2025-08"
+  title: Started the homelab on Proxmox
+  detail: First self-hosted services ran in Docker Compose on Proxmox VMs, the start of what grew into a Kubernetes platform.
+  kind: build
+- date: "2025-12-22"
+  title: Registered meklab.net
+  detail: Bought the lab's own domain, giving every service a stable public name while the services themselves stay private.
+  kind: build
+- date: "2026-01-17"
+  title: Infrastructure moved into Git with self-hosted CI
+  detail: Started the infrastructure repo on a self-hosted GitLab with runners and Terraform-managed DNS, for a three-node Proxmox cluster reachable only over Tailscale.
+  kind: build
+- date: "2026-03-03"
+  title: Single sign-on across all services
+  detail: Put Authentik in front of every production and infrastructure service, replacing per-app logins with one identity provider.
+  kind: build
+- date: "2026-04-04"
+  title: Moved to a three-node Kubernetes cluster
+  detail: Built a highly available k3s cluster reconciled from Git by Flux, with Longhorn storage, Vault secrets and Prometheus monitoring.
+  kind: build
+- date: "2026-04-07"
+  title: Docker services migrated into Kubernetes
+  detail: Every Compose-based service except GitLab moved into the cluster, and DNS cut over from test names to production names.
+  kind: migration
+- date: "2026-04-11"
+  title: First app shipped through the image pipeline
+  detail: The landing page became the first app built by GitLab CI into the private registry and deployed by tag through Flux.
+  kind: build
+- date: "2026-04-24"
+  title: Automated cluster backups to self-hosted S3
+  detail: Added scheduled Velero and Longhorn volume backups to self-hosted object storage, the layer that later made a full Vault restore possible.
+  kind: ops
+- date: "2026-05-17"
+  title: Media library moved to object storage
+  detail: Jellyfin and Audiobookshelf switched from a network share to a self-hosted S3 bucket, mounted through FUSE sidecars.
+  kind: migration
+- date: "2026-05-22"
+  title: Vault data lost and restored from backup
+  detail: Vault's storage volume came back empty. It was restored from a nightly backup the next day while running apps kept their cached secrets.
+  kind: incident
+- date: "2026-05-30"
+  title: GitLab moved into the cluster
+  detail: Self-hosted GitLab and its registry cut over to Kubernetes. The last Docker Compose VM was destroyed in August, ending the Compose era.
+  kind: migration
+- date: "2026-06-26"
+  title: Fixed nightly etcd brownouts from backups
+  detail: Snapshotting all three etcd servers at once stalled the control plane every night. Staggering the backup jobs kept quorum intact.
+  kind: incident
+- date: "2026-08-21"
+  title: Downsized the cluster to free hardware
+  detail: Cut storage replicas from three to two, retired unused services, and removed surplus nodes so their sale could fund a storage server.
+  kind: ops
+- date: "2026-09-08"
+  title: Public repos mirrored to GitHub
+  detail: Seven project repos were scrubbed of secrets and private details, then push-mirrored from GitLab to GitHub as a read-only portfolio.
+  kind: ops
+- date: "2026-09-12"
+  title: UPS-triggered graceful shutdown armed
+  detail: A watcher on the rack UPS now shuts the whole cluster down in order on sustained power loss, protecting data and etcd quorum.
+  kind: ops
+- date: "2026-09-28"
+  title: Storage moved to a Dell PowerEdge T330
+  detail: A thrift-store T330 with a four-drive ZFS RAIDZ1 pool took over object storage, then the media library.
+  kind: migration
+- date: "2026-10-11"
+  title: Offsite backup site went live
+  detail: A pull-only offsite machine now receives encrypted ZFS replication, so the homelab cannot delete or overwrite its own backups.
+  kind: ops
+- date: "2026-10-26"
+  title: meklab.net became the public portfolio
+  detail: The domain moved to this static site on Cloudflare Pages, and the internal dashboard moved to a subdomain.
+  kind: build

@@ -13,16 +13,20 @@
   </p>
 </section>
 
-<ol class="project-list">
-  {% for p in projects %}
-  <li class="project project-full" id="{{ p.slug }}" data-status="{{ p.status }}">
-    <div class="project-meta">
-      <span class="stamp">{{ p.status_label }}</span>
-      <span class="since mono">since {{ p.since }}</span>
-      {% if p.github %}<a class="mono" href="{{ p.github }}">github.com/mekstromjr/{{ p.slug }}</a>{% else %}<span class="mono muted">private source</span>{% endif %}
-    </div>
-    <div class="project-body">
-      <h2><a href="#{{ p.slug }}">{{ p.name }}</a></h2>
+{% for group in project_groups if group.projects %}
+<section class="catalog-group">
+  <div class="catalog-head">
+    <h2>{{ group.label }}</h2>
+    <p class="muted">{{ group.blurb }}</p>
+  </div>
+  <ul class="catalog">
+    {% for p in group.projects %}
+    <li class="project catalog-item" id="{{ p.slug }}" data-status="{{ p.status }}">
+      <div class="project-head">
+        <span class="stamp">{{ p.status_label }}</span>
+        <span class="since mono">since {{ p.since }}</span>
+      </div>
+      <h3><a href="#{{ p.slug }}">{{ p.name }}</a></h3>
       <p class="pitch">{{ p.pitch }}</p>
       <p>{{ p.summary }}</p>
       {% if p.highlights %}
@@ -31,8 +35,10 @@
       </ul>
       {% endif %}
       <p class="stack mono">{{ p.stack|join(' · ') }}</p>
-    </div>
-  </li>
-  {% endfor %}
-</ol>
+      <p class="catalog-source mono">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
 {% endblock %}
