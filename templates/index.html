@@ -22,7 +22,7 @@
   <div class="hero-copy">
     <p class="eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
     <h1 class="display">{{ site.name }}</h1>
-    <p class="lede lede-intro">{{ site.home_intro }}</p>
+    <p class="roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
     <p class="lede">{{ site.tagline }}</p>
     <ol class="programs" aria-label="Sections">
       {% for p in programs %}
