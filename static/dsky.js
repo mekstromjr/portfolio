@@ -36,6 +36,9 @@
   const setLamp = (name, on) => lamp(name)?.classList.toggle("on", on);
 
   // What each register holds: shown by the "i" beside it and announced to screen readers.
+  function setVerbNoun(text) {
+    dsky.querySelector("#tip-vn .reg-tip-text").textContent = text;
+  }
   function setRegisterLabels(labels, prefix = "") {
     closeTips();
     ["r1", "r2", "r3"].forEach((reg, index) => {
@@ -44,15 +47,15 @@
       text.textContent = labels[index] || "";
       marker.hidden = !labels[index];
     });
-    const spoken = labels.map((label, index) => (label ? `R${index + 1} ${label.toLowerCase()}` : "")).filter(Boolean).join(" · ");
+    const spoken = labels.map((label, index) => (label ? `R${index + 1}: ${label}` : "")).filter(Boolean).join(" · ");
     legend.textContent = [prefix, spoken || "Registers clear."].filter(Boolean).join(". ");
   }
   function closeTips() {
-    dsky.querySelectorAll(".el-register.open").forEach((row) => row.classList.remove("open"));
+    dsky.querySelectorAll(".tip-host.open").forEach((row) => row.classList.remove("open"));
   }
   dsky.querySelectorAll(".reg-info").forEach((marker) => marker.addEventListener("click", (event) => {
     event.stopPropagation();
-    const row = marker.closest(".el-register");
+    const row = marker.closest(".tip-host");
     const wasOpen = row.classList.contains("open");
     closeTips();
     row.classList.toggle("open", !wasOpen);
@@ -129,7 +132,8 @@
     };
     tick();
     clockTimer = setInterval(tick, 1000);
-    setRegisterLabels(["Hours", "Minutes", "Seconds, in hundredths"], "V16 N36: mission clock");
+    setVerbNoun("Verb 16 (monitor) · Noun 36 (clock)");
+    setRegisterLabels(["Hours, local time", "Minutes", "Seconds, in hundredths"], "Verb 16 (monitor), noun 36 (clock)");
   }
 
   function showPanel(noun, { focus = false, updateHash = true } = {}) {
@@ -142,7 +146,9 @@
     });
     shown = { verb: "06", noun, r1: panel.dataset.r1, r2: panel.dataset.r2, r3: panel.dataset.r3 };
     render(shown);
-    setRegisterLabels([panel.dataset.l1, panel.dataset.l2, panel.dataset.l3]);
+    const code = `Verb 06 (display) · Noun ${noun} (${panel.dataset.label})`;
+    setVerbNoun(code);
+    setRegisterLabels([panel.dataset.l1, panel.dataset.l2, panel.dataset.l3], code.replace(" · ", ", "));
     if (updateHash) history.replaceState(null, "", "#" + panel.id);
     if (focus) {
       panel.focus({ preventScroll: true });
