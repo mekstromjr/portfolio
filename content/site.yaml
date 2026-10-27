@@ -17,7 +17,8 @@ short: >-
   production. At home I run meklab, a Kubernetes cluster I operate like a production
   platform, because every outage there teaches me something a textbook can't. What I build
   on it has real users: a grandfather with a shelf of DVDs, a box of handwritten recipe
-  cards, a family garden. The best compliment any of it gets is that nobody notices it.
+  cards, a family garden. The compliment I value most is that none of it feels like a
+  server in a basement: it works nearly all the time, and it looks and feels professional.
 
 experience:
   - role: Web-Development Intern
