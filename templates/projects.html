@@ -22,7 +22,9 @@
     <p class="muted">Apollo's Mission Operations Control Room, with each project at the console whose job it most resembles. Pick a lit console, or browse every project below.</p>
   </div>
   <div class="mocr-stage">
-    <div class="mocr-canvas" aria-hidden="true"></div>
+    <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
+    <p class="mocr-hint" hidden>Drag or use the arrow keys to look around</p>
+    <button type="button" class="mocr-reset" hidden>Reset view</button>
     <div class="mocr-tags" role="group" aria-label="Consoles">
       {% for s in stations %}
       <button type="button" class="mocr-tag" data-station="{{ s.id }}" aria-controls="station-{{ s.id }}"><span class="mocr-call">{{ s.call }}</span><span class="mocr-tag-count">{{ s.projects|length }} {{ "project" if s.projects|length == 1 else "projects" }}</span></button>
@@ -46,7 +48,7 @@
     </section>
     {% endfor %}
   </div>
-  <p class="mocr-credit muted">Room modelled on the lunar-era layout of Mission Operations Control Room 2, Houston. Rows follow the Smithsonian's console diagram.</p>
+  <p class="mocr-credit muted">Room modelled on Mission Operations Control Room 2, Houston, in its lunar-era layout: console banks and aisles from NASA's room diagram, positions from the Smithsonian's caption for it.</p>
 </section>
 
 {% for group in project_groups if group.projects %}
