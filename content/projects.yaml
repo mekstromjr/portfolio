@@ -52,6 +52,9 @@
   public: false
   since: 2026
   pitch: A 2009 MacBook Pro, rebuilt so a grandfather can archive his own DVD shelf.
+  shots:
+    - file: ripper-jobs
+      alt: "The DVD archiver's job list: each disc with its state, its type, and the folder it was filed into."
   summary: >-
     Insert a disc, get a lossless rip, transferred to network staging, auto-ejected, with a
     chime. No terminal, no login, no decisions. A FastAPI and htmx interface with server-sent
@@ -73,6 +76,9 @@
   public: true
   since: 2026
   pitch: An inherited record collection, digitized one side at a time.
+  shots:
+    - file: vinyl-inventory
+      alt: "The vinyl inventory: the next accession number, a record search, and sides waiting to be recaptured or reviewed."
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
     cards, and a pipeline from raw capture through track splitting and quality checks into
@@ -92,6 +98,9 @@
   public: true
   since: 2026
   pitch: A grandmother's handwritten recipe cards, read by OCR and served from a family recipe app.
+  shots:
+    - file: recipes-mealie
+      alt: "The family recipe app, a grid of recipe cards with photos and tags."
   summary: >-
     Scans go through a handwriting OCR model, then a text model turns noisy output into
     well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
@@ -113,6 +122,8 @@
   since: 2026
   pitch: Send a link, PDF, or image to Slack; get a summary, the full note, and a narrated version back in thread.
   shots:
+    - file: scribe-thread
+      alt: "A Scribe thread in Slack: it acknowledges a link with the times the summary and audio will be ready, then posts the summary."
     - file: scribe-logo
       alt: "The scribe logo: an open book and a quill pen."
   summary: >-
@@ -134,6 +145,9 @@
   public: true
   since: 2026
   pitch: A garden journal built for one family, handed over with an AI-readable maintainer manual.
+  shots:
+    - file: yardwise-today
+      alt: "YardWise's Today page: nothing due, and a box for asking the garden assistant a question."
   summary: >-
     A phone-first garden journal for a non-technical owner: a property map, a plant
     inventory, and shared family accounts. The repo includes a manual written for an AI
