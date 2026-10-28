@@ -12,12 +12,13 @@
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   summary: >-
     A highly available k3s cluster on six Proxmox hosts, reconciled from Git by Flux.
-    Monitoring went in before any app did, every service sits behind single sign-on, and
-    restores from backup have been tested, including one real recovery.
+    Monitoring went in before any app did, and every service sits behind single sign-on.
+    I've restored it from backup for real once, after Vault's storage came back empty. I
+    don't recommend it as a testing strategy.
   highlights:
     - GitOps from a self-hosted GitLab CE, with CI reaching the cluster through an agent tunnel rather than a kubeconfig secret
     - Split-horizon DNS across three resolvers, all managed by ExternalDNS
-    - Backup strategy across VMs, cluster volumes, and an offsite archive, with restores actually exercised
+    - Backups across VMs, cluster volumes, and an offsite archive
   stack: [k3s, Flux, Vault, Longhorn, Traefik, Prometheus, Loki, Authentik, Proxmox, Tailscale]
 
 - slug: openclef
@@ -29,10 +30,14 @@
   since: 2026
   pitch: An open-source, self-hosted sheet music library for performers.
   summary: >-
-    Existing tools are locked to one tablet and one user, or treat scores as plain files.
-    OpenClef organizes music the way musicians look for it: by work, arrangement, part,
-    instrument, and composer. I checked the design with musicians before writing code, and
-    full export to forScore keeps it compatible with how performers already work.
+    It started when my sister and I were getting ready to play a piece together for the
+    millionth time. We were sending music back and forth and hunting for a copy of something
+    we'd played years ago, and I thought it would be nice to self-host something like Mealie,
+    but for sheet music. Existing tools are locked to one tablet and one user, or treat scores
+    as plain files. OpenClef organizes music the way musicians look for it: by work,
+    arrangement, part, instrument, and composer. I checked the design with other musicians
+    before writing code, and full export to forScore keeps it compatible with how performers
+    already work.
   highlights: []
   stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
 
@@ -48,7 +53,8 @@
     Insert a disc, get a lossless rip, transferred to network staging, auto-ejected, with a
     chime. No terminal, no login, no decisions. A FastAPI and htmx interface with server-sent
     events shows progress in plain language. The ripper is an explicit SQLite-backed state
-    machine, so a bad disc, a dropped network, or a power cut resumes rather than restarts.
+    machine, so a bad disc, a dropped network, or a power cut picks up where it left off. The only
+    decision left is which disc goes in next.
   highlights:
     - Pull-based deployment so the appliance updates itself over the mesh network
     - TMDB metadata lookup so discs land in the library correctly named
@@ -137,8 +143,10 @@
   since: 2026
   pitch: A chess engine in Rust, starting from a move generator tested against a reference.
   summary: >-
-    A long-term project. The move generator and board representation are done and tested;
-    a search engine and a Lichess bot come next.
+    Partly an excuse to learn Rust, and partly because I'm bad at chess. It's really fun to
+    build a program that's far better at one thing than you, or almost anyone else, will ever
+    be. In a silly sort of way, that makes you the best at it. So far the move generator and
+    board representation are done and tested. A search engine and a Lichess bot come next.
   highlights:
     - FEN parsing and board representation with property-style tests against a reference library
   stack: [Rust]

@@ -22,9 +22,9 @@ PROFILE_DIST = ROOT / "dist-profile"
 
 STATUS_LABEL = {"live": "Live", "in-progress": "In progress", "archived": "Archived"}
 PROJECT_GROUPS = {  # projects page sections, in display order
-    "platform": ("Platform and services", "The cluster itself, and the services that run on it for everyone."),
-    "archival": ("Archival and digitization", "Moving decades of media off dying formats and into something searchable."),
-    "apps": ("Apps", "Software for specific people and problems."),
+    "platform": ("Platform and services", "The cluster itself, and the services the family uses on it."),
+    "archival": ("Archival and digitization", "Getting decades of family media off formats that won't last much longer."),
+    "apps": ("Apps", "Software built for specific people and the problems they actually have."),
     "experiments": ("Experiments", "Long-running side quests, mostly for the learning."),
 }
 
@@ -37,15 +37,15 @@ STATIONS = [
      "why": "It brings a family's movies home before the discs give out."},
     {"id": "fido", "call": "FIDO", "title": "Flight Dynamics Officer", "project": "mekchess",
      "job": "Planned the trajectory and every maneuver, working out where the spacecraft would be long before it got there.",
-     "why": "Chess engines also work out positions many moves ahead."},
+     "why": "Chess engines plan many moves ahead too, just with less fuel at stake."},
     {"id": "guido", "call": "GUIDO", "title": "Guidance Officer", "project": "pocket-agc",
      "job": "Watched the spacecraft's guidance computers and their software, including the Apollo Guidance Computer.",
-     "why": "It runs the computer GUIDO watched."},
+     "why": "It runs the computer GUIDO watched. When Apollo 11's computer threw 1202 alarms during the landing, GUIDO Steve Bales was the one who called go."},
     {"id": "capcom", "call": "CAPCOM", "title": "Capsule Communicator", "project": "scribe",
-     "job": "The one voice that talked to the crew, usually a fellow astronaut.",
+     "job": "The one voice that talked to the crew, usually a fellow astronaut. When Apollo 11 landed, it was Charlie Duke telling them, \"You got a bunch of guys about to turn blue.\"",
      "why": "The crew talked only to CAPCOM. People send scribe everything through one Slack channel."},
     {"id": "eecom", "call": "EECOM", "title": "Electrical, Environmental and Consumables Manager", "project": "yardwise",
-     "job": "Watched the spacecraft's power, life support and consumables: the oxygen, water and air the crew lived on.",
+     "job": "Watched the spacecraft's power, life support and consumables: the oxygen, water and air the crew lived on. On Apollo 13, EECOM Sy Liebergot was on console when the oxygen tank exploded.",
      "why": "EECOM kept the crew's environment alive. YardWise keeps track of a garden's."},
     {"id": "inco", "call": "INCO", "title": "Instrumentation and Communications Officer", "project": "vinyl",
      "job": "Kept the spacecraft's data, television and radio links working, and commanded playback of its onboard tape recorders.",
@@ -54,7 +54,7 @@ STATIONS = [
      "job": "Kept the control center's procedures and the mission rules the whole room worked from.",
      "why": "O&P kept the book the room worked from. OpenClef keeps the music a performer works from."},
     {"id": "flight", "call": "FLIGHT", "title": "Flight Director", "project": "meklab",
-     "job": "Ran the room. Every console reported to FLIGHT, and FLIGHT made the final call.",
+     "job": "Ran the room. Every console reported to FLIGHT, and FLIGHT made the final call. Gene Kranz was FLIGHT for Apollo 11's landing, and again when Apollo 13's tank exploded.",
      "why": "Most of the other projects here run on it."},
     {"id": "fao", "call": "FAO", "title": "Flight Activities Officer", "project": "recipe-pipeline",
      "job": "Kept the flight plan and the crew's checklists: the step-by-step procedure for every task.",
