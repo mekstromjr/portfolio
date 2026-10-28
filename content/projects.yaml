@@ -12,6 +12,8 @@
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   shots:
+    - file: cluster-grafana
+      alt: "The cluster's Grafana overview: nodes ready, running pods, CPU, memory and disk gauges, rack power against its 28-day average, and per-node CPU and memory."
     - file: rack-install
       alt: "The server rack in the basement on the day it went in, still empty."
   summary: >-
