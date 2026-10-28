@@ -62,9 +62,9 @@ STATIONS = [
     {"id": "network", "call": "NETWORK", "title": "Network Controller", "project": "audio-pipeline",
      "job": "Ran the worldwide tracking stations and the voice and data circuits that brought their signals to Houston.",
      "why": "NETWORK routed signals in from around the world. This routes decades of recordings to the right place."},
-    {"id": "pao", "call": "PAO", "title": "Public Affairs Officer", "project": "wits-and-wagers",
+    {"id": "pao", "call": "PAO", "title": "Public Affairs Officer", "project": "long-odds",
      "job": "The voice of Mission Control for the public, giving live commentary to the press and television.",
-     "why": "PAO spoke to the public. Wits and Wagers is played by a room full of them."},
+     "why": "PAO spoke to the public. Long Odds is played by a room full of them."},
 ]
 
 

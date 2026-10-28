@@ -217,19 +217,16 @@
   highlights: []
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
-- slug: wits-and-wagers
+- slug: long-odds
   group: apps
-  name: Wits and Wagers
+  name: Long Odds
   status: live
   featured: false
   public: false
   since: 2025
-  pitch: A multiplayer party game built on a large tabletop question pack.
-  shots:
-    - file: wits-landing
-      alt: "The game's join screen, with fields for a room code and a player name."
+  pitch: A party game played on phones. Everyone guesses a number, then bets on whose guess is closest.
   summary: >-
     I tested whether a language model could write the trivia. Small models got the format
-    right and the facts wrong, so the game ships the curated tabletop pack.
+    right and the facts wrong, so the game plays from a curated question pack.
   highlights: []
   stack: [TypeScript, Next.js]
