@@ -1,7 +1,8 @@
 // Mission Control for /projects/: a blocky 3D model of Apollo's Mission Operations Control Room 2, drawn with Three.js.
 // The room fills the window. It stays hidden without JavaScript, without WebGL, or on narrow screens, and the project
-// list is then the page; with the room running, that list becomes the "All projects" drawer.
-// Three.js loads only after those checks pass, so phones never download it.
+// list is then the page, with a note saying how to see the room; with the room running, that list becomes the
+// "All projects" drawer. Three.js loads only when the room starts, so phones held upright never download it.
+// Turning a phone sideways (or widening a window) starts the room; narrowing again returns to the list.
 // Rendering happens on demand (camera moves, drags, hover, resize), never in an idle loop.
 
 const section = document.querySelector(".mocr");
@@ -16,11 +17,48 @@ function webglAvailable() {
   }
 }
 
-if (section && window.matchMedia(WIDE_ENOUGH).matches && webglAvailable()) {
-  start().catch((error) => {
-    console.warn("Mission Control could not start; showing the catalog only.", error);
+const note = document.querySelector(".mocr-note");
+const wide = window.matchMedia(WIDE_ENOUGH);
+const NOTES = {
+  narrow: "This page is also a 3D model of Apollo's Mission Control, with each project at its own console. It needs a "
+    + "wider screen than this one. Turning your phone sideways usually does it, or open the page on a computer.",
+  unavailable: "This page is also a 3D model of Apollo's Mission Control, with each project at its own console. Your "
+    + "browser couldn't start the 3D view this time, so here's the list. A recent Chrome, Safari or Firefox should show the room.",
+};
+function showNote(kind) {
+  if (!note) return;
+  note.textContent = kind ? NOTES[kind] : "";
+  note.hidden = !kind;
+}
+
+let room = null;   // a promise for the running room's controls, once it has been started
+function launch() {
+  room ||= start().catch((error) => {
+    console.warn("Mission Control could not start; showing the list only.", error);
     section.hidden = true;
+    document.documentElement.classList.remove("mocr-ready");
+    showNote("unavailable");
+    return null;
   });
+}
+
+if (section) {
+  if (!webglAvailable()) {
+    showNote("unavailable");
+  } else {
+    if (wide.matches) launch();
+    else showNote("narrow");
+    wide.addEventListener("change", async () => {
+      if (wide.matches) {
+        showNote(null);
+        if (room) (await room)?.setActive(true);
+        else launch();
+      } else {
+        showNote("narrow");
+        (await room)?.setActive(false);
+      }
+    });
+  }
 }
 
 // ---------- the room, in meters: x across (left to right facing the screens), y up, z toward the back ----------
@@ -671,10 +709,6 @@ async function start() {
     if (returnFocus) listToggle.focus({ preventScroll: true });
   }
   if (drawer && listToggle) {
-    listToggle.hidden = false;
-    drawerClose.hidden = false;
-    drawer.setAttribute("role", "dialog");
-    drawer.setAttribute("aria-modal", "false");
     listToggle.addEventListener("click", () => (drawer.classList.contains("open") ? closeDrawer() : openDrawer()));
     drawerClose.addEventListener("click", () => closeDrawer());
     // A project name in the list takes you to its console.
@@ -783,18 +817,37 @@ async function start() {
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerleave", () => { if (!press && hovered) { hovered = null; paintHighlights(); } });
 
+  // ---------- switching between the room and the plain list ----------
+  // The room takes over the page while the screen is wide enough; narrower, the list is the page again.
+  function setActive(active) {
+    if (drawer) {
+      if (!active && drawer.classList.contains("open")) closeDrawer({ returnFocus: false });
+      drawer.style.transition = "none";   // change layout without animating the drawer in or out
+    }
+    document.documentElement.classList.toggle("mocr-ready", active);
+    if (listToggle) listToggle.hidden = !active;
+    if (drawerClose) drawerClose.hidden = !active;
+    if (drawer) {
+      if (active) { drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "false"); }
+      else { drawer.removeAttribute("role"); drawer.removeAttribute("aria-modal"); }
+      void drawer.offsetWidth;
+      drawer.style.transition = "";
+    }
+    if (active) {
+      window.scrollTo(0, 0);
+      measureLabels();
+      requestRender();
+    }
+  }
+
   // ---------- go ----------
-  // Switch the list into a drawer without animating it out of the page.
-  if (drawer) drawer.style.transition = "none";
-  document.documentElement.classList.add("mocr-ready");
   section.hidden = false;
-  window.scrollTo(0, 0);
-  measureLabels();
-  if (drawer) { void drawer.offsetWidth; drawer.style.transition = ""; }
+  setActive(true);
   // /projects/#scribe opens scribe's console; #station-capcom links from before still work.
   const hash = decodeURIComponent(window.location.hash.slice(1));
   const linked = [...panels.values()].find((panel) => panel.dataset.project === hash)?.dataset.station
     || (hash.startsWith("station-") ? hash.slice(8) : null);
   if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
   else paintHighlights();
+  return { setActive };
 }
