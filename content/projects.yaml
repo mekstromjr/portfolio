@@ -11,6 +11,9 @@
   public: false
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
+  shots:
+    - file: rack-install
+      alt: "The server rack in the basement on the day it went in, still empty."
   summary: >-
     A highly available k3s cluster on six Proxmox hosts, reconciled from Git by Flux.
     Monitoring went in before any app did, and every service sits behind single sign-on.
