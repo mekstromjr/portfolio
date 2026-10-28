@@ -36,7 +36,7 @@
     <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun {{ first.noun }} ({{ first.label }}). {% for label in first.labels if label %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% else %}Registers clear.{% endfor %}</p>
     <details class="dsky-about">
       <summary>About the DSKY</summary>
-      <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit; on the real DSKY it ran for five seconds, and here any key cuts it short. V16 N36 still shows the clock.</p>
+      <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit. On the real DSKY it ran for five seconds; here, any key cuts it short. If you want the clock, try V16 N36.</p>
     </details>
   </div>
 </section>
@@ -79,7 +79,7 @@
       <h2>The homelab</h2>
       <a class="more" href="/homelab/">Tour the homelab</a>
     </div>
-    <p class="panel-lede">Six servers in a basement rack, and the cluster behind most of the projects on this site.</p>
+    <p class="panel-lede">Six servers in a basement rack. Most of the projects on this site live here.</p>
     <div class="scale">
       {% for group in site.scale.groups %}
       <dl class="scale-group">
