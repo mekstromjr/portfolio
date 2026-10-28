@@ -11,12 +11,9 @@
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   summary: >-
-    Migrated a Docker Compose estate on Proxmox to a highly available k3s cluster managed
-    by Flux. Vault-backed secrets through External Secrets Operator, Prometheus and Loki
-    observability deployed before any user-facing service, Traefik and cert-manager
-    ingress, Longhorn block storage, Garage object storage, KEDA scale-to-zero for
-    accessory services, and Authentik single sign-on in front of everything. The security
-    posture assumes public exposure even though reachability is private.
+    A highly available k3s cluster on six Proxmox hosts, reconciled from Git by Flux.
+    Monitoring went in before any app did, every service sits behind single sign-on, and
+    restores from backup have been tested, including one real recovery.
   highlights:
     - GitOps from a self-hosted GitLab CE, with CI reaching the cluster through an agent tunnel rather than a kubeconfig secret
     - Split-horizon DNS across three resolvers, all managed by ExternalDNS
@@ -32,15 +29,11 @@
   since: 2026
   pitch: An open-source, self-hosted sheet music library for performers.
   summary: >-
-    Existing tools are tablet-locked and single-user, or treat scores as generic files. OpenClef
-    models what musicians actually search by: works, arrangements, parts, instruments, and
-    composers. Product design and technical requirements documents were validated with
-    prospective users before implementation began. Full export to forScore is a first-class
-    requirement so the tool fits how musicians already perform.
-  highlights:
-    - Native authentication and a storage abstraction layer
-    - Chunked upload-and-parts pipeline
-    - Frontend framework chosen through a written decision document
+    Existing tools are locked to one tablet and one user, or treat scores as plain files.
+    OpenClef organizes music the way musicians look for it: by work, arrangement, part,
+    instrument, and composer. I checked the design with musicians before writing code, and
+    full export to forScore keeps it compatible with how performers already work.
+  highlights: []
   stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
 
 - slug: ripper
@@ -126,12 +119,11 @@
   since: 2026
   pitch: A garden journal built for one family, handed over with an AI-readable maintainer manual.
   summary: >-
-    Django with server-rendered templates and htmx, phone-first, no build step. The owner
-    is non-technical, so the repo ships a handover manual written for an AI assistant with
-    a project-scoped token: the owner directs, the assistant edits, the pipeline gates the
-    release.
+    A phone-first garden journal for a non-technical owner: a property map, a plant
+    inventory, and shared family accounts. The repo includes a manual written for an AI
+    assistant, so the owner can ask for changes and the release pipeline checks them before
+    they go live.
   highlights:
-    - Property map, plant inventory with filters, sharing between family accounts
     - Release is a semver tag; Flux image automation promotes it with no manual deploy step
     - Project-only membership and a scoped token keep the blast radius to one repo
   stack: [Python, Django, htmx, PostgreSQL, Flux]
@@ -143,10 +135,10 @@
   featured: false
   public: true
   since: 2026
-  pitch: Chess engines, neural nets, and Lichess bots in Rust, self-hosted.
+  pitch: A chess engine in Rust, starting from a move generator tested against a reference.
   summary: >-
-    A long-term playground in Rust: a Cargo workspace with a core move generator checked
-    against an established oracle, with engines and a Lichess bot planned on top.
+    A long-term project. The move generator and board representation are done and tested;
+    a search engine and a Lichess bot come next.
   highlights:
     - FEN parsing and board representation with property-style tests against a reference library
   stack: [Rust]
@@ -158,12 +150,10 @@
   featured: false
   public: true
   since: 2026
-  pitch: A jailbroken smartphone as a faithful drop-in replacement for the Apollo Guidance Computer.
-  summary: >-
-    Research and design scaffold for running an Apollo Guidance Computer emulation on a
-    phone with a period-faithful DSKY interface.
+  pitch: Turning a jailbroken smartphone into a stand-in for the Apollo Guidance Computer, DSKY and all.
+  summary: Research and a design plan so far.
   highlights: []
-  stack: [Research]
+  stack: []
 
 - slug: audio-pipeline
   group: archival
@@ -189,10 +179,9 @@
   featured: false
   public: false
   since: 2025
-  pitch: A multiplayer party game with a large tabletop question pack, deployed to the cluster.
+  pitch: A multiplayer party game built on a large tabletop question pack.
   summary: >-
-    Containerized and deployed from the private registry. Evaluated LLM-generated trivia
-    and measured that small models fix answer shape but not facts, so the shipped pack is
-    the curated tabletop one.
+    I tested whether a language model could write the trivia. Small models got the format
+    right and the facts wrong, so the game ships the curated tabletop pack.
   highlights: []
   stack: [TypeScript, Next.js]

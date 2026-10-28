@@ -28,6 +28,7 @@
     <a href="/projects/" {% if page.startswith('projects') %}aria-current="page"{% endif %}>Projects</a>
     <a href="/homelab/" {% if page.startswith('homelab') %}aria-current="page"{% endif %}>Homelab</a>
     <a href="/resume/" {% if page.startswith('resume') %}aria-current="page"{% endif %}>Résumé</a>
+    {% block nav_extra %}{% endblock %}
   </nav>
 </header>
 <main id="main">

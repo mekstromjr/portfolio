@@ -1,5 +1,6 @@
 // Mission Control for /projects/: a blocky 3D model of Apollo's Mission Operations Control Room 2, drawn with Three.js.
-// The section stays hidden without JavaScript, without WebGL, or on narrow screens; the catalog below it is the full list.
+// The room fills the window. It stays hidden without JavaScript, without WebGL, or on narrow screens, and the project
+// list is then the page; with the room running, that list becomes the "All projects" drawer.
 // Three.js loads only after those checks pass, so phones never download it.
 // Rendering happens on demand (camera moves, drags, hover, resize), never in an idle loop.
 
@@ -52,7 +53,11 @@ const COLOR = {
   chrome: 0xbfc2c4,
   black: 0x15181a,
 };
-const LAMP = { idle: 0xd99a2b, hot: 0xffd27a };   // the amber strip on consoles that hold projects
+// The lamp strip on consoles that hold projects, in the project's status colour (as on the tags).
+const LAMP = {
+  live: { idle: 0x86b85a, hot: 0xc6ee98 },
+  "in-progress": { idle: 0xd99a2b, hot: 0xffd27a },
+};
 
 const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
@@ -63,7 +68,10 @@ async function start() {
 
   const stage = section.querySelector(".mocr-stage");
   const mount = section.querySelector(".mocr-canvas");
-  const hint = section.querySelector(".mocr-hint");
+  const masthead = document.querySelector(".masthead");
+  const drawer = document.querySelector(".catalog-wrap");
+  const listToggle = document.querySelector(".list-toggle");
+  const drawerClose = drawer?.querySelector(".catalog-close");
   const resetButton = section.querySelector(".mocr-reset");
   const tags = new Map([...section.querySelectorAll(".mocr-tag")].map((tag) => [tag.dataset.station, tag]));
   const panels = new Map([...section.querySelectorAll(".mocr-panel")].map((panel) => [panel.dataset.station, panel]));
@@ -411,13 +419,14 @@ async function start() {
       // Position name on top, lit amber where a station holds projects.
       group.add(at(plane(0.52, 0.13, glow(placardTexture(call, interactive))), x, 1.555, -0.36));
       if (interactive) {
-        const lamp = new THREE.MeshBasicMaterial({ color: LAMP.idle, toneMapped: false });
+        const colors = LAMP[panels.get(id).dataset.status] || LAMP["in-progress"];
+        const lamp = new THREE.MeshBasicMaterial({ color: colors.idle, toneMapped: false });
         group.add(at(box(SEAT - 0.5, 0.022, 0.02, lamp), x, 1.465, -0.345));
         const target = at(box(SEAT, 1.6, 1.4, materials.hidden), x, 0.8, -0.15);
         target.userData.station = id;
         group.add(target);
         pickable.push(target);
-        stations.set(id, { seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp });
+        stations.set(id, { seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors });
       }
     });
   }
@@ -468,7 +477,7 @@ async function start() {
   const view = { position: home.position.clone(), target: home.target.clone(), shift: 0 };
 
   // ---------- rendering ----------
-  const size = { width: 1, height: 1 };
+  const size = { width: 1, height: 1, top: 0 };   // top: where the masthead ends, in stage pixels
   let pendingFrame = 0;
   const requestRender = () => { if (!pendingFrame) pendingFrame = requestAnimationFrame(renderFrame); };
 
@@ -518,7 +527,7 @@ async function start() {
       && box.top < other.bottom + 3 && box.bottom > other.top - 3);
     points.forEach(({ id, x, y, depth }) => {
       const tag = tags.get(id);
-      const onScreen = depth < 1 && x > 0 && x < size.width && y > 40 && y < size.height;
+      const onScreen = depth < 1 && x > 0 && x < size.width && y > size.top + 40 && y < size.height;
       tag.classList.toggle("offscreen", !onScreen);
       if (!onScreen) return;
       const { width, height } = labelSize.get(id);
@@ -528,7 +537,7 @@ async function start() {
         for (const leanLeft of sides) {
           const left = leanLeft ? x - leader - width : x + leader;
           const box = { left, right: left + width, top: y - leader - height, bottom: y - leader };
-          const inside = box.left >= 4 && box.right <= size.width - 4 && box.top >= 4;
+          const inside = box.left >= 4 && box.right <= size.width - 4 && box.top >= size.top + 6;
           if (inside && !overlaps(box)) { choice = { leader, leanLeft, box }; break; }
           if (!choice && inside) choice = { leader, leanLeft, box, fallback: true };
         }
@@ -545,6 +554,7 @@ async function start() {
   new ResizeObserver(() => {
     size.width = Math.max(1, stage.clientWidth);
     size.height = Math.max(1, stage.clientHeight);
+    size.top = masthead ? masthead.getBoundingClientRect().bottom - stage.getBoundingClientRect().top : 0;
     renderer.setSize(size.width, size.height, false);
     camera.aspect = size.width / size.height;
     camera.updateProjectionMatrix();
@@ -594,7 +604,7 @@ async function start() {
 
   function paintHighlights() {
     stations.forEach((station, id) => {
-      station.lamp.color.setHex(id === current || id === hovered ? LAMP.hot : LAMP.idle);
+      station.lamp.color.setHex(id === current || id === hovered ? station.colors.hot : station.colors.idle);
       tags.get(id).classList.toggle("hot", id === hovered);
     });
     requestRender();
@@ -606,7 +616,7 @@ async function start() {
     panels.forEach((panel, key) => { panel.hidden = key !== id; });
     tags.forEach((tag, key) => tag.setAttribute("aria-expanded", String(key === id)));
     stage.classList.add("docked");
-    history.replaceState(null, "", `#station-${id}`);
+    history.replaceState(null, "", `#${panels.get(id).dataset.project}`);
     paintHighlights();
     flyTo(poseFor(id), instant);
     if (focus) panels.get(id).focus({ preventScroll: true });
@@ -643,7 +653,41 @@ async function start() {
       button.setAttribute("aria-expanded", String(opening));
     });
   });
-  section.addEventListener("keydown", (event) => { if (event.key === "Escape" && current) close(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (drawer?.classList.contains("open")) closeDrawer();
+    else if (current) close();
+  });
+
+  // ---------- "All projects": the list as a drawer at the left ----------
+  function openDrawer() {
+    drawer.classList.add("open");
+    listToggle.setAttribute("aria-expanded", "true");
+    drawerClose.focus({ preventScroll: true });
+  }
+  function closeDrawer({ returnFocus = true } = {}) {
+    drawer.classList.remove("open");
+    listToggle.setAttribute("aria-expanded", "false");
+    if (returnFocus) listToggle.focus({ preventScroll: true });
+  }
+  if (drawer && listToggle) {
+    listToggle.hidden = false;
+    drawerClose.hidden = false;
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "false");
+    listToggle.addEventListener("click", () => (drawer.classList.contains("open") ? closeDrawer() : openDrawer()));
+    drawerClose.addEventListener("click", () => closeDrawer());
+    // A project name in the list takes you to its console.
+    drawer.querySelectorAll(".catalog-item").forEach((item) => {
+      const link = item.querySelector("h3 a");
+      link.addEventListener("click", (event) => {
+        if (!stations.has(item.dataset.station)) return;
+        event.preventDefault();
+        closeDrawer({ returnFocus: false });
+        open(item.dataset.station);
+      });
+    });
+  }
 
   // ---------- looking around: drag, arrow keys, + and - ----------
   const isHome = () => Math.abs(orbit.azimuth - ORBIT_HOME.azimuth) < 1e-3
@@ -740,15 +784,17 @@ async function start() {
   canvas.addEventListener("pointerleave", () => { if (!press && hovered) { hovered = null; paintHighlights(); } });
 
   // ---------- go ----------
-  section.hidden = false;
-  measureLabels();
-  if (hint) hint.hidden = false;
+  // Switch the list into a drawer without animating it out of the page.
+  if (drawer) drawer.style.transition = "none";
   document.documentElement.classList.add("mocr-ready");
-  const linked = window.location.hash.match(/^#station-([a-z]+)$/);
-  if (linked && stations.has(linked[1])) {
-    open(linked[1], { instant: true, focus: false });
-    section.scrollIntoView({ block: "start" });
-  } else {
-    paintHighlights();
-  }
+  section.hidden = false;
+  window.scrollTo(0, 0);
+  measureLabels();
+  if (drawer) { void drawer.offsetWidth; drawer.style.transition = ""; }
+  // /projects/#scribe opens scribe's console; #station-capcom links from before still work.
+  const hash = decodeURIComponent(window.location.hash.slice(1));
+  const linked = [...panels.values()].find((panel) => panel.dataset.project === hash)?.dataset.station
+    || (hash.startsWith("station-") ? hash.slice(8) : null);
+  if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
+  else paintHighlights();
 }
