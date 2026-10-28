@@ -55,6 +55,9 @@
     <h1 class="display" id="all-projects-title">Projects</h1>
     <button type="button" class="catalog-close" hidden>Close</button>
   </div>
+  {# Shown when the room can't run here; static/mocr.js picks the wording. #}
+  <p class="mocr-note" role="note" hidden></p>
+  <noscript><p class="mocr-note" role="note">This page is also a 3D model of Apollo's Mission Control, with each project at its own console. It needs JavaScript, so here's the list instead.</p></noscript>
   {% for group in project_groups if group.projects %}
   <section class="catalog-group">
     <div class="catalog-head">
