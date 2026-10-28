@@ -20,12 +20,12 @@
       {% for s in stations %}{% set p = by_slug[s.project] %}
       <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-pitch">
         <span class="mocr-tag-leader" aria-hidden="true"></span><span class="mocr-tag-ring" aria-hidden="true"></span>
-        <span class="mocr-tag-label"><span class="mocr-tag-name">{{ p.name }}</span><span class="mocr-tag-pitch" id="tag-{{ s.id }}-pitch">{{ p.pitch }}</span></span>
+        <span class="mocr-tag-label"><span class="mocr-tag-name">{{ p.short }}</span><span class="mocr-tag-pitch" id="tag-{{ s.id }}-pitch">{{ p.pitch }}</span></span>
       </button>
       {% endfor %}
     </div>
     {% for s in stations %}{% set p = by_slug[s.project] %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-status="{{ p.status }}" aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <button type="button" class="mocr-back">Back to the room</button>
       <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
       <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
@@ -36,6 +36,9 @@
         <p>{{ s.job }}</p>
         <p class="mocr-about-why">{{ s.why }}</p>
       </div>
+      {% for shot in p.shots %}
+      <figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>
+      {% endfor %}
       <p class="mocr-pitch">{{ p.pitch }}</p>
       <p>{{ p.summary }}</p>
       {% if p.highlights %}
@@ -71,6 +74,7 @@
           <span class="stamp">{{ p.status_label }}</span>
           <span class="since mono">since {{ p.since }}</span>
         </div>
+        {% if p.shots %}<img class="project-thumb" src="{{ p.shots[0].thumb }}" alt="{{ p.shots[0].alt }}" width="480" height="300" loading="lazy" decoding="async">{% endif %}
         <h3><a href="#{{ p.slug }}">{{ p.name }}</a></h3>
         <p class="pitch">{{ p.pitch }}</p>
         <p>{{ p.summary }}</p>

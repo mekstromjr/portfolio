@@ -4,7 +4,8 @@
 
 - slug: meklab
   group: platform
-  name: meklab
+  name: Meklab Home Cluster
+  short: Meklab
   status: live
   featured: true
   public: false
@@ -23,7 +24,8 @@
 
 - slug: openclef
   group: apps
-  name: OpenClef
+  name: OpenClef Sheet Music Library
+  short: OpenClef
   status: in-progress
   featured: true
   public: true
@@ -43,12 +45,13 @@
 
 - slug: ripper
   group: archival
-  name: DVD ripping appliance
+  name: One-Button DVD Archiver
+  short: DVD Archiver
   status: live
   featured: true
   public: false
   since: 2026
-  pitch: A 2009 MacBook Pro turned into a one-button DVD archiver for a grandfather.
+  pitch: A 2009 MacBook Pro, rebuilt so a grandfather can archive his own DVD shelf.
   summary: >-
     Insert a disc, get a lossless rip, transferred to network staging, auto-ejected, with a
     chime. No terminal, no login, no decisions. A FastAPI and htmx interface with server-sent
@@ -63,7 +66,8 @@
 
 - slug: vinyl
   group: archival
-  name: vinyl
+  name: Vinyl Record Digitizer
+  short: Vinyl Digitizer
   status: in-progress
   featured: true
   public: true
@@ -81,7 +85,8 @@
 
 - slug: recipe-pipeline
   group: archival
-  name: recipe-pipeline
+  name: Recipe Card Digitizer
+  short: Recipe Cards
   status: live
   featured: true
   public: true
@@ -100,12 +105,16 @@
 
 - slug: scribe
   group: platform
-  name: scribe
+  name: Scribe Summary Bot
+  short: Scribe
   status: live
   featured: true
   public: true
   since: 2026
   pitch: Send a link, PDF, or image to Slack; get a summary, the full note, and a narrated version back in thread.
+  shots:
+    - file: scribe-logo
+      alt: "The scribe logo: an open book and a quill pen."
   summary: >-
     A Slack bot running in the cluster. It reads a document's embedded text first and
     falls back to OCR only for pages with none, so a 39-page PDF finishes in about half a
@@ -118,7 +127,8 @@
 
 - slug: yardwise
   group: apps
-  name: YardWise
+  name: YardWise Garden Journal
+  short: YardWise
   status: live
   featured: false
   public: true
@@ -136,12 +146,16 @@
 
 - slug: mekchess
   group: experiments
-  name: mekchess
+  name: MekChess Engine
+  short: MekChess
   status: in-progress
   featured: false
   public: true
   since: 2026
   pitch: A chess engine in Rust, starting from a move generator tested against a reference.
+  shots:
+    - file: mekchess-board
+      alt: "A chess board showing perft test position 2, one of the six standard positions the engine's FEN parser reads and writes exactly."
   summary: >-
     Partly an excuse to learn Rust, and partly because I'm bad at chess. It's really fun to
     build a program that's far better at one thing than you, or almost anyone else, will ever
@@ -153,19 +167,23 @@
 
 - slug: pocket-agc
   group: experiments
-  name: pocket-agc
+  name: Pocket AGC
   status: in-progress
   featured: false
   public: true
   since: 2026
   pitch: Turning a jailbroken smartphone into a stand-in for the Apollo Guidance Computer, DSKY and all.
+  shots:
+    - file: pocket-agc-dsky
+      alt: "The DSKY from this site's home page during its lamp test, every digit lit. It is the display the phone will imitate."
   summary: Research and a design plan so far.
   highlights: []
   stack: []
 
 - slug: audio-pipeline
   group: archival
-  name: Archival audio cleanup
+  name: Archival Audio Sorter
+  short: Audio Sorter
   status: in-progress
   featured: false
   public: false
@@ -175,7 +193,7 @@
     Fingerprinting identifies commercial recordings; anything unmatched is treated as a home
     recording and transcribed with a CPU-sized speech-to-text model so decades of unlabeled
     audio can be classified at all. Also untangled a library fractured by playlist names
-    written into album tags. Next step is folding it into vinyl as the stage that splits
+    written into album tags. Next step is folding it into the Vinyl Digitizer as the stage that splits
     record captures and delivers the tracks into Jellyfin.
   highlights: []
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
@@ -188,6 +206,9 @@
   public: false
   since: 2025
   pitch: A multiplayer party game built on a large tabletop question pack.
+  shots:
+    - file: wits-landing
+      alt: "The game's join screen, with fields for a room code and a player name."
   summary: >-
     I tested whether a language model could write the trivia. Small models got the format
     right and the facts wrong, so the game ships the curated tabletop pack.

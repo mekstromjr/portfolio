@@ -407,6 +407,35 @@ async function start() {
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
 
+  // A screenshot on a console CRT, tinted and scanlined to sit with the room's 1969 displays. The generated page
+  // shows until the image arrives, and stays if it never does.
+  function screenshotMaterial(url, generated) {
+    const material = glow(generated.map);
+    const image = new Image();
+    image.addEventListener("load", () => {
+      material.map = canvasTexture(256, 192, (ctx, w, h) => {
+        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+        const drawnWidth = image.naturalWidth * scale;
+        ctx.drawImage(image, (w - drawnWidth) / 2, 0, drawnWidth, image.naturalHeight * scale);
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = "#c6dcf2";
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(12, 28, 52, 0.22)";
+        for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+        const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.72);
+        vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vignette.addColorStop(1, "rgba(0, 0, 0, 0.4)");
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, w, h);
+      });
+      material.needsUpdate = true;
+      requestRender();
+    });
+    image.src = url;
+    return material;
+  }
+
   function bank(row, startX, calls, variant, turn = 0) {
     const width = calls.length * SEAT;
     const group = new THREE.Group();
@@ -436,10 +465,14 @@ async function start() {
       const id = stationId(call);
       const interactive = panels.has(id);
 
-      // Upright face: two CRTs in black bezels, lamp columns beside and between them.
-      [-0.42, 0.42].forEach((offset) => {
+      // Upright face: two CRTs in black bezels, lamp columns beside and between them. A project's screenshots,
+      // where it has them, replace the generated pages on its own console.
+      const screens = interactive ? [panels.get(id).dataset.screen, panels.get(id).dataset.screenSecond] : [];
+      [-0.42, 0.42].forEach((offset, screenIndex) => {
         group.add(at(box(0.46, 0.36, 0.04, materials.bezel), x + offset, 1.06, -0.3));
-        group.add(at(plane(0.37, 0.28, materials.crt[Math.floor(random() * 4)]), x + offset, 1.06, -0.278));
+        const generated = materials.crt[Math.floor(random() * 4)];
+        const material = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
+        group.add(at(plane(0.37, 0.28, material), x + offset, 1.06, -0.278));
       });
       group.add(at(plane(0.26, 0.4, materials.columns[index % 3]), x, 1.06, -0.308));
       [-0.77, 0.77].forEach((offset) => group.add(at(plane(0.13, 0.4, materials.columns[(index + 1) % 3]), x + offset, 1.06, -0.308)));

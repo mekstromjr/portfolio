@@ -269,6 +269,14 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .catalog-item p { color: var(--paper-soft); }
 .catalog-item .ticks li { font-size: .96rem; }
 .catalog-item .stack { padding-top: .6rem; }
+
+/* Project screenshots: a 16:10 thumbnail on cards and list items, the full image in the console panel. */
+.project-thumb, .project-shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+  border: 1px solid var(--rule); border-radius: 3px; background: var(--bg-deep); }
+.project-thumb { margin-bottom: .35rem; }
+.project-shot { margin: .5rem 0 .9rem; }
+.project-shot a { display: block; }
+.project-shot a:focus-visible img { outline: 2px solid var(--accent); outline-offset: 2px; }
 .catalog-source { margin: .1rem 0 0 !important; }
 
 /* Homelab */
