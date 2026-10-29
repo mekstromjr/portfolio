@@ -43,13 +43,13 @@ STATIONS = [
      "why": "It runs the computer GUIDO watched. When Apollo 11's computer threw 1202 alarms during the landing, GUIDO Steve Bales was the one who called go."},
     {"id": "capcom", "call": "CAPCOM", "title": "Capsule Communicator", "project": "scribe",
      "job": "The one voice that talked to the crew, usually a fellow astronaut. When Apollo 11 landed, it was Charlie Duke telling them, \"You got a bunch of guys about to turn blue.\"",
-     "why": "The crew talked only to CAPCOM. People send scribe everything through one Slack channel."},
+     "why": "The crew talked only to CAPCOM. People send Scribe everything through one Slack channel."},
     {"id": "eecom", "call": "EECOM", "title": "Electrical, Environmental and Consumables Manager", "project": "yardwise",
      "job": "Watched the spacecraft's power, life support and consumables: the oxygen, water and air the crew lived on. On Apollo 13, EECOM Sy Liebergot was on console when the oxygen tank exploded.",
      "why": "EECOM kept the crew's environment alive. YardWise keeps track of a garden's."},
     {"id": "inco", "call": "INCO", "title": "Instrumentation and Communications Officer", "project": "vinyl",
      "job": "Kept the spacecraft's data, television and radio links working, and commanded playback of its onboard tape recorders.",
-     "why": "INCO played back the spacecraft's tapes. vinyl plays back records."},
+     "why": "INCO played back the spacecraft's tapes. The Vinyl Digitizer plays back records."},
     {"id": "op", "call": "O&P", "title": "Operations and Procedures Officer", "project": "openclef",
      "job": "Kept the control center's procedures and the mission rules the whole room worked from.",
      "why": "O&P kept the book the room worked from. OpenClef keeps the music a performer works from."},
@@ -62,9 +62,9 @@ STATIONS = [
     {"id": "network", "call": "NETWORK", "title": "Network Controller", "project": "audio-pipeline",
      "job": "Ran the worldwide tracking stations and the voice and data circuits that brought their signals to Houston.",
      "why": "NETWORK routed signals in from around the world. This routes decades of recordings to the right place."},
-    {"id": "pao", "call": "PAO", "title": "Public Affairs Officer", "project": "wits-and-wagers",
+    {"id": "pao", "call": "PAO", "title": "Public Affairs Officer", "project": "long-odds",
      "job": "The voice of Mission Control for the public, giving live commentary to the press and television.",
-     "why": "PAO spoke to the public. Wits and Wagers is played by a room full of them."},
+     "why": "PAO spoke to the public. Long Odds is played by a room full of them."},
 ]
 
 
@@ -143,6 +143,15 @@ def load() -> dict:
     for p in projects:
         p["status_label"] = STATUS_LABEL[p["status"]]
         p["github"] = f"{site['github']}/{p['slug']}" if p.get("public") else None
+        p.setdefault("short", p["name"])
+        # Screenshots: static/shots/<file>.webp (1200x750) and <file>-thumb.webp (480x300), made by scripts/shot.sh.
+        # The first is the project's main image; a second goes on the console's other screen in the 3D room.
+        for shot in p.setdefault("shots", []):
+            for suffix, key in (("", "src"), ("-thumb", "thumb")):
+                name = f"shots/{shot['file']}{suffix}.webp"
+                if not (ROOT / "static" / name).exists():
+                    raise SystemExit(f"{p['slug']}: missing static/{name} (run scripts/shot.sh)")
+                shot[key] = asset_url(name)
     seated = [s["project"] for s in STATIONS]
     unseated = sorted({p["slug"] for p in projects} - set(seated))
     if unseated or len(seated) != len(set(seated)) or set(seated) - {p["slug"] for p in projects}:

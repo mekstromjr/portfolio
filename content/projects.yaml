@@ -4,12 +4,20 @@
 
 - slug: meklab
   group: platform
-  name: meklab
+  name: Meklab Home Cluster
+  short: Meklab
   status: live
   featured: true
   public: false
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
+  shots:
+    - file: rack-current
+      alt: "The server rack in the basement today, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side."
+    - file: cluster-grafana
+      alt: "The cluster's Grafana overview: nodes ready, running pods, CPU, memory and disk gauges, rack power against its 28-day average, and per-node CPU and memory."
+    - file: rack-install
+      alt: "The same rack on the day it went in, still empty."
   summary: >-
     A highly available k3s cluster on six Proxmox hosts, reconciled from Git by Flux.
     Monitoring went in before any app did, and every service sits behind single sign-on.
@@ -23,7 +31,8 @@
 
 - slug: openclef
   group: apps
-  name: OpenClef
+  name: OpenClef Sheet Music Library
+  short: OpenClef
   status: in-progress
   featured: true
   public: true
@@ -43,12 +52,16 @@
 
 - slug: ripper
   group: archival
-  name: DVD ripping appliance
+  name: One-Button DVD Archiver
+  short: DVD Archiver
   status: live
   featured: true
   public: false
   since: 2026
-  pitch: A 2009 MacBook Pro turned into a one-button DVD archiver for a grandfather.
+  pitch: A 2009 MacBook Pro, rebuilt so a grandfather can archive his own DVD shelf.
+  shots:
+    - file: ripper-jobs
+      alt: "The DVD archiver's job list: each disc with its state, its type, and the folder it was filed into."
   summary: >-
     Insert a disc, get a lossless rip, transferred to network staging, auto-ejected, with a
     chime. No terminal, no login, no decisions. A FastAPI and htmx interface with server-sent
@@ -63,12 +76,16 @@
 
 - slug: vinyl
   group: archival
-  name: vinyl
+  name: Vinyl Record Digitizer
+  short: Vinyl Digitizer
   status: in-progress
   featured: true
   public: true
   since: 2026
   pitch: An inherited record collection, digitized one side at a time.
+  shots:
+    - file: vinyl-inventory
+      alt: "The vinyl inventory: the next accession number, a record search, and sides waiting to be recaptured or reviewed."
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
     cards, and a pipeline from raw capture through track splitting and quality checks into
@@ -81,12 +98,16 @@
 
 - slug: recipe-pipeline
   group: archival
-  name: recipe-pipeline
+  name: Recipe Card Digitizer
+  short: Recipe Cards
   status: live
   featured: true
   public: true
   since: 2026
   pitch: A grandmother's handwritten recipe cards, read by OCR and served from a family recipe app.
+  shots:
+    - file: recipes-mealie
+      alt: "The family recipe app, a grid of recipe cards with photos and tags."
   summary: >-
     Scans go through a handwriting OCR model, then a text model turns noisy output into
     well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
@@ -100,12 +121,18 @@
 
 - slug: scribe
   group: platform
-  name: scribe
+  name: Scribe Summary Bot
+  short: Scribe
   status: live
   featured: true
   public: true
   since: 2026
   pitch: Send a link, PDF, or image to Slack; get a summary, the full note, and a narrated version back in thread.
+  shots:
+    - file: scribe-thread
+      alt: "A Scribe thread in Slack: it acknowledges a link with the times the summary and audio will be ready, then posts the summary."
+    - file: scribe-logo
+      alt: "The scribe logo: an open book and a quill pen."
   summary: >-
     A Slack bot running in the cluster. It reads a document's embedded text first and
     falls back to OCR only for pages with none, so a 39-page PDF finishes in about half a
@@ -118,12 +145,16 @@
 
 - slug: yardwise
   group: apps
-  name: YardWise
+  name: YardWise Garden Journal
+  short: YardWise
   status: live
   featured: false
   public: true
   since: 2026
   pitch: A garden journal built for one family, handed over with an AI-readable maintainer manual.
+  shots:
+    - file: yardwise-today
+      alt: "YardWise's Today page: nothing due, and a box for asking the garden assistant a question."
   summary: >-
     A phone-first garden journal for a non-technical owner: a property map, a plant
     inventory, and shared family accounts. The repo includes a manual written for an AI
@@ -136,12 +167,16 @@
 
 - slug: mekchess
   group: experiments
-  name: mekchess
+  name: MekChess Engine
+  short: MekChess
   status: in-progress
   featured: false
   public: true
   since: 2026
   pitch: A chess engine in Rust, starting from a move generator tested against a reference.
+  shots:
+    - file: mekchess-board
+      alt: "A chess board showing perft test position 2, one of the six standard positions the engine's FEN parser reads and writes exactly."
   summary: >-
     Partly an excuse to learn Rust, and partly because I'm bad at chess. It's really fun to
     build a program that's far better at one thing than you, or almost anyone else, will ever
@@ -153,19 +188,23 @@
 
 - slug: pocket-agc
   group: experiments
-  name: pocket-agc
+  name: Pocket AGC
   status: in-progress
   featured: false
   public: true
   since: 2026
   pitch: Turning a jailbroken smartphone into a stand-in for the Apollo Guidance Computer, DSKY and all.
+  shots:
+    - file: pocket-agc-dsky
+      alt: "The DSKY from this site's home page during its lamp test, every digit lit. It is the display the phone will imitate."
   summary: Research and a design plan so far.
   highlights: []
   stack: []
 
 - slug: audio-pipeline
   group: archival
-  name: Archival audio cleanup
+  name: Archival Audio Sorter
+  short: Audio Sorter
   status: in-progress
   featured: false
   public: false
@@ -175,21 +214,27 @@
     Fingerprinting identifies commercial recordings; anything unmatched is treated as a home
     recording and transcribed with a CPU-sized speech-to-text model so decades of unlabeled
     audio can be classified at all. Also untangled a library fractured by playlist names
-    written into album tags. Next step is folding it into vinyl as the stage that splits
+    written into album tags. Next step is folding it into the Vinyl Digitizer as the stage that splits
     record captures and delivers the tracks into Jellyfin.
   highlights: []
   stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
-- slug: wits-and-wagers
+- slug: long-odds
   group: apps
-  name: Wits and Wagers
+  name: Long Odds
   status: live
   featured: false
   public: false
   since: 2025
-  pitch: A multiplayer party game built on a large tabletop question pack.
+  pitch: A party game played on phones. Everyone guesses a number, then bets on whose guess is closest.
+  shots:
+    - file: long-odds-host
+      alt: "The Long Odds host screen: a four-letter room code, a QR code for joining, and the game settings, with the 303-question pack selected."
+    - file: long-odds-join
+      alt: "The Long Odds join screen players see: room code, your name, and a Join game button."
   summary: >-
     I tested whether a language model could write the trivia. Small models got the format
-    right and the facts wrong, so the game ships the curated tabletop pack.
+    right and the facts wrong, so the game plays from an original pack of 303 questions,
+    each with a cited source.
   highlights: []
   stack: [TypeScript, Next.js]

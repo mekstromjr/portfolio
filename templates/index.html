@@ -31,7 +31,7 @@
     {% endfor %}
   </ol>
   <div class="dsky-wrap">
-    <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub">The display and keyboard Apollo crews used to talk to the guidance computer</span></p>
+    <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub">Apollo's flight software is a big part of why I want to write my own. This one is also the site's menu: pick a section and it keys itself in, or press VERB 0 6, NOUN 0 2, ENTR.</span></p>
     {{ dsky({"verb": "06", "noun": first.noun, "r1": first.regs[0], "r2": first.regs[1], "r3": first.regs[2], "labels": first.labels, "section": first.label}) }}
     <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun {{ first.noun }} ({{ first.label }}). {% for label in first.labels if label %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% else %}Registers clear.{% endfor %}</p>
     <details class="dsky-about">
@@ -68,6 +68,7 @@
           <span class="stamp">{{ proj.status_label }}</span>
           <span class="since mono">{{ proj.since }}</span>
         </div>
+        {% if proj.shots %}<img class="project-thumb" src="{{ proj.shots[0].thumb }}" alt="{{ proj.shots[0].alt }}" width="480" height="300" loading="lazy" decoding="async">{% endif %}
         <h3><a href="/projects/#{{ proj.slug }}">{{ proj.name }}</a></h3>
         <p>{{ proj.pitch }}</p>
         <p class="stack mono">{{ proj.stack[:4]|join(' · ') }}</p>
@@ -79,6 +80,8 @@
       <h2>The homelab</h2>
       <a class="more" href="/homelab/">Tour the homelab</a>
     </div>
+    <div class="homelab-grid">
+    <div>
     <p class="panel-lede">Six servers in a basement rack. Most of the projects on this site live here.</p>
     <div class="scale">
       {% for group in site.scale.groups %}
@@ -89,6 +92,11 @@
         {% endfor %}
       </dl>
       {% endfor %}
+    </div>
+    </div>
+    <figure class="rack-photo">
+      <img src="{{ asset('shots/rack-portrait.webp') }}" alt="The server rack in the basement, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side." width="900" height="1200" loading="lazy" decoding="async">
+    </figure>
     </div>
     {% elif p.id == "resume" %}
     <h2>Résumé</h2>
