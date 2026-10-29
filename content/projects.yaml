@@ -225,8 +225,14 @@
   public: false
   since: 2025
   pitch: A party game played on phones. Everyone guesses a number, then bets on whose guess is closest.
+  shots:
+    - file: long-odds-host
+      alt: "The Long Odds host screen: a four-letter room code, a QR code for joining, and the game settings, with the 303-question pack selected."
+    - file: long-odds-join
+      alt: "The Long Odds join screen players see: room code, your name, and a Join game button."
   summary: >-
     I tested whether a language model could write the trivia. Small models got the format
-    right and the facts wrong, so the game plays from a curated question pack.
+    right and the facts wrong, so the game plays from an original pack of 303 questions,
+    each with a cited source.
   highlights: []
   stack: [TypeScript, Next.js]
