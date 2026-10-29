@@ -12,10 +12,12 @@
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   shots:
+    - file: rack-current
+      alt: "The server rack in the basement today, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side."
     - file: cluster-grafana
       alt: "The cluster's Grafana overview: nodes ready, running pods, CPU, memory and disk gauges, rack power against its 28-day average, and per-node CPU and memory."
     - file: rack-install
-      alt: "The server rack in the basement on the day it went in, still empty."
+      alt: "The same rack on the day it went in, still empty."
   summary: >-
     A highly available k3s cluster on six Proxmox hosts, reconciled from Git by Flux.
     Monitoring went in before any app did, and every service sits behind single sign-on.

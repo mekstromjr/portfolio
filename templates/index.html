@@ -80,6 +80,8 @@
       <h2>The homelab</h2>
       <a class="more" href="/homelab/">Tour the homelab</a>
     </div>
+    <div class="homelab-grid">
+    <div>
     <p class="panel-lede">Six servers in a basement rack. Most of the projects on this site live here.</p>
     <div class="scale">
       {% for group in site.scale.groups %}
@@ -90,6 +92,11 @@
         {% endfor %}
       </dl>
       {% endfor %}
+    </div>
+    </div>
+    <figure class="rack-photo">
+      <img src="{{ asset('shots/rack-portrait.webp') }}" alt="The server rack in the basement, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side." width="900" height="1200" loading="lazy" decoding="async">
+    </figure>
     </div>
     {% elif p.id == "resume" %}
     <h2>Résumé</h2>

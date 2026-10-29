@@ -78,6 +78,17 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .portrait { display: block; width: 14rem; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 55% 30%;
   border-radius: 6px; padding: 6px; background: var(--bg-deep); border: 1px solid var(--amber); }
 @media (max-width: 46rem) { .hero-home { grid-template-columns: 1fr; gap: 1.5rem; } .portrait { width: 9rem; grid-row: 1; } }
+/* The rack photo: portrait, framed like the project screenshots */
+.rack-photo { margin: 0; }
+.rack-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+  border: 1px solid var(--rule); border-radius: 3px; background: var(--bg-deep); }
+.rack-photo figcaption { margin-top: .5rem; font-size: .9rem; line-height: 1.4; color: var(--paper-soft); }
+.hero-rack { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 3rem; align-items: center; }
+.homelab-grid { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; gap: 2.5rem; align-items: start; }
+@media (max-width: 46rem) {
+  .hero-rack, .homelab-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .rack-photo { max-width: 15rem; }
+}
 .hero-actions { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: 1.7rem; }
 .btn { display: inline-block; padding: .55rem 1.1rem .5rem; border-radius: 3px; background: var(--amber); color: var(--bg); border: 1px solid var(--amber);
   font: 600 1.08rem/1.2 var(--silk); letter-spacing: .03em; }
