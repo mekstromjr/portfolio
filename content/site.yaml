@@ -24,75 +24,79 @@ short: |-
   family garden. The best compliment I've gotten is that none of it feels like it runs on a
   server in someone's basement. It does, of course.
 
+# The resume page mirrors the one-page base resume in the vault
+# (Efforts/Other/Resume/Michael-Ekstrom-Resume-Base.html). Change both together.
 experience:
   - role: Web-Development Intern
     org: SimpleCitizen
     where: Salt Lake City, Utah
     when: Jul 2025 – Sep 2026
-    summary: >-
-      Title of record was intern. By the end of the 14-month contract I owned the company's
-      internal AI search tool end to end.
     bullets:
-      - "Spearheaded SC-RAG, the internal AI search tool for staff: wrote the product requirements and technical design (both accepted), then built, deployed, and documented it."
-      - Designed the privacy safeguards that keep customers' immigration data from ever reaching an outside AI service.
+      - "Spearheaded SC-RAG, an internal AI search tool, after a pivot left the old service unused: proposed the rebuild, wrote the requirements and design (both accepted), then built, deployed and documented it."
+      - Designed PII-scrubbing safeguards so customers' immigration details never reach an outside AI service.
       - Cut hosting cost by replacing an underused GPU server with a pay-per-use AI gateway (OpenRouter).
-      - Built the release pipeline to AWS with GitLab CI, so production deploys happen only from a tagged, reviewed version.
-      - Rewrote the setup documentation after testing it in a clean environment, so another engineer could run the system without me.
-      - Shipped features and fixes in the main Python and Django product through tickets, code review, and merge requests.
-    stack: Python, Django, GraphQL, Celery, PostgreSQL, Docker, GitLab CI, AWS, OpenRouter
+      - Built a tag-gated GitLab CI release pipeline to AWS, then rewrote the setup docs after a clean-environment test, so another engineer could deploy the system without me.
+      - "Trusted as an intern to work directly in the company's frontend and backend stacks (Python, Django, GraphQL): completed tickets and shipped features and fixes through code review."
 
   - role: Shuttle Driver and Dispatcher
     org: University of Utah
     where: Salt Lake City, Utah
     when: May 2021 – Dec 2025
-    summary: >-
-      Four and a half years of campus passenger service while in school, some of that time
-      alongside the SimpleCitizen internship.
     bullets:
-      - Held a Class B CDL with passenger endorsement; provided ADA paratransit service, including wheelchair securement.
-      - Covered dispatch, contacting emergency services during incidents and directing drivers through route changes, and helped train new drivers.
-    stack: ""
+      - Drove campus and ADA paratransit routes for 4.5 years while in school, holding a Class B CDL with passenger endorsement and full responsibility for rider safety.
+      - "Handled dispatch: called emergency services during incidents and rerouted drivers; helped train new hires."
 
-  - role: Assistant to the President
-    org: Volunteer service, Bucharest, Romania
+  - role: Assistant to the President (volunteer)
+    org: Volunteer service
     where: Romania
     when: 2018 – 2020
-    summary: >-
-      Two years of full-time volunteer service abroad. Directed and supported forty
-      full-time volunteers, managed nationwide logistics and legal residency, and sat on the
-      team that planned the operation's COVID-19 response. Worked daily in Romanian.
-    bullets: []
-    stack: ""
+    bullets:
+      - Directed 40 full-time volunteers across Romania, from placements to conflict mediation, in Romanian.
+      - Helped plan the COVID-19 response, reassigning and repatriating volunteers under changing government rules while keeping residency and compliance current.
 
 education:
   school: University of Utah
   degree: B.S., Computer Science
-  when: Expected spring 2028
+  when: Expected Spring 2028
   coursework:
-    - Data Structures and Algorithms
-    - Software Practice I and II
     - Algorithms
+    - Data Structures
+    - Software Practice I and II
     - Computer Networks
     - Models of Computation
     - Probability and Statistics
     - Societal Impact of Computing
 
+resume_projects:
+  - name: Meklab
+    about: home lab run like a production platform
+    when: Aug 2025 – Present
+    bullets:
+      - Moved a six-server lab from hand-managed VMs to a high-availability Kubernetes cluster (k3s) that deploys itself from Git (Flux); every change goes through a ticket, merge request and pipeline.
+      - Secured it as if it were public, with Vault for secrets, single sign-on (Authentik) and Tailscale-only access, and had monitoring and alerts (Prometheus, Grafana, Loki) running before any service.
+      - Built local and offsite backups, and restored the secrets store from backup after a data-loss incident.
+  - name: Scribe
+    about: open-source document summarizer for Slack
+    when: 2026 – Present
+    bullets:
+      - Turns a link, PDF or image into a summary, full note and narrated audio on local, CPU-only models; reading text layers before OCR cut a 39-page PDF from an estimated 15 minutes to half a second.
+  - name: Family Media Digitization
+    about: pipelines for non-technical family members
+    when: 2026 – Present
+    bullets:
+      - Built a one-button DVD archiver whose SQLite state machine resumes after bad discs or power loss, plus audio and recipe-card pipelines using ffmpeg, AcoustID, Whisper and OCR.
 
 skills:
-  - label: Production and professional
-    items: [Python, Django, GraphQL, Celery, PostgreSQL, Docker, GitLab CI/CD, Linux, AWS, Alembic]
-  - label: Personal infrastructure
-    items: [Kubernetes (k3s), Flux, Helm, HashiCorp Vault, Prometheus, Grafana, Loki, Traefik, cert-manager, Longhorn, KEDA, Proxmox, Authentik, Tailscale, Cloudflare, S3-compatible storage, FastAPI, htmx, SQLite, ffmpeg]
-  - label: AI and ML engineering
-    items: [Retrieval-augmented generation, PII scrubbing, local models (Ollama), AI gateways (OpenRouter), speech-to-text, OCR, audio fingerprinting, AI coding agents (Claude Code)]
-  - label: Familiar
-    items: [C++, Java, C#]
-  - label: Practice
-    items: [PRDs and technical design docs, architecture decision records, code review, runbooks, incident response, designing for non-technical users]
   - label: Languages
-    items: [English (native), Romanian (conversational; fluent 2018–2020)]
-  - label: Licenses
-    items: [Class B CDL with passenger endorsement]
+    text: Python, Bash; familiar with C++, Java and C#
+  - label: Backend
+    items: [Django, GraphQL, Celery, FastAPI, PostgreSQL, SQLite, Alembic, REST APIs]
+  - label: Infrastructure
+    items: [Docker, Kubernetes (k3s), Helm, Flux, GitLab CI/CD, AWS, Linux, Vault, Prometheus, Grafana]
+  - label: AI
+    items: [RAG, PII scrubbing, OpenRouter, Ollama, Whisper, OCR, Claude Code]
+  - label: Other
+    text: Romanian (conversational) · Class B CDL, passenger endorsement · FAA TRUST certificate
 
 # Homelab scale, counted from GitLab, the cluster and Proxmox. Refresh by hand; keep as_of honest.
 scale:
