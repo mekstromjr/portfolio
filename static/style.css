@@ -104,23 +104,16 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .roles { display: flex; flex-wrap: wrap; margin: -.4rem 0 1.3rem; font: 500 clamp(1.15rem, 2.2vw, 1.45rem)/1.25 var(--silk); letter-spacing: .03em; color: var(--paper-soft); }
 .roles span { white-space: nowrap; }
 .roles span:not(:last-child)::after { content: "/"; color: var(--accent); margin: 0 .55em; }
-/* Desktop: copy and program list on the left, DSKY on the right.
-   Phones: copy, then the DSKY, then the program list, so a tap and the DSKY's response are on screen together. */
-.hero-dsky { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem); grid-template-areas: "copy dsky" "programs dsky"; grid-template-rows: auto 1fr; column-gap: 3rem; align-items: start; }
+/* Desktop: name and tagline, then About, on the left; the DSKY on the right.
+   Phones: name and tagline, then About, then a smaller DSKY, so the first screen is about the person. */
+.home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); grid-template-areas: "copy dsky" "about dsky"; grid-template-rows: auto 1fr; column-gap: 3rem; align-items: start; margin-top: 3.25rem; }
 .hero-copy { grid-area: copy; }
-.programs { grid-area: programs; }
+.home-about { grid-area: about; margin-top: 2.6rem; }
 .dsky-wrap { grid-area: dsky; }
 @media (max-width: 52rem) {
-  .hero-dsky { grid-template-columns: 1fr; grid-template-areas: "copy" "dsky" "programs"; grid-template-rows: auto; row-gap: 1.6rem; }
-  .programs { margin-top: 0; }
+  .home-top { grid-template-columns: 1fr; grid-template-areas: "copy" "about" "dsky"; grid-template-rows: auto; }
+  .dsky-wrap { margin-top: 2.6rem; width: 100%; max-width: 21rem; }
 }
-.programs { list-style: none; padding: 0; margin: 1.8rem 0 0; display: grid; gap: .45rem; max-width: 26rem; }
-.program-link { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem .85rem .5rem; border: 1px solid var(--rule); border-radius: 3px; color: var(--paper); background: var(--panel); }
-.program-link:hover { text-decoration: none; border-color: var(--accent); color: var(--paper); }
-.program-link[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.program-name { font: 600 1.15rem/1.2 var(--silk); letter-spacing: .02em; }
-.program-code { font: 500 1rem/1.2 var(--silk); letter-spacing: .08em; color: var(--console); }
-.program-link[aria-current="true"] .program-code { color: var(--accent); }
 
 .dsky-wrap { container-type: inline-size; }
 .dsky-placard { display: grid; gap: .15rem; margin: 0 0 .7rem; }
@@ -209,21 +202,10 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .key[data-key="CLR"] { grid-area: 1 / 6 / 3 / 7; } .key[data-key="PRO"] { grid-area: 3 / 6 / 5 / 7; } .key[data-key="KEY REL"] { grid-area: 5 / 6 / 7 / 7; }
 .key[data-key="ENTR"] { grid-area: 2 / 7 / 4 / 8; } .key[data-key="RSET"] { grid-area: 4 / 7 / 6 / 8; }
 
-/* Section panels: all visible without JavaScript; the DSKY shows one at a time */
-.program-panels { margin-top: 3.5rem; }
-.program-panel { padding-top: 2.2rem; border-top: 1px solid var(--rule); margin-top: 2.5rem; scroll-margin-top: 1rem; }
-.program-panel:first-child { margin-top: 0; }
-.program-panel:focus { outline: none; }
-.js .program-panel { margin-top: 0; }
-.js .program-panel[hidden] { display: none; }
-.panel-code { margin: 0 0 .5rem; color: var(--console); letter-spacing: .08em; }
-.panel-lede { max-width: 60ch; color: var(--paper-soft); }
-.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 2.5rem; align-items: start; }
+/* Home: About sits beside the DSKY, so the portrait is smaller than on a full-width row */
+.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: 2rem; align-items: start; }
+.about-grid .portrait { width: 9rem; }
 @media (max-width: 46rem) { .about-grid { grid-template-columns: 1fr; } .about-grid .portrait { width: 8rem; grid-row: 1; } }
-.about-grid .portrait { width: 11rem; }
-.contact-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .6rem; }
-.contact-list li { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; }
-.contact-list .mono { color: var(--console); }
 @media (prefers-reduced-motion: reduce) { .lamp, .el-lamp, .dg polygon, .key { transition: none; } }
 
 /* Panels: raised console panels, no shadows */
@@ -297,7 +279,6 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .principles > div { border-top: 2px solid var(--accent); padding-top: .7rem; }
 .principles dt { font: 600 1.25rem/1.25 var(--silk); color: var(--paper); }
 .principles dd { margin: .35rem 0 0; color: var(--paper-soft); font-size: .98rem; }
-.topo-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* Commit map: one square per day, amber deepening with activity */
 .commit-frame { margin-top: 1rem; padding: 1.1rem 1.2rem .9rem; background: var(--bg-deep); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; }
@@ -331,8 +312,9 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .topo-text { margin: 0; color: var(--paper); font-size: .98rem; line-height: 1.6; }
 .topo-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
 .topo-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 52rem) { .topo-row, .topo-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 30rem) { .topo-row, .topo-row-2 { grid-template-columns: 1fr; } }
+.topo-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 52rem) { .topo-row, .topo-row-2, .topo-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .topo-row, .topo-row-2, .topo-row-3 { grid-template-columns: 1fr; } }
 .topo-node { background: var(--bg-deep); border: 1px solid var(--accent); border-radius: 3px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .1rem; }
 .topo-node strong { font: 600 1.15rem/1.2 var(--silk); color: var(--paper); }
 .topo-node span { font: 400 .95rem/1.3 var(--silk); color: var(--paper-soft); }

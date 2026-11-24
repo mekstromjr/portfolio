@@ -58,7 +58,7 @@
   name: One-Button DVD Archiver
   short: DVD Archiver
   status: live
-  featured: true
+  featured: false
   public: false
   since: 2026
   pitch: A 2009 MacBook Pro, rebuilt so a grandfather can archive his own DVD shelf.
@@ -82,7 +82,7 @@
   name: Vinyl Record Digitizer
   short: Vinyl Digitizer
   status: in-progress
-  featured: true
+  featured: false
   public: true
   since: 2026
   pitch: An inherited record collection, digitized one side at a time.
@@ -91,20 +91,22 @@
       alt: "The vinyl inventory: the next accession number, a record search, and sides waiting to be recaptured or reviewed."
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
-    cards, and a pipeline from raw capture through track splitting and quality checks into
-    the media library. Built so a non-technical operator can run a whole session alone.
+    cards, and a pipeline from raw capture through quality checks and metadata lookup.
+    Built so a non-technical operator can run a whole session alone. Track splitting and
+    fingerprinting come from a separate archival audio sorter, which is being folded in as
+    the stage that delivers tracks to the media library.
   highlights:
-    - Two-pass silence-detection track splitting with ffmpeg, after rejecting in-memory approaches that fail on long sides
-    - Acoustic fingerprinting through AcoustID and MusicBrainz, with fingerprint failure used as a signal that a recording is home-made
+    - Quality checks that tell a locked groove from the runout at the end of a side
+    - Release metadata from Discogs and MusicBrainz
     - Printed accession cards with barcodes tie the physical record to its digital master
-  stack: [Python, FastAPI, ffmpeg, Chromaprint, MusicBrainz, ReportLab]
+  stack: [Python, FastAPI, ffmpeg, Discogs, MusicBrainz, ReportLab]
 
 - slug: recipe-pipeline
   group: archival
   name: Recipe Card Digitizer
   short: Recipe Cards
   status: live
-  featured: true
+  featured: false
   public: true
   since: 2026
   pitch: A grandmother's handwritten recipe cards, read by OCR and served from a family recipe app.
@@ -115,7 +117,7 @@
     Scans go through a handwriting OCR model, then a text model turns noisy output into
     well-formed recipe records with title, ingredients, steps, and provenance. Hard cases
     escalate to a stronger cloud vision model, and only the failed tail ever leaves the
-    machine. Results land in a self-hosted Mealie instance in the cluster.
+    machine. Results reach a self-hosted Mealie instance in the cluster after a person reviews them.
   highlights:
     - Prompt regression harness that checks the structuring stage against every sample card
     - Ingredient parsing on import, with a backfill for existing recipes
@@ -183,8 +185,9 @@
   summary: >-
     Partly an excuse to learn Rust, and partly because I'm bad at chess. It's really fun to
     build a program that's far better at one thing than you, or almost anyone else, will ever
-    be. In a silly sort of way, that makes you the best at it. So far the move generator and
-    board representation are done and tested. A search engine and a Lichess bot come next.
+    be. In a silly sort of way, that makes you the best at it. So far the board
+    representation and FEN parsing are done and tested. Move generation is next, then a
+    search engine and a Lichess bot.
   highlights:
     - FEN parsing and board representation with property-style tests against a reference library
   stack: [Rust]
@@ -203,24 +206,6 @@
   summary: Research and a design plan so far.
   highlights: []
   stack: []
-
-- slug: audio-pipeline
-  group: archival
-  name: Archival Audio Sorter
-  short: Audio Sorter
-  status: in-progress
-  featured: false
-  public: false
-  since: 2026
-  pitch: Hours-long tape, record, and CD transfers, split into tracks, identified, and sorted.
-  summary: >-
-    Fingerprinting identifies commercial recordings; anything unmatched is treated as a home
-    recording and transcribed with a CPU-sized speech-to-text model so decades of unlabeled
-    audio can be classified at all. Also untangled a library fractured by playlist names
-    written into album tags. Next step is folding it into the Vinyl Digitizer as the stage that splits
-    record captures and delivers the tracks into Jellyfin.
-  highlights: []
-  stack: [ffmpeg, beets, AcoustID, faster-whisper, Python]
 
 - slug: long-odds
   group: apps

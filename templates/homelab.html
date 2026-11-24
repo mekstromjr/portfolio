@@ -10,7 +10,7 @@
   </div>
   <figure class="rack-photo">
     <img src="{{ asset('shots/rack-portrait.webp') }}" alt="The server rack in the basement, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side." width="900" height="1200" decoding="async">
-    <figcaption>The rack today. The console on its arm is one of the six hosts.</figcaption>
+    <figcaption>The rack today. The console on its arm is one of the hosts.</figcaption>
   </figure>
 </section>
 
@@ -67,16 +67,15 @@
 
 <section>
   <h2>Topology</h2>
-  <div class="topo" role="img" aria-label="Six Proxmox hosts: three run k3s servers that are all etcd members, one runs a k3s worker and ZFS storage, one is the console, UPS master and backup server, and one runs local AI on a GPU. Kubernetes runs the platform layer, observability, and storage and backup.">
+  <div class="topo" role="img" aria-label="The Proxmox cluster: three hosts run k3s servers that are all etcd members, one of them also serving ZFS storage; one runs a compute worker for CPU-heavy local AI; one is the console, UPS master and backup server. Kubernetes runs the platform layer, observability, and storage and backup.">
     <div class="topo-tier">
-      <p class="topo-label">Proxmox cluster · 6 hosts · quorum 3</p>
+      <p class="topo-label">Proxmox cluster · one k3s node per host</p>
       <div class="topo-row topo-row-3">
-        {% for i in range(3) %}
-        <div class="topo-node"><strong>host {{ i+1 }}</strong><span>k3s server · etcd</span></div>
-        {% endfor %}
-        <div class="topo-node"><strong>host 4</strong><span>k3s worker · ZFS storage</span></div>
-        <div class="topo-node topo-node-dim"><strong>host 5</strong><span>console · UPS master · backups</span></div>
-        <div class="topo-node topo-node-dim"><strong>host 6</strong><span>GPU · local AI</span></div>
+        <div class="topo-node"><strong>k3s server</strong><span>etcd</span></div>
+        <div class="topo-node"><strong>k3s server</strong><span>etcd</span></div>
+        <div class="topo-node"><strong>k3s server</strong><span>etcd · ZFS storage</span></div>
+        <div class="topo-node"><strong>compute worker</strong><span>CPU-heavy local AI</span></div>
+        <div class="topo-node topo-node-dim"><strong>console</strong><span>UPS master · backups</span></div>
       </div>
     </div>
     <div class="topo-tier">

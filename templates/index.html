@@ -2,53 +2,26 @@
 {% from "_dsky.html" import dsky %}
 {% block scripts %}<script src="{{ asset('dsky.js') }}" defer></script>{% endblock %}
 {% block content %}
-{% set live_count = projects|selectattr("status", "equalto", "live")|list|length %}
-{% set building_count = projects|selectattr("status", "equalto", "in-progress")|list|length %}
-{% set public_count = projects|selectattr("public")|list|length %}
-{% set hosts = site.scale.groups[0]['items'][0][0]|int %}
-{% set pods = site.scale.groups[1]['items'][0][0]|int %}
-{% set commit_total = commits.total if commits else 0 %}
-{% set reg = "+%05d" %}
-{% set programs = [
-  {"id": "about", "noun": "01", "label": "About me", "regs": [reg|format(2028), reg|format(14), reg|format(public_count)], "labels": ["Class of 2028", "14 months as an intern", public_count ~ " public repositories"]},
-  {"id": "projects", "noun": "02", "label": "Projects", "regs": [reg|format(projects|length), reg|format(live_count), reg|format(building_count)], "labels": [(projects|length) ~ " projects in total", live_count ~ " live", building_count ~ " in progress"]},
-  {"id": "homelab", "noun": "03", "label": "Homelab", "regs": [reg|format(hosts), reg|format(pods), reg|format(commit_total)], "labels": [hosts ~ " servers", pods ~ " running pods", "{:,}".format(commit_total) ~ " commits since January"]},
-  {"id": "resume", "noun": "04", "label": "Résumé", "regs": [reg|format(4), reg|format(4), reg|format(2028)], "labels": ["4 positions held", "4 technical projects", "Graduating in 2028"]},
-  {"id": "contact", "noun": "05", "label": "Contact", "regs": ["", "", ""], "labels": ["", "", ""]},
-] %}
-{% set first = programs[0] %}
+{# The DSKY's readout comes from the homelab scale in content/site.yaml, so refreshing those figures updates it too. #}
+{% set cluster = site.scale.groups[1]['items'] %}
+{% set work = site.scale.groups[2]['items'] %}
+{% set readout = [cluster[0], cluster[2], work[2]] %}
+{% set regs = [] %}{% for figure, label in readout %}{% set _ = regs.append("+%05d"|format(figure|replace(",", "")|int)) %}{% endfor %}
+{% set labels = [] %}{% for figure, label in readout %}{% set _ = labels.append(figure ~ " " ~ label) %}{% endfor %}
+{% set section = "meklab today" %}
 
-<section class="hero hero-dsky">
-  <div class="hero-copy">
+<div class="hero home-top">
+  <section class="hero-copy">
     <p class="eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
     <h1 class="display">{{ site.name }}</h1>
     <p class="roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
     <p class="lede">{{ site.tagline }}</p>
-  </div>
-  <ol class="programs" aria-label="Sections">
-    {% for p in programs %}
-    <li><a class="program-link" href="#{{ p.id }}" data-noun="{{ p.noun }}"{% if loop.first %} aria-current="true"{% endif %}><span class="program-name">{{ p.label }}</span><span class="program-code">V06 N{{ p.noun }}</span></a></li>
-    {% endfor %}
-  </ol>
-  <div class="dsky-wrap">
-    <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub">Apollo's flight software is a big part of why I want to write my own. This one is also the site's menu: pick a section and it keys itself in, or press VERB 0 6, NOUN 0 2, ENTR.</span></p>
-    {{ dsky({"verb": "06", "noun": first.noun, "r1": first.regs[0], "r2": first.regs[1], "r3": first.regs[2], "labels": first.labels, "section": first.label}) }}
-    <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun {{ first.noun }} ({{ first.label }}). {% for label in first.labels if label %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% else %}Registers clear.{% endfor %}</p>
-    <details class="dsky-about">
-      <summary>About the DSKY</summary>
-      <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit. On the real DSKY it ran for five seconds; here, any key cuts it short. If you want the clock, try V16 N36.</p>
-    </details>
-  </div>
-</section>
+  </section>
 
-<div class="program-panels">
-  {% for p in programs %}
-  <section class="program-panel" id="{{ p.id }}" data-noun="{{ p.noun }}" data-r1="{{ p.regs[0] }}" data-r2="{{ p.regs[1] }}" data-r3="{{ p.regs[2] }}" data-l1="{{ p.labels[0] }}" data-l2="{{ p.labels[1] }}" data-l3="{{ p.labels[2] }}" data-label="{{ p.label }}" tabindex="-1">
-    <p class="panel-code mono">V06 N{{ p.noun }}</p>
-    {% if p.id == "about" %}
+  <section class="home-about" id="about" aria-labelledby="about-title">
     <div class="about-grid">
       <div class="prose">
-        <h2>About me</h2>
+        <h2 id="about-title">About me</h2>
         {{ site.short|md|safe }}
         <ul class="facts">
           {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
@@ -56,61 +29,37 @@
       </div>
       <img class="portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640">
     </div>
-    {% elif p.id == "projects" %}
-    <div class="section-head">
-      <h2>Selected work</h2>
-      <a class="more" href="/projects/">All {{ projects|length }} projects</a>
-    </div>
-    <ol class="project-grid">
-      {% for proj in featured %}
-      <li class="project" data-status="{{ proj.status }}">
-        <div class="project-head">
-          <span class="stamp">{{ proj.status_label }}</span>
-          <span class="since mono">{{ proj.since }}</span>
-        </div>
-        {% if proj.shots %}<img class="project-thumb" src="{{ proj.shots[0].thumb }}" alt="{{ proj.shots[0].alt }}" width="480" height="300" loading="lazy" decoding="async">{% endif %}
-        <h3><a href="/projects/#{{ proj.slug }}">{{ proj.name }}</a></h3>
-        <p>{{ proj.pitch }}</p>
-        <p class="stack mono">{{ proj.stack[:4]|join(' · ') }}</p>
-      </li>
-      {% endfor %}
-    </ol>
-    {% elif p.id == "homelab" %}
-    <div class="section-head">
-      <h2>The homelab</h2>
-      <a class="more" href="/homelab/">Tour the homelab</a>
-    </div>
-    <div class="homelab-grid">
-    <div>
-    <p class="panel-lede">Six servers in a basement rack. Most of the projects on this site live here.</p>
-    <div class="scale">
-      {% for group in site.scale.groups %}
-      <dl class="scale-group">
-        <dt class="scale-label">{{ group.label }}</dt>
-        {% for figure, label in group['items'][:3] %}
-        <dd class="scale-row"><span class="scale-figure">{{ figure }}</span><span class="scale-text">{{ label }}</span></dd>
-        {% endfor %}
-      </dl>
-      {% endfor %}
-    </div>
-    </div>
-    <figure class="rack-photo">
-      <img src="{{ asset('shots/rack-portrait.webp') }}" alt="The server rack in the basement, door open: the switch at the top, the servers on shelves below, and the console screen and keyboard on an arm at its side." width="900" height="1200" loading="lazy" decoding="async">
-    </figure>
-    </div>
-    {% elif p.id == "resume" %}
-    <h2>Résumé</h2>
-    <p class="panel-lede">Fourteen months owning an internal AI search tool at SimpleCitizen, four and a half years of campus passenger service, two years leading volunteers in Romania, and the projects on this site.</p>
-    <p class="hero-actions"><a class="btn" href="/resume/">Open the résumé</a></p>
-    {% elif p.id == "contact" %}
-    <h2>Contact</h2>
-    <ul class="contact-list">
-      <li><span class="mono">Email</span><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
-      <li><span class="mono">GitHub</span><a href="{{ site.github }}">github.com/mekstromjr</a></li>
-      {% if site.linkedin %}<li><span class="mono">LinkedIn</span><a href="{{ site.linkedin }}">Michael Ekstrom</a></li>{% endif %}
-    </ul>
-    {% endif %}
   </section>
-  {% endfor %}
+
+  <div class="dsky-wrap" data-noun="01" data-section="{{ section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
+    <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub">Apollo's flight software is a big part of why I want to write my own.</span></p>
+    {{ dsky({"verb": "06", "noun": "01", "r1": regs[0], "r2": regs[1], "r3": regs[2], "labels": labels, "section": section}) }}
+    <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun 01 ({{ section }}). {% for label in labels %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    <details class="dsky-about">
+      <summary>About the DSKY</summary>
+      <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit. On the real DSKY it ran for five seconds; here, any key cuts it short. If you want the clock, try V16 N36.</p>
+    </details>
+  </div>
 </div>
+
+<section class="home-work" aria-labelledby="work-title">
+  <div class="section-head">
+    <h2 id="work-title">Selected work</h2>
+    <a class="more" href="/projects/">All {{ projects|length }} projects</a>
+  </div>
+  <ol class="project-grid">
+    {% for proj in featured %}
+    <li class="project" data-status="{{ proj.status }}">
+      <div class="project-head">
+        <span class="stamp">{{ proj.status_label }}</span>
+        <span class="since mono">{{ proj.since }}</span>
+      </div>
+      {% if proj.shots %}<img class="project-thumb" src="{{ proj.shots[0].thumb }}" alt="{{ proj.shots[0].alt }}" width="480" height="300" loading="lazy" decoding="async">{% endif %}
+      <h3><a href="/projects/#{{ proj.slug }}">{{ proj.name }}</a></h3>
+      <p>{{ proj.pitch }}</p>
+      <p class="stack mono">{{ proj.stack[:4]|join(' · ') }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
 {% endblock %}
