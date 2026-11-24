@@ -1,5 +1,6 @@
-# Build the static site and deploy dist/ to Cloudflare Pages.
-# Variables (project-level, masked): CF_PAGES_ACCOUNT_ID, CF_PAGES_API_TOKEN.
+# Build the static site and deploy dist/ to Cloudflare Pages; publish the GitHub profile README.
+# Variables (project-level, masked): CF_PAGES_ACCOUNT_ID, CF_PAGES_API_TOKEN,
+# GITHUB_PROFILE_TOKEN (masked and protected; fine-grained PAT, mekstromjr/mekstromjr Contents read/write only).
 stages: [build, deploy]
 
 build:
@@ -38,3 +39,13 @@ deploy:production:
   environment:
     name: production
     url: https://meklab.net
+
+# The profile README at github.com/mekstromjr: pushed only when it changed. Skipped until the token exists.
+publish:profile:
+  stage: deploy
+  image: ghcr.io/astral-sh/uv:0.8.17-python3.12-bookworm-slim
+  needs: [build]
+  script:
+    - python3 scripts/publish_profile.py
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $GITHUB_PROFILE_TOKEN

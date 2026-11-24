@@ -11,9 +11,9 @@ Everything here is a **read-only mirror** of a self-hosted GitLab instance. Issu
 | Project | Status | What it is | Stack |
 |---|---|---|---|
 {% for p in projects %}
-| {% if p.github %}[{{ p.name }}]({{ p.github }}){% else %}{{ p.name }}{% endif %} | {{ p.status_label }} | {{ p.pitch }} | {{ p.stack|join(', ') }} |
+| [{{ p.name }}]({{ p.github or site.site ~ '/projects/#' ~ p.slug }}) | {{ p.status_label }} | {{ p.pitch }} | {{ p.stack[:4]|join(', ') if p.stack else 'Planned' }} |
 {% endfor %}
 
-Projects without a link are described on [meklab.net/projects]({{ site.site }}/projects/); their source stays private.
+Projects that link to meklab.net keep their source private.
 
-<sub>Generated from `content/` in the site repo, built {{ built }}.</sub>
+<sub>Generated from `content/` in the site repo.</sub>
