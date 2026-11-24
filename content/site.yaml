@@ -100,23 +100,23 @@ skills:
 
 # Homelab scale, counted from GitLab, the cluster and Proxmox. Refresh by hand; keep as_of honest.
 scale:
-  as_of: October 2026
+  as_of: November 2026
   groups:
     - label: Hardware
       items:
-        - [ "6", "Proxmox hosts" ]
-        - [ "60", "CPU cores" ]
-        - [ "181 GB", "memory" ]
+        - [ "8", "servers" ]
+        - [ "56", "CPU cores in the Proxmox cluster" ]
+        - [ "165 GB", "memory in the Proxmox cluster" ]
         - [ "56 TB", "raw storage, copied offsite" ]
     - label: Cluster
       items:
-        - [ "142", "running pods" ]
-        - [ "104", "workloads in 26 namespaces" ]
-        - [ "35", "HTTPS services" ]
-        - [ "21", "Helm releases via Flux" ]
+        - [ "151", "running pods" ]
+        - [ "119", "workloads in 29 namespaces" ]
+        - [ "44", "HTTPS services" ]
+        - [ "22", "Helm releases via Flux" ]
     - label: Work
       items:
-        - [ "315", "tickets completed" ]
-        - [ "35", "tickets in progress" ]
-        - [ "852", "merged merge requests" ]
-        - [ "443", "cluster config releases" ]
+        - [ "335", "tickets completed" ]
+        - [ "28", "tickets in progress" ]
+        - [ "1,011", "merged merge requests" ]
+        - [ "504", "cluster config releases" ]

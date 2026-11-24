@@ -1,6 +1,7 @@
-// DSKY navigation for the home page. Without this script the page is plain stacked sections with jump links.
+// The home page DSKY. Without this script it is a static readout with its keys disabled.
 // Verb/noun entry follows the real Block II DSKY: VERB, two digits, NOUN, two digits, ENTR.
-// Real codes kept: V35 (lamp test) and V16 N36 (clock). V06 N01-N05 are this site's sections.
+// Real codes kept: V35 (lamp test) and V16 N36 (clock). V06 N01 is this site's own: the homelab readout.
+// Anything else lights OPR ERR, as the real one did; RSET clears it.
 (() => {
   "use strict";
   const dsky = document.querySelector(".dsky");
@@ -9,9 +10,7 @@
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const legend = document.querySelector(".dsky-legend");
-  const panels = [...document.querySelectorAll(".program-panel")];
-  const links = [...document.querySelectorAll(".program-link")];
-  const panelByNoun = new Map(panels.map((panel) => [panel.dataset.noun, panel]));
+  const home = document.querySelector(".dsky-wrap").dataset;   // the V06 N01 readout, filled in at build time
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : ms));
 
   const digitsOf = (reg) => [...dsky.querySelectorAll(`.dg[data-reg="${reg}"]`)];
@@ -64,7 +63,7 @@
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeTips(); });
 
   // Display state the panel returns to after a lamp test.
-  let shown = { verb: "06", noun: "01", r1: "", r2: "", r3: "" };
+  let shown = { verb: "06", noun: home.noun, r1: home.r1, r2: home.r2, r3: home.r3 };
   function render(state) {
     setPair("verb", state.verb);
     setPair("noun", state.noun);
@@ -136,28 +135,12 @@
     setRegisterLabels(["Hours, local time", "Minutes", "Seconds, in hundredths"], "Verb 16 (monitor), noun 36 (clock)");
   }
 
-  function showPanel(noun, { focus = false, updateHash = true } = {}) {
-    const panel = panelByNoun.get(noun);
-    if (!panel) return false;
-    panels.forEach((element) => { element.hidden = element !== panel; });
-    links.forEach((link) => {
-      if (link.dataset.noun === noun) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
-    });
-    shown = { verb: "06", noun, r1: panel.dataset.r1, r2: panel.dataset.r2, r3: panel.dataset.r3 };
+  function showHome() {
+    shown = { verb: "06", noun: home.noun, r1: home.r1, r2: home.r2, r3: home.r3 };
     render(shown);
-    const code = `Verb 06 (display) · Noun ${noun} (${panel.dataset.label})`;
+    const code = `Verb 06 (display) · Noun ${home.noun} (${home.section})`;
     setVerbNoun(code);
-    setRegisterLabels([panel.dataset.l1, panel.dataset.l2, panel.dataset.l3], code.replace(" · ", ", "));
-    if (updateHash) history.replaceState(null, "", "#" + panel.id);
-    if (focus) {
-      panel.focus({ preventScroll: true });
-      // Let the readout register first, then bring the section into view if it starts below the fold.
-      if (panel.getBoundingClientRect().top > window.innerHeight - 160) {
-        setTimeout(() => panel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }), reduceMotion ? 0 : 450);
-      }
-    }
-    return true;
+    setRegisterLabels([home.l1, home.l2, home.l3], code.replace(" · Noun", ", noun"));
   }
 
   async function execute(verb, noun) {
@@ -167,7 +150,8 @@
     busy = false;   // released before the lamp test so any key can still cut it short
     if (verb === "35") lampTest();
     else if (verb === "16" && noun === "36") startClock();
-    else if (!(verb === "06" && showPanel(noun, { focus: true }))) setLamp("opr-err", true);
+    else if (verb === "06" && noun === home.noun) showHome();
+    else setLamp("opr-err", true);
   }
 
   function flash(key) {
@@ -210,27 +194,11 @@
     }).join("");
   }
 
-  async function keyIn(noun) {
-    if (lampTestTimer) endLampTest();
-    if (busy) return;
-    setLamp("opr-err", false);
-    for (const key of ["VERB", "0", "6", "NOUN", noun[0], noun[1], "ENTR"]) {
-      press(key);
-      await wait(120);
-    }
-  }
-
   dsky.querySelectorAll(".key").forEach((button) => {
     button.disabled = false;
     button.addEventListener("click", () => press(button.dataset.key));
   });
-  links.forEach((link) => link.addEventListener("click", (event) => {
-    event.preventDefault();
-    keyIn(link.dataset.noun);
-  }));
 
-  // On every load: the V35 lamp test, then the section named in the URL (or About).
-  const fromHash = panels.find((panel) => "#" + panel.id === window.location.hash);
-  showPanel((fromHash || panels[0]).dataset.noun, { updateHash: Boolean(fromHash) });
+  // On every load: the V35 lamp test, then the homelab readout.
   lampTest();
 })();
