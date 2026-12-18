@@ -225,7 +225,7 @@
     a person can do, like a form behind a CAPTCHA or a confirmation link, become one-tap tasks
     on a phone. It's built on an open-source removal library, pinned and wrapped rather than forked.
   highlights:
-    - Broker replies are sorted by rules today, with an evaluation set of real, paraphrased and adversarial replies that any model has to beat before it replaces them
+    - Broker replies are read by the rules and a small local model together; the model was checked against real, paraphrased and adversarial replies first, and never closes a request on its own
     - Contract tests pin the upstream library's behavior, since it publishes several releases a day
     - A written threat model, and single sign-on for every member
   stack: [Python, FastAPI, Jinja2, Cloudflare Email Routing]
@@ -241,7 +241,7 @@
   pitch: A small ESP32-S3 recorder that records lectures on a schedule and hands them to the cluster to turn into notes.
   summary: >-
     It records on a calendar schedule or at the press of a button and uploads over WiFi. On the
-    cluster, the audio is transcribed and committed as a note, a transcript and an audio link.
+    cluster, the audio will be transcribed and committed as a note, a transcript and an audio link.
     Every part has passed its bench bring-up test; the first full recorder and its case are next.
   highlights:
     - Firmware unit tests run natively, without a board attached
