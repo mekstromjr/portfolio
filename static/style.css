@@ -421,33 +421,19 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 [data-status="live"] { --line: rgba(159, 208, 106, .7); --line-hot: #c6ee98; }
 [data-status="in-progress"] { --line: rgba(226, 169, 64, .7); --line-hot: var(--accent-hi); }
 
-/* Tags: a ring on the console, a 45-degree leader, and the project name over a rule in its status colour; the summary
-   shows below the rule on hover or focus. The button is a zero-size point at the ring; static/mocr.js moves it, sets
-   lean-left, and picks the leader length that keeps labels apart. */
+/* Tags: one button laid over each lit console's name plate (static/mocr.js sizes it to the plate on screen). The
+   plate itself says what is there; hover or focus adds a line about it, in the current screen set. */
 .mocr-tags { position: absolute; inset: 0; pointer-events: none; }
-.mocr-tag { --leader: 26px; position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none;
-  pointer-events: none; cursor: pointer; transition: opacity .25s; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .7)); }
+.mocr-tag { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; pointer-events: auto; }
+.mocr-tag.offscreen, .docked .mocr-tag { visibility: hidden; }
+.mocr-tag.hot, .mocr-tag:hover, .mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot), 0 0 14px var(--line-hot); }
 .mocr-tag:focus-visible { outline: none; }
-.mocr-tag.offscreen, .docked .mocr-tag { opacity: 0; }
-.mocr-tag.offscreen *, .docked .mocr-tag * { pointer-events: none !important; }
-.mocr-tag.hot, .mocr-tag:hover, .mocr-tag:focus-visible { z-index: 2; }
-.mocr-tag-ring { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; box-sizing: border-box; pointer-events: auto;
-  border: 2px solid var(--line); border-radius: 50%; background: rgba(23, 27, 31, .3); transition: background-color .15s; }
-.mocr-tag-leader { position: absolute; left: 0; top: -1px; width: calc(var(--leader) * 1.4142 - 7px); height: 2px; background: var(--line);
-  transform-origin: 0 50%; transform: rotate(-45deg) translateX(7px); }
-.lean-left .mocr-tag-leader { transform: rotate(-135deg) translateX(7px); }
-.mocr-tag-label { position: absolute; left: var(--leader); top: calc(-1 * var(--leader) - 1.65rem); display: grid; width: max-content;
-  text-align: left; pointer-events: auto; }
-.lean-left .mocr-tag-label { left: auto; right: var(--leader); text-align: right; }
-.mocr-tag-name { box-sizing: border-box; height: 1.65rem; padding: .3rem .5rem 0; border-bottom: 2px solid var(--line);
-  font: 600 1.15rem/1.1 var(--silk); letter-spacing: .02em; color: var(--paper); background: rgba(23, 27, 31, .62); border-radius: 3px 3px 0 0; }
-.mocr-tag-pitch { display: none; max-width: 15rem; padding: .35rem .5rem .4rem; font: 500 .95rem/1.25 var(--silk); letter-spacing: .01em;
-  color: var(--paper-soft); background: rgba(23, 27, 31, .78); border-radius: 0 0 3px 3px; white-space: normal; }
-.mocr-tag.hot .mocr-tag-pitch, .mocr-tag:hover .mocr-tag-pitch, .mocr-tag:focus-visible .mocr-tag-pitch { display: block; }
-.mocr-tag.hot .mocr-tag-name, .mocr-tag:hover .mocr-tag-name, .mocr-tag:focus-visible .mocr-tag-name { color: var(--line-hot); border-color: var(--line-hot); }
-.mocr-tag.hot .mocr-tag-ring, .mocr-tag:hover .mocr-tag-ring, .mocr-tag:focus-visible .mocr-tag-ring { background: var(--line-hot); border-color: var(--line-hot); }
-.mocr-tag.hot .mocr-tag-leader, .mocr-tag:hover .mocr-tag-leader, .mocr-tag:focus-visible .mocr-tag-leader { background: var(--line-hot); }
-.mocr-tag:focus-visible .mocr-tag-label { outline: 2px solid var(--line-hot); outline-offset: 3px; border-radius: 3px; }
+.mocr-tag-tip { position: absolute; left: 50%; top: calc(100% + .45rem); transform: translateX(-50%); width: max-content; max-width: 16rem;
+  padding: .4rem .6rem .45rem; font: 500 .95rem/1.25 var(--silk); letter-spacing: .01em; color: var(--paper-soft); text-align: left;
+  background: rgba(23, 27, 31, .9); border: 1px solid var(--line); border-radius: 4px; visibility: hidden; pointer-events: none; }
+.mocr-tag-tip strong { display: block; color: var(--line-hot); font-weight: 600; }
+.mocr-tag.hot .mocr-tag-tip, .mocr-tag:hover .mocr-tag-tip, .mocr-tag:focus-visible .mocr-tag-tip { visibility: visible; }
+.mocr-stage[data-screens="mine"] .mocr-tag-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-tag-tip [data-set="mine"] { display: none; }
 
 /* The open console: one project, floating at the right below the masthead, with an "i" for its position. */
 .mocr-panel { position: absolute; top: 5rem; right: .75rem; bottom: .75rem; width: min(25rem, 40%); overflow-y: auto; padding: 1.1rem 1.25rem 1.3rem;
@@ -541,12 +527,6 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-roles { margin: calc(var(--h) * .03) 0 0; font: 500 calc(var(--h) * .075)/1.2 var(--silk); letter-spacing: .04em; color: #ffd27a; }
 .wall-roles span:not(:last-child)::after { content: "/"; margin: 0 .5em; color: #5fe0d0; }
 .wall-lede { margin: calc(var(--h) * .05) 0 0; max-width: 34em; font: 400 calc(var(--h) * .06)/1.4 var(--serif); color: #d8f3ec; }
-.wall-cta { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: flex; gap: .8rem; }
-.wall-cta[hidden] { display: none; }
-.wall-cta a { padding: .6rem 1.2rem .55rem; font: 600 1.15rem/1 var(--silk); letter-spacing: .04em; color: var(--bg-deep);
-  background: var(--accent); border: 1px solid var(--accent); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
-.wall-cta a + a { color: var(--paper); background: rgba(23, 27, 31, .82); border-color: rgba(240, 178, 58, .6); }
-.wall-cta a:hover { text-decoration: none; filter: brightness(1.1); }
 .wall-about { justify-content: flex-start !important; overflow-y: auto; outline: none; }
 .wall-about h2 { margin: 0 0 .6em; font: 600 calc(var(--h) * .085)/1 var(--silk); color: #f4fbf8; }
 .wall-columns { columns: 2; column-gap: 2.2em; font: 400 calc(var(--h) * .034)/1.45 var(--serif); }
@@ -560,14 +540,14 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-side .wall-view[hidden] { display: none; }
 .wall-side img { height: 86%; width: auto; aspect-ratio: 1; object-fit: cover; object-position: 55% 30%; border-radius: 4px;
   filter: saturate(.8) contrast(1.05); box-shadow: 0 0 calc(var(--h) * .05) rgba(95, 224, 208, .35); }
-.mocr-stage:not([data-mode="projects"]) .mocr-tags, .mocr-stage:not([data-mode="projects"]) .mocr-foot,
-.mocr-stage:not([data-mode="projects"]) .mocr-reset { display: none; }
-.mocr-stage:not([data-mode="projects"]) .mocr-canvas canvas { cursor: default; }
+.mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-tags,
+.mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-foot,
+.mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-reset { display: none; }
+.mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-canvas canvas { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .wall-view { animation: none; } }
 
 /* Booting: a dark stage while Three.js loads; nothing on it until the room appears in place. */
-.mocr-booting .wall-screen, .mocr-booting .wall-cta, .mocr-booting .wall-clock, .mocr-booting .screen-toggle,
-.mocr-booting .mocr-foot, .mocr-booting .mocr-tags { visibility: hidden; }
+.mocr-booting .wall-screen, .mocr-booting .mocr-booting .mocr-foot, .mocr-booting .mocr-tags { visibility: hidden; }
 .mocr-booting .landing-fallback { display: none; }
 
 /* The Homelab view: scale figures on the right wing's first screen, the commit map on the second. */
@@ -593,19 +573,19 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-commits-note { margin: .7em 0 0; font: 500 calc(var(--h) * .04)/1.3 var(--silk); color: #8fd8cc; }
 
 /* The DSKY: a tag over the unit on the FLIGHT desk in the consoles view, and a panel at the right when open. */
-.dsky-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; }
-.dsky-tag[hidden] { display: none; }
-.dsky-tag span { position: absolute; left: -1.6rem; top: .7rem; padding: .25rem .5rem .2rem; font: 600 .95rem/1 var(--silk); letter-spacing: .06em;
-  color: #0d1a0d; background: #a6f25c; border-radius: 3px; box-shadow: 0 0 10px rgba(166, 242, 92, .55); white-space: nowrap; }
-.dsky-tag:hover span, .dsky-tag:focus-visible span, .dsky-tag[aria-expanded="true"] span { background: #d6ffae; }
-.dsky-tag:focus-visible { outline: none; }
-.dsky-tag:focus-visible span { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
-.dsky-panel { position: absolute; top: 5rem; right: .75rem; bottom: .75rem; width: min(27rem, 42%); overflow-y: auto; padding: 1rem 1.2rem 1.2rem; z-index: 4;
-  background: rgba(31, 36, 41, .95); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }
+.dsky-tag { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; background: none; opacity: 0; }
+.dsky-tag:focus-visible { opacity: 1; left: .9rem; top: 5.5rem; width: auto; height: auto; padding: .3rem .6rem; color: #0d1a0d; background: #a6f25c; border-radius: 3px; }
+.dsky-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; container-type: inline-size; display: flex; align-items: center; justify-content: center; }
+.dsky-face[hidden], .dsky-face.behind { display: none; }
+.dsky-face .dsky { width: 100%; }
+.dsky-panel { position: absolute; left: .75rem; bottom: .75rem; width: min(24rem, 34%); max-height: calc(100% - 6.5rem); overflow-y: auto; padding: .9rem 1.1rem 1rem; z-index: 4;
+  background: rgba(31, 36, 41, .92); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }
 .dsky-panel[hidden] { display: none; }
-.dsky-close { margin-bottom: .8rem; font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
+.dsky-panel .dsky-placard { margin: .5rem 0 0; }
+.dsky-close { font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
 .dsky-close::before { content: "\2039\00a0"; }
 .dsky-close:hover { color: var(--accent-hi); }
+.dsky-open .mocr-foot, .dsky-open .mocr-reset, .dsky-open .wall-clock { display: none; }
 
 /* Home page without the room: the big screen's title as a flat hero, sized for the window. The project list
    on this page exists only as the room's drawer. */
@@ -644,7 +624,11 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .mocr-stage[data-screens="mine"] .wall-clock-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .wall-clock-tip [data-set="mine"] { display: none; }
 
 /* The screen set toggle, bottom right; Reset view moves above it. */
-.screen-toggle { position: absolute; right: .9rem; bottom: .8rem; display: flex; padding: 3px; gap: 3px; z-index: 3;
+.room-controls { position: absolute; right: .9rem; bottom: .8rem; display: flex; align-items: center; gap: .5rem; z-index: 3; }
+.room-intro { padding: .4rem .7rem .35rem; cursor: pointer; font: 500 .95rem/1 var(--silk); letter-spacing: .02em; color: var(--paper-soft);
+  background: rgba(23, 27, 31, .82); border: 1px solid rgba(240, 178, 58, .35); border-radius: 5px; }
+.room-intro:hover { color: var(--paper); border-color: rgba(240, 178, 58, .7); }
+.screen-toggle { display: flex; padding: 3px; gap: 3px;
   background: rgba(23, 27, 31, .82); border: 1px solid rgba(240, 178, 58, .45); border-radius: 5px; }
 .screen-toggle button { padding: .35rem .7rem .3rem; cursor: pointer; font: 500 .95rem/1 var(--silk); letter-spacing: .02em;
   color: var(--paper-soft); background: none; border: 0; border-radius: 3px; }
@@ -682,3 +666,44 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .docked .wall-screen, .docked .wall-clock { visibility: hidden; }
 /* Scanlines stay on the title only: over body text they alias into a gray haze once the screen is scaled. */
 .wall-main .wall-about::after { display: none; }
+
+/* The intro card on the big screen. */
+.wall-intro-title { margin: calc(var(--h) * .03) 0 0; font: 600 calc(var(--h) * .15)/1 var(--silk); color: #f4fbf8; }
+.wall-intro .wall-lede { max-width: 40em; }
+
+/* The résumé view on the left wing: experience with its bullets, then education, skills and the PDF. */
+.wall-resume-full, .wall-resume-more { overflow-y: auto; outline: none; justify-content: flex-start !important; font-size: calc(var(--h) * .032); }
+.wall-job { margin: 0 0 .9em; }
+.wall-job p { margin: 0 0 .3em; font: 500 1.15em/1.25 var(--silk); }
+.wall-job ul { margin: 0; padding-left: 1.1em; font: 400 1em/1.4 var(--serif); color: #d8f3ec; }
+.wall-job li { margin: .2em 0; }
+.wall-resume-line { margin: 0; font: 500 1.15em/1.3 var(--silk); }
+.wall-screen-title-next { margin-top: .9em; }
+.wall-skills { margin: 0; display: grid; gap: .4em; font: 400 1em/1.35 var(--serif); }
+.wall-skills dt { font: 600 1em/1.2 var(--silk); letter-spacing: .06em; text-transform: uppercase; color: #8fd8cc; }
+.wall-skills dd { margin: 0; }
+.wall-resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8em 1.2em; margin: 1.2em 0 0; font: 600 1.2em/1.2 var(--silk); }
+.wall-resume-actions a { color: #ffd27a; }
+.wall-button { padding: .5em .9em .45em; color: #0b1a1f !important; background: #ffd27a; border-radius: 3px; }
+.wall-button:hover { text-decoration: none; background: #fff0c4; }
+.mocr-stage[data-mode="resume"] .wall-wing-l1 .wall-view, .mocr-stage[data-mode="resume"] .wall-wing-l2 .wall-view { pointer-events: auto; }
+
+/* Going console to console: the next one's screens wait, dark, until the camera arrives. */
+.mocr-panel.waiting .crt, .mocr-panel.waiting .console-keys { visibility: hidden; }
+/* A screen shows one view at a time, whatever display its layout rules set. */
+.wall-screen .wall-view[hidden] { display: none !important; }
+
+/* The title card: a museum caption over the room, center left, for a first visit. */
+.room-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(34rem, calc(100% - 2rem));
+  padding: 1.4rem 1.6rem 1.3rem; color: var(--paper); background: rgba(23, 27, 31, .9); border: 1px solid rgba(240, 178, 58, .55);
+  border-left: 4px solid var(--accent); border-radius: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); animation: card-in .6s ease backwards .3s; }
+.room-card[hidden] { display: none; }
+.room-card-eyebrow { margin: 0; font: 500 1rem/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: var(--console); }
+.room-card-title { margin: .35rem 0 .7rem; font: 600 1.9rem/1.1 var(--silk); color: var(--paper); }
+.room-card p:not([class]) { margin: 0; font-size: 1.02rem; line-height: 1.55; color: var(--paper-soft); }
+.room-card-close { margin-top: 1.1rem; padding: .5rem 1rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--silk); letter-spacing: .03em;
+  color: var(--bg-deep); background: var(--accent); border: 0; border-radius: 4px; }
+.room-card-close:hover { background: var(--accent-hi); }
+@keyframes card-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
+@media (prefers-reduced-motion: reduce) { .room-card { animation: none; } }
+.mocr-booting .room-card { visibility: hidden; }

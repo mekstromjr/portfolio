@@ -23,7 +23,7 @@
        3D screens themselves). The screen the camera is pushed into always shows mine. The center screen swaps the
        title for About when the camera pushes in. #}
     <div class="wall-screen wall-main" data-screen="main">
-      <div class="wall-view" data-view="title">
+      <div class="wall-view" data-view="title" data-default>
         <p class="wall-eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
         <{{ title_tag }} class="wall-name">{{ site.name }}</{{ title_tag }}>
         <p class="wall-roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
@@ -42,7 +42,16 @@
       <div class="wall-view"><img src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640"></div>
     </div>
     <div class="wall-screen wall-wing-l1" data-screen="wingL1">
-      <div class="wall-view wall-resume">
+      <div class="wall-view wall-resume-full" data-view="resume" tabindex="-1" hidden>
+        <p class="wall-screen-title">Experience</p>
+        {% for job in site.experience %}
+        <div class="wall-job">
+          <p><span class="wall-role">{{ job.role }}</span> · <span class="wall-org">{{ job.org }}</span> <span class="wall-when">{{ job.when }}</span></p>
+          <ul>{% for bullet in job.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="wall-view wall-resume" data-default>
         <p class="wall-screen-title">Résumé</p>
         <ul>
           {% for job in site.experience %}<li><span class="wall-role">{{ job.role }}</span> <span class="wall-org">{{ job.org }}</span> <span class="wall-when">{{ job.when }}</span></li>{% endfor %}
@@ -52,7 +61,16 @@
       </div>
     </div>
     <div class="wall-screen wall-wing-l2" data-screen="wingL2">
-      <div class="wall-view wall-now">
+      <div class="wall-view wall-resume-more" data-view="resume" tabindex="-1" hidden>
+        <p class="wall-screen-title">Education</p>
+        <p class="wall-resume-line"><span class="wall-role">{{ site.education.degree }}</span>, {{ site.education.school }} <span class="wall-when">{{ site.education.when }}</span></p>
+        <p class="wall-screen-title wall-screen-title-next">Skills</p>
+        <dl class="wall-skills">
+          {% for skill in site.skills %}<div><dt>{{ skill.label }}</dt><dd>{{ skill.text or skill['items']|join(', ') }}</dd></div>{% endfor %}
+        </dl>
+        <p class="wall-resume-actions"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">Printable page</a></p>
+      </div>
+      <div class="wall-view wall-now" data-default>
         <p class="wall-screen-title">Now</p>
         <ul>{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
         <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
@@ -98,13 +116,26 @@
       <span class="wall-clock-tip" id="clock-{{ id }}-tip" role="tooltip"><span data-set="mine">{{ mine }}</span><span data-set="apollo">{{ apollo }}</span></span>
     </button>
     {% endfor %}
-    <div class="screen-toggle" role="group" aria-label="Wall screens">
-      <button type="button" data-set="mine" aria-pressed="true">My screens</button>
-      <button type="button" data-set="apollo" aria-pressed="false">Apollo 11</button>
+    {% set mine_label = "Michael" %}{# placeholder: Michael is choosing the name for this side #}
+    {# The title card: where you are and what the room is, over the room on a first visit and from "What is this room?". #}
+    <section class="room-card" aria-labelledby="room-card-title" hidden>
+      <p class="room-card-eyebrow">Mission Operations Control Room 2 · Houston</p>
+      <p class="room-card-title" id="room-card-title">Mission Control, as it was for the Apollo Moon landings</p>
+      <p>This is my site, built into the room: each lit console holds one of my projects, and the big screens hold the rest. Flip the switch at the bottom right to see the room the way the flight controllers did.</p>
+      <button type="button" class="room-card-close">Look around</button>
+    </section>
+    <div class="room-controls">
+      <button type="button" class="room-intro">What is this room?</button>
+      <div class="screen-toggle" role="group" aria-label="Show the room as">
+        <button type="button" data-set="mine" aria-pressed="true">{{ mine_label }}</button>
+        <button type="button" data-set="apollo" aria-pressed="false">Apollo</button>
+      </div>
     </div>
-    <nav class="wall-cta" data-view="title" aria-label="Start here"{% if room_mode != "title" %} hidden{% endif %}><a href="/#about">About me</a><a href="/projects/">Projects</a><a href="/#homelab">Homelab</a></nav>
     {# The DSKY sits on the FLIGHT console; this button is its tag in the consoles view, and opens it. #}
-    <button type="button" class="dsky-tag" aria-controls="dsky-panel" aria-expanded="false" hidden><span>DSKY</span></button>
+    {# The DSKY lies on the GUIDO desk. Opened, the camera looks down on it and the working DSKY below is laid onto
+       the unit's face (static/mocr.js moves .dsky into .dsky-face); the caption keeps the placard and the way back. #}
+    <button type="button" class="dsky-tag" aria-controls="dsky-panel" aria-expanded="false"><span class="visually-hidden">Open the DSKY on the GUIDO console</span></button>
+    <div class="dsky-face" hidden></div>
     <section class="dsky-panel" id="dsky-panel" aria-label="Apollo Guidance Computer DSKY" tabindex="-1" hidden>
       <button type="button" class="dsky-close">Back to the room</button>
       <div class="dsky-wrap" data-noun="01" data-section="{{ dsky_section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
@@ -113,22 +144,26 @@
         <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun 01 ({{ dsky_section }}). {% for label in labels %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
         <details class="dsky-about">
           <summary>About the DSKY</summary>
-          <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when the page loads are V35, the lamp test crews keyed in to check every lamp and digit. On the real DSKY it ran for five seconds; here, any key cuts it short. If you want the clock, try V16 N36.</p>
+          <p>The DSKY (display and keyboard) was how Apollo crews talked to the guidance computer. They keyed a two-digit verb, the action, and a two-digit noun, the data, then pressed ENTR. Verb 06 really did mean "display in decimal"; the nouns here are made up for this site. The lights that come on when you open it are V35, the lamp test crews keyed in to check every lamp and digit. On the real DSKY it ran for five seconds; here, any key cuts it short. If you want the clock, try V16 N36.</p>
         </details>
       </div>
     </section>
-    <div class="mocr-tags" role="group" aria-label="Projects in the room">
+    {# One button per lit console, laid over its name plate by static/mocr.js; hover or focus shows what is there. #}
+    <div class="mocr-tags" role="group" aria-label="Consoles in the room">
       {% for s in stations %}{% set p = by_slug[s.project] %}
-      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-pitch">
-        <span class="mocr-tag-leader" aria-hidden="true"></span><span class="mocr-tag-ring" aria-hidden="true"></span>
-        <span class="mocr-tag-label"><span class="mocr-tag-name">{{ p.short }}</span><span class="mocr-tag-pitch" id="tag-{{ s.id }}-pitch">{{ p.pitch }}</span></span>
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
+        <span class="visually-hidden">{{ p.name }}, at {{ s.call }}</span>
+        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip">
+          <span data-set="mine"><strong>{{ p.short }}</strong> {{ p.pitch }}</span>
+          <span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span>
+        </span>
       </button>
       {% endfor %}
     </div>
     {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
        highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
     {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <div class="crt crt-left" data-part="left">
         <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
         <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
