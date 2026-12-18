@@ -104,14 +104,12 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .roles { display: flex; flex-wrap: wrap; margin: -.4rem 0 1.3rem; font: 500 clamp(1.15rem, 2.2vw, 1.45rem)/1.25 var(--silk); letter-spacing: .03em; color: var(--paper-soft); }
 .roles span { white-space: nowrap; }
 .roles span:not(:last-child)::after { content: "/"; color: var(--accent); margin: 0 .55em; }
-/* Desktop: name and tagline, then About, on the left; the DSKY on the right.
-   Phones: name and tagline, then About, then a smaller DSKY, so the first screen is about the person. */
-.home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); grid-template-areas: "copy dsky" "about dsky"; grid-template-rows: auto 1fr; column-gap: 3rem; align-items: start; margin-top: 3.25rem; }
-.hero-copy { grid-area: copy; }
-.home-about { grid-area: about; margin-top: 2.6rem; }
-.dsky-wrap { grid-area: dsky; }
+/* Desktop: name, one-line lede and the "now" facts on the left; the DSKY on the right.
+   Phones: the same copy, then a smaller DSKY. Selected work and About follow at full width. */
+.home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); column-gap: 3rem; align-items: center; margin-top: 3.25rem; }
+.home-top .facts { flex-direction: column; gap: .5rem; }
 @media (max-width: 52rem) {
-  .home-top { grid-template-columns: 1fr; grid-template-areas: "copy" "about" "dsky"; grid-template-rows: auto; }
+  .home-top { grid-template-columns: 1fr; }
   .dsky-wrap { margin-top: 2.6rem; width: 100%; max-width: 21rem; }
 }
 
@@ -202,9 +200,9 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .key[data-key="CLR"] { grid-area: 1 / 6 / 3 / 7; } .key[data-key="PRO"] { grid-area: 3 / 6 / 5 / 7; } .key[data-key="KEY REL"] { grid-area: 5 / 6 / 7 / 7; }
 .key[data-key="ENTR"] { grid-area: 2 / 7 / 4 / 8; } .key[data-key="RSET"] { grid-area: 4 / 7 / 6 / 8; }
 
-/* Home: About sits beside the DSKY, so the portrait is smaller than on a full-width row */
-.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: 2rem; align-items: start; }
-.about-grid .portrait { width: 9rem; }
+/* Home: About, last, at full width */
+.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 2.5rem; align-items: start; }
+.about-grid .portrait { width: 11rem; }
 @media (max-width: 46rem) { .about-grid { grid-template-columns: 1fr; } .about-grid .portrait { width: 8rem; grid-row: 1; } }
 @media (prefers-reduced-motion: reduce) { .lamp, .el-lamp, .dg polygon, .key { transition: none; } }
 

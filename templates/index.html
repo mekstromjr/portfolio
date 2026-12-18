@@ -15,20 +15,10 @@
     <p class="eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
     <h1 class="display">{{ site.name }}</h1>
     <p class="roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
-    <p class="lede">{{ site.tagline }}</p>
-  </section>
-
-  <section class="home-about" id="about" aria-labelledby="about-title">
-    <div class="about-grid">
-      <div class="prose">
-        <h2 id="about-title">About me</h2>
-        {{ site.short|md|safe }}
-        <ul class="facts">
-          {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
-        </ul>
-      </div>
-      <img class="portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640">
-    </div>
+    <p class="lede">{{ site.lede }}</p>
+    <ul class="facts">
+      {% for item in site.now %}<li>{{ item }}</li>{% endfor %}
+    </ul>
   </section>
 
   <div class="dsky-wrap" data-noun="01" data-section="{{ section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
@@ -61,5 +51,15 @@
     </li>
     {% endfor %}
   </ol>
+</section>
+
+<section class="home-about" id="about" aria-labelledby="about-title">
+  <div class="about-grid">
+    <div class="prose">
+      <h2 id="about-title">About me</h2>
+      {{ site.short|md|safe }}
+    </div>
+    <img class="portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640" loading="lazy" decoding="async">
+  </div>
 </section>
 {% endblock %}
