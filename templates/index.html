@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "_dsky.html" import dsky %}
-{% block scripts %}<script src="{{ asset('dsky.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('dsky.js') }}" defer></script><script type="module" src="{{ asset('mocr.js') }}"></script>{% endblock %}
 {% block content %}
+{% set room_mode = "title" %}{% include "_mocr_room.html" %}
+<div class="landing-fallback">
 {# The DSKY's readout comes from the homelab scale in content/site.yaml, so refreshing those figures updates it too. #}
 {% set cluster = site.scale.groups[1]['items'] %}
 {% set work = site.scale.groups[2]['items'] %}
@@ -62,4 +64,5 @@
     <img class="portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640" loading="lazy" decoding="async">
   </div>
 </section>
+</div>
 {% endblock %}

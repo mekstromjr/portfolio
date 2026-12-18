@@ -523,3 +523,46 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
   .mocr-tag, .mocr-tag-ring { transition: none; }
   .mocr-ready .catalog-wrap, .mocr-ready .catalog-wrap.open { transition: none; }
 }
+
+/* The front wall's screens as HTML (static/mocr.js sizes each box to its screen every frame; --h is its height).
+   "title" on the home page: the name as the mission title. "about": pushed in, About on the big screen and the
+   portrait on the one beside it. Tags and the look-around hints belong to the consoles view only. */
+.mocr-ready .landing-fallback { display: none; }
+.wall-screen { position: absolute; left: 0; top: 0; pointer-events: none; box-sizing: border-box; overflow: hidden; }
+.wall-view { position: absolute; inset: 0; pointer-events: auto; animation: wall-on .6s ease both; }
+.wall-view[hidden] { display: none; }
+@keyframes wall-on { from { opacity: 0; filter: brightness(2.2) blur(2px); } to { opacity: 1; filter: none; } }
+.wall-main .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .06) calc(var(--h) * .1);
+  background: linear-gradient(rgba(8, 20, 24, .9), rgba(8, 20, 24, .93)); color: #d8f3ec;
+  text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .55); }
+.wall-main .wall-view[hidden] { display: none; }
+.wall-main .wall-view::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
+.wall-eyebrow { margin: 0; font: 500 calc(var(--h) * .055)/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: #8fd8cc; }
+.wall-name { margin: calc(var(--h) * .02) 0 0; font: 600 calc(var(--h) * .26)/.95 var(--silk); letter-spacing: .01em; color: #f4fbf8; }
+.wall-roles { margin: calc(var(--h) * .03) 0 0; font: 500 calc(var(--h) * .075)/1.2 var(--silk); letter-spacing: .04em; color: #ffd27a; }
+.wall-roles span:not(:last-child)::after { content: "/"; margin: 0 .5em; color: #5fe0d0; }
+.wall-lede { margin: calc(var(--h) * .05) 0 0; max-width: 34em; font: 400 calc(var(--h) * .06)/1.4 var(--serif); color: #d8f3ec; }
+.wall-cta { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: flex; gap: .8rem; }
+.wall-cta[hidden] { display: none; }
+.wall-cta a { padding: .6rem 1.2rem .55rem; font: 600 1.15rem/1 var(--silk); letter-spacing: .04em; color: var(--bg-deep);
+  background: var(--accent); border: 1px solid var(--accent); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.wall-cta a + a { color: var(--paper); background: rgba(23, 27, 31, .82); border-color: rgba(240, 178, 58, .6); }
+.wall-cta a:hover { text-decoration: none; filter: brightness(1.1); }
+.wall-about { justify-content: flex-start !important; overflow-y: auto; outline: none; }
+.wall-about h2 { margin: 0 0 .6em; font: 600 clamp(1.3rem, calc(var(--h) * .085), 2.4rem)/1 var(--silk); color: #f4fbf8; }
+.wall-columns { columns: 2; column-gap: 2.2em; font: 400 clamp(.78rem, calc(var(--h) * .034), 1.05rem)/1.45 var(--serif); }
+.wall-columns p { margin: 0 0 .8em; }
+.wall-columns .facts { display: block; margin: 0 0 .8em; font: 500 1.02em/1.35 var(--silk); color: #ffd27a; break-inside: avoid; }
+.wall-columns .facts li { margin: 0 0 .35em; }
+.wall-columns .facts li::before { background: #5fe0d0; }
+.wall-contact { display: flex; flex-wrap: wrap; gap: .3em 1.1em; font: 600 1.05em/1.3 var(--silk); letter-spacing: .03em; break-inside: avoid; }
+.wall-contact a { color: #ffd27a; }
+.wall-side .wall-view { display: flex; align-items: center; justify-content: center; background: #0b1a1f; }
+.wall-side .wall-view[hidden] { display: none; }
+.wall-side img { height: 86%; width: auto; aspect-ratio: 1; object-fit: cover; object-position: 55% 30%; border-radius: 4px;
+  filter: saturate(.8) contrast(1.05); box-shadow: 0 0 calc(var(--h) * .05) rgba(95, 224, 208, .35); }
+.mocr-stage:not([data-mode="projects"]) .mocr-tags, .mocr-stage:not([data-mode="projects"]) .mocr-foot,
+.mocr-stage:not([data-mode="projects"]) .mocr-reset { display: none; }
+.mocr-stage:not([data-mode="projects"]) .mocr-canvas canvas { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .wall-view { animation: none; } }
