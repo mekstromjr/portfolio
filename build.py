@@ -35,7 +35,7 @@ STATIONS = [
     {"id": "retro", "call": "RETRO", "title": "Retrofire Officer", "project": "ripper",
      "job": "Planned the burns that brought a crew home safely, including every abort.",
      "why": "It brings a family's movies home before the discs give out."},
-    {"id": "fido", "call": "FIDO", "title": "Flight Dynamics Officer", "project": "mekchess",
+    {"id": "fdo", "call": "FDO", "title": "Flight Dynamics Officer", "project": "mekchess",
      "job": "Planned the trajectory and every maneuver, working out where the spacecraft would be long before it got there.",
      "why": "Chess engines plan many moves ahead too, just with less fuel at stake."},
     {"id": "guido", "call": "GUIDO", "title": "Guidance Officer", "project": "pocket-agc",
@@ -69,6 +69,33 @@ STATIONS = [
      "job": "The voice of Mission Control for the public, giving live commentary to the press and television.",
      "why": "PAO spoke to the public. Long Odds is played by a room full of them."},
 ]
+
+
+# What each position's two CRTs typically showed in the Apollo screen set: real display format titles, read from an
+# Apollo 13 format list (via earlyspaceflight.nl; OCR, so wording is approximate). "TV GUIDE" was channel 40, the
+# list of what was on every channel, and anyone could tune to it; "TV" is the spacecraft television.
+CONSOLE_DISPLAYS = {
+    "BOOSTER": ["SLV BSE NO 1", "SLV DUMPED DATA"],
+    "RETRO": ["ENTRY TRIM AERODYNAMICS", "MODE 1 ABORT PHASE"],
+    "FDO": ["MISSION PLAN TABLE", "MANEUVER MONITOR TABLE"],
+    "GUIDO": ["GUIDANCE DESCENT DIGITALS", "OPTICS SUPPORT TABLE"],
+    "SURGEON": ["CDR BIOLOGICAL/ENVIRONMENTAL", "LMP BIOLOGICAL/ENVIRONMENTAL"],
+    "CAPCOM": ["TV GUIDE", "TV"],
+    "EECOM": ["CSM EPS", "CSM CRYO SUPPLY TAB"],
+    "GNC": ["CSM GNC PRIMARY TAB", "CSM SM RCS CONSUMABLES"],
+    "TELMU": ["LM EECOM R/T DIGITALS", "EMU/EVA R/T"],
+    "CONTROL": ["LM GNC SUMMARY", "LM DESCENT/ASCENT"],
+    "INCO": ["TV GUIDE", "TV"],
+    "O&P": ["TV GUIDE", "MISSION PLAN TABLE"],
+    "AFLIGHT": ["MISSION PLAN TABLE", "TV"],
+    "FLIGHT": ["MISSION PLAN TABLE", "TV"],
+    "FAO": ["MISSION PLAN TABLE", "TV GUIDE"],
+    "NETWORK": ["GND NETWORK GMTLO UPDATE", "TV GUIDE"],
+    "PAO": ["TV", "TV GUIDE"],
+    "DFO": ["TV GUIDE", "TV"],
+    "HQ": ["TV", "TV GUIDE"],
+    "DOD": ["TV GUIDE", "TV"],
+}
 
 
 PAGES = {
@@ -168,6 +195,7 @@ def load() -> dict:
             for key, (label, blurb) in PROJECT_GROUPS.items()
         ],
         "stations": STATIONS,
+        "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),
         "year": dt.date.today().year,

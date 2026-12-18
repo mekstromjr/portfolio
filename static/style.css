@@ -512,8 +512,7 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-screen { position: absolute; left: 0; top: 0; pointer-events: none; box-sizing: border-box; overflow: hidden; transform-origin: 0 0; backface-visibility: hidden; }
 .wall-view { position: absolute; inset: 0; pointer-events: none; animation: wall-on .6s ease backwards; }
 .wall-screen.off, .wall-screen.behind { visibility: hidden; }
-.mocr-stage[data-mode="about"] .wall-main .wall-view, .mocr-stage[data-mode="homelab"] .wall-wing-a .wall-view,
-.mocr-stage[data-mode="homelab"] .wall-wing-b .wall-view { pointer-events: auto; }
+.mocr-stage[data-mode="about"] .wall-main .wall-view, .mocr-stage[data-mode="homelab"] .wall-wing-a .wall-view { pointer-events: auto; }
 .wall-view[hidden] { display: none; }
 @keyframes wall-on { from { opacity: 0; filter: brightness(2.2) blur(2px); } to { opacity: 1; filter: none; } }
 .wall-main .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .06) calc(var(--h) * .1);
@@ -551,9 +550,8 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .mocr-booting .landing-fallback { display: none; }
 
 /* The Homelab view: scale figures on the right wing's first screen, the commit map on the second. */
-.wall-wing-a .wall-view, .wall-wing-b .wall-view, .wall-wing-l1 .wall-view, .wall-wing-l2 .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .07) calc(var(--h) * .09);
+.wall-wing-a .wall-view, .wall-wing-l1 .wall-view, .wall-wing-l2 .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .07) calc(var(--h) * .09);
   background: linear-gradient(rgba(8, 20, 24, .96), rgba(8, 20, 24, .98)); color: #d8f3ec; text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .5); }
-.wall-wing-a .wall-view[hidden], .wall-wing-b .wall-view[hidden] { display: none; }
 .wall-homelab { outline: none; }
 .wall-homelab h2 { margin: 0; font: 600 calc(var(--h) * .1)/1 var(--silk); color: #f4fbf8; }
 .wall-homelab-lede { margin: .5em 0 0; font: 400 calc(var(--h) * .045)/1.4 var(--serif); }
@@ -707,3 +705,16 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 @keyframes card-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
 @media (prefers-reduced-motion: reduce) { .room-card { animation: none; } }
 .mocr-booting .room-card { visibility: hidden; }
+
+/* The homelab screen holds the figures and the commit map together. */
+.wall-homelab { justify-content: flex-start !important; overflow: hidden; }
+.wall-homelab .wall-commits-title { margin-top: 1em; font-size: calc(var(--h) * .05); }
+.wall-homelab .wall-tour { margin-top: .8em; }
+.wall-clock[data-blank="true"] { display: none; }
+
+/* An open console in each screen set. */
+.mocr-stage[data-screens="mine"] .mocr-panel [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-panel [data-set="mine"] { display: none; }
+.crt-call { margin: 0; font: 600 2.4em/1 var(--silk); letter-spacing: .04em; color: #f2f7ff; }
+.crt-title { margin: .25em 0 .6em; font: 600 1.15em/1.2 var(--silk); color: #9cc9ff; }
+.crt-note { font-size: .85em; color: #8fb3d9; }
+.mocr-stage[data-screens="apollo"] .mocr-key { display: none; }

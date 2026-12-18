@@ -77,13 +77,11 @@ if (section) {
 // and its positions left to right. Gaps between banks are the aisles. The trench is lowest; each row behind steps up.
 const SEAT = 1.7;
 const ROWS = [
-  { floor: 0.0, z: -4.0, banks: [[-4.4, ["BOOSTER", "RETRO"]], [0.0, ["FIDO", "GUIDO"]]] },
+  { floor: 0.0, z: -4.0, banks: [[-4.4, ["BOOSTER", "RETRO"]], [0.0, ["FDO", "GUIDO"]]] },
   { floor: 0.35, z: -1.4, banks: [[-4.4, ["SURGEON", "CAPCOM"]], [0.0, ["EECOM", "GNC", "TELMU", "CONTROL"]]] },
   { floor: 0.7, z: 1.2, banks: [[-6.1, ["INCO", "O&P", "AFLIGHT"]], [0.0, ["FLIGHT"]], [2.7, ["FAO", "NETWORK"]]] },
   { floor: 1.05, z: 3.8, banks: [[-1.7, ["PAO", "DFO"]], [2.7, ["HQ", "DOD"]]] },
 ];
-// #18 on the diagram: the Maintenance and Operations Supervisor, alone near the screens and turned to face across the room.
-const LONE_CONSOLE = { call: "M&O", x: 5.6, z: -4.9 };
 const ROOM = { left: -7.1, right: 7.8, front: -7.4, wing: -6.0, glass: 5.6, ceiling: 4.6 };
 const VIEWING = { floor: 1.6, back: 9.4 };
 
@@ -244,7 +242,7 @@ async function start() {
   const PAPER = "#ece9dc";
   const INK = "#23241f";
   function dataPage(title, rows, columns) {
-    return canvasTexture(512, 384, (ctx, w, h) => {
+    return canvasTexture(512, 512, (ctx, w, h) => {
       ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = INK;
       ctx.font = `600 22px ${SANS}`; ctx.textBaseline = "top";
@@ -253,7 +251,7 @@ async function start() {
       ctx.font = `500 17px ${SANS}`;
       rows.forEach((row, index) => row.forEach((cell, column) => {
         ctx.fillStyle = index === 0 ? "#6a6a60" : INK;
-        ctx.fillText(cell, 22 + columns[column], 62 + index * 27);
+        ctx.fillText(cell, 22 + columns[column], 66 + index * 34);
       }));
     });
   }
@@ -290,7 +288,7 @@ async function start() {
       ["TRANSEARTH INJECTION", "135:23:42", "203:04:55:42"],
       ["SPLASHDOWN", "195:18:35", "205:16:50:35"],
     ], [0, 230, 340]),
-    wingL2: canvasTexture(512, 384, (ctx, w, h) => {
+    wingL2: canvasTexture(512, 512, (ctx, w, h) => {
       ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#8a897f"; ctx.lineWidth = 1.2;
       for (let radius = 34; radius < 190; radius += 34) { ctx.beginPath(); ctx.arc(w / 2, h / 2 + 12, radius, 0, Math.PI * 2); ctx.stroke(); }
@@ -305,42 +303,47 @@ async function start() {
       ctx.fillText("LUNAR ORBIT", 22, 18);
       ctx.font = `500 16px ${SANS}`; ctx.fillText("MOON  ·  CSM COLUMBIA AND LM EAGLE", 22, 46);
     }),
+    // CENTER, the main plotting display: a dark grid, the lunar map's crater outlines in teal, the command
+    // module's ground track as an orange sine wave across them, and a white spotter symbol on the track.
     main: canvasTexture(1024, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#0b1a1f"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(120, 200, 190, .22)"; ctx.lineWidth = 1;
-      for (let x = 40; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, h - 20); ctx.stroke(); }
-      for (let y = 20; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w - 20, y); ctx.stroke(); }
-      const earth = [190, 270];
-      const moon = [830, 250];
-      ctx.fillStyle = "#2f8f80"; ctx.beginPath(); ctx.arc(...earth, 44, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#b9c4c0"; ctx.beginPath(); ctx.arc(...moon, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#e6e07a"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(earth[0] + 40, earth[1] - 20); ctx.bezierCurveTo(420, 80, 700, 90, moon[0] - 10, moon[1] - 24); ctx.stroke();
-      ctx.strokeStyle = "#5fe0d0";
-      ctx.beginPath(); ctx.moveTo(moon[0] - 10, moon[1] + 24); ctx.bezierCurveTo(700, 430, 420, 440, earth[0] + 36, earth[1] + 28); ctx.stroke();
-      ctx.fillStyle = "#d8f3ec"; ctx.font = `600 30px ${SANS}`; ctx.textBaseline = "top";
-      ctx.fillText("APOLLO 11  ·  TRAJECTORY", 48, 34);
-      ctx.font = `500 20px ${SANS}`;
-      [["TLI  002:50:13", 300, 150], ["LOI  075:49:50", 680, 150], ["LANDING  102:45:39", 700, 300],
-        ["TEI  135:23:42", 640, 400], ["SPLASHDOWN  195:18:35", 250, 420]].forEach(([label, x, y]) => ctx.fillText(label, x, y));
-      ctx.fillStyle = "#8fd8cc"; ctx.font = `500 18px ${SANS}`;
-      ctx.fillText("EARTH", earth[0] - 26, earth[1] + 56); ctx.fillText("MOON", moon[0] - 22, moon[1] + 32);
-      ctx.fillText("NOT TO SCALE", w - 150, h - 40);
+      ctx.fillStyle = "#0a1626"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(90, 190, 180, .35)"; ctx.lineWidth = 1;
+      for (let x = 32; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, h - 16); ctx.stroke(); }
+      for (let y = 16; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(w - 16, y); ctx.stroke(); }
+      ctx.strokeStyle = "#3fc2b0"; ctx.lineWidth = 1.6;
+      for (let crater = 0; crater < 230; crater += 1) {
+        ctx.beginPath();
+        ctx.arc(30 + random() * (w - 60), h * 0.3 + random() * h * 0.45, 3 + random() * 13, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#ff9a3c"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(16, 44); ctx.lineTo(w - 16, 44); ctx.stroke();
+      ctx.beginPath();
+      for (let x = 16; x <= w - 16; x += 4) {
+        const y = h * 0.52 + Math.sin((x / (w - 32)) * Math.PI * 2.2) * h * 0.18;
+        if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      const spotX = w * 0.62;
+      const spotY = h * 0.52 + Math.sin((spotX / (w - 32)) * Math.PI * 2.2) * h * 0.18;
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(spotX - 16, spotY); ctx.lineTo(spotX + 16, spotY); ctx.moveTo(spotX, spotY - 16); ctx.lineTo(spotX, spotY + 16); ctx.stroke();
+      ctx.fillStyle = "#cfe9e4"; ctx.font = `500 15px ${SANS}`; ctx.textBaseline = "top";
+      ["60", "40", "20", "0", "20", "40", "60"].forEach((label, index) => ctx.fillText(label, 26 + index * 160, h - 34));
     }),
-    side: tvTexture("/static/apollo/apollo11-tv.webp", 512, 440),
-    wingA: tvTexture("/static/apollo/apollo11-aldrin.webp", 512, 460),
-    wingB: dataPage("APOLLO 11 · CREW AND SPACECRAFT", [
-      ["", "", ""],
-      ["COMMANDER", "NEIL A. ARMSTRONG", ""],
-      ["CM PILOT", "MICHAEL COLLINS", ""],
-      ["LM PILOT", "EDWIN E. ALDRIN JR.", ""],
-      ["COMMAND MODULE", "CSM-107 COLUMBIA", ""],
-      ["LUNAR MODULE", "LM-5 EAGLE", ""],
-      ["LAUNCH VEHICLE", "SATURN V SA-506", ""],
-      ["LANDING SITE", "MARE TRANQUILLITATIS", ""],
-    ], [0, 190, 0]),
+    // CR: usually dark in the photos, with a few small symbols when it carried a second plot.
+    side: canvasTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#0a1626"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(90, 190, 180, .18)"; ctx.lineWidth = 1;
+      for (let x = 32; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, h - 16); ctx.stroke(); }
+      for (let y = 16; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(w - 16, y); ctx.stroke(); }
+      ctx.fillStyle = "#e8f2f0";
+      for (let mark = 0; mark < 9; mark += 1) ctx.fillRect(40 + random() * (w - 80), 40 + random() * (h - 80), 6, 6);
+    }),
+    // R: television from the lunar surface, projected by the room's Eidophor.
+    wingA: tvTexture("/static/apollo/apollo11-tv.webp", 512, 512),
   };
-  const mineTextures = { main: darkGlass(1024, 512), side: darkGlass(512, 440), wingL1: darkGlass(512, 384), wingL2: darkGlass(512, 384), wingA: darkGlass(512, 460), wingB: darkGlass(512, 384) };
+  const mineTextures = { main: darkGlass(1024, 512), side: darkGlass(512, 512), wingL1: darkGlass(512, 512), wingL2: darkGlass(512, 512), wingA: darkGlass(512, 512) };
 
   // The clock strip above the screens. GET 055:54:53 is when Apollo 13 reported "we've had a problem".
   function drawClock(ctx, w, h, label, value, units) {
@@ -366,22 +369,36 @@ async function start() {
     const two = (n) => String(n).padStart(2, "0");
     return `${String(dayOfYear).padStart(3, "0")}:${two(now.getUTCHours())}:${two(now.getUTCMinutes())}:${two(now.getUTCSeconds())}`;
   }
+  // Nine panels above the five screens. In the Apollo set: GMT, ground elapsed time counting on from a lunar surface
+  // stay, and time to loss of signal on the command module's next pass behind the Moon; the photos show the rest
+  // dark much of the time. A face of null is a dark panel.
+  const pageLoaded = Date.now();
+  const elapsed = (start, period = 0) => {
+    let seconds = Math.floor((Date.now() - pageLoaded) / 1000);
+    seconds = period ? (start - seconds % period + period) % period : start + seconds;
+    const two = (n) => String(n).padStart(2, "0");
+    return `${String(Math.floor(seconds / 3600)).padStart(3, "0")}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+  };
   const CLOCK_FACES = {
-    gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", "201:20:17:39", "DAY  HR  MIN  SEC"] },
-    pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", "102:45:39", "HR  MIN  SEC  ·  LANDING"] },
-    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => ["GET", "109:24:15", "HR  MIN  SEC  ·  FIRST STEP"] },
-    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => ["GET", "195:18:35", "HR  MIN  SEC  ·  SPLASHDOWN"] },
+    gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"] },
+    pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", elapsed(106 * 3600 + 12 * 60), "HR  MIN  SEC"] },
+    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => ["LOS", elapsed(41 * 60 + 20, 7200), "HR  MIN  SEC"] },
+    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => null },
   };
   const clockTextures = new Map();
   function drawClocks() {
     clockTextures.forEach((texture, id) => {
       const canvas = texture.image;
-      drawClock(canvas.getContext("2d"), canvas.width, canvas.height, ...CLOCK_FACES[id][screenSet]());
+      const ctx = canvas.getContext("2d");
+      const face = CLOCK_FACES[id]?.[screenSet]();
+      if (face) drawClock(ctx, canvas.width, canvas.height, ...face);
+      else { ctx.fillStyle = "#0e0f10"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
       texture.needsUpdate = true;
     });
+    clockSpots.forEach((spot, id) => { spot.dataset.blank = String(!CLOCK_FACES[id]?.[screenSet]()); });
   }
   function clockTexture(id) {
-    const texture = canvasTexture(512, 96, () => {});
+    const texture = canvasTexture(384, 100, () => {});
     clockTextures.set(id, texture);
     return texture;
   }
@@ -490,7 +507,7 @@ async function start() {
     group.add(at(box(length, ROOM.ceiling, 0.2, materials.wall), 0, ROOM.ceiling / 2, -0.1));
     group.add(at(plane(length, 1.7, wallPanels(length)), 0, 0.85, 0.005));
     group.add(at(box(length, 2.1, 0.08, materials.black), 0, 2.75, 0.04));
-    let x = -length / 2 + 0.12;
+    let x = -(screens.reduce((sum, [width]) => sum + width, 0) + 0.08 * (screens.length - 1)) / 2;
     group.updateMatrixWorld(true);
     screens.forEach(([width, name]) => {
       const material = glow(mineTextures[name]);
@@ -507,16 +524,19 @@ async function start() {
     });
     group.add(at(box(length, 0.5, 0.08, materials.black), 0, 4.05, 0.04));
     clocks.forEach(([offset, id]) => {
-      group.add(at(plane(1.7, 0.32, glow(clockTexture(id))), offset, 4.05, 0.085));
-      clockCorners.set(id, [[offset - 0.85, 4.21], [offset + 0.85, 4.21], [offset + 0.85, 3.89], [offset - 0.85, 3.89]]
+      group.add(at(plane(1.15, 0.3, glow(clockTexture(id))), offset, 4.05, 0.085));
+      clockCorners.set(id, [[offset - 0.575, 4.2], [offset + 0.575, 4.2], [offset + 0.575, 3.9], [offset - 0.575, 3.9]]
         .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
     });
   }
   const centerLeft = -3.0;
   const centerRight = 3.7;
-  wallSection(ROOM.left, ROOM.wing, centerLeft, ROOM.front, [[2.0, "wingL1"], [2.0, "wingL2"]], [[0, "gmt"]]);
-  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[4.3, "main"], [2.1, "side"]], [[-1.4, "pods"], [1.6, "mrs"]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wing, [[2.0, "wingA"], [2.0, "wingB"]], [[0, "build"]]);
+  // Five screens, as in MOCR 2: two 10x10 ft on the left wing, the 10x20 ft plotting display and a 10x10 beside it
+  // in the center, one 10x10 on the right wing. Nine clock panels above them.
+  wallSection(ROOM.left, ROOM.wing, centerLeft, ROOM.front, [[1.8, "wingL1"], [1.8, "wingL2"]], [[-0.7, "gmt"], [0.7, "clock2"]]);
+  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[3.6, "main"], [1.8, "side"]],
+    [[-2.6, "clock3"], [-1.3, "pods"], [0, "clock5"], [1.3, "mrs"], [2.6, "clock7"]]);
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wing, [[1.8, "wingA"]], [[-0.7, "build"], [0.7, "clock9"]]);
   drawClocks();
 
   // Back: the glass-fronted viewing room, raised behind the last row.
@@ -538,6 +558,51 @@ async function start() {
   // Profile, operator side toward +z: base and desk, a sloped strip of buttons, an upright face with two CRTs,
   // then a sloped green vent grille and a flat cap. Per seat: drawers under the desk and a chair.
   const stations = new Map();   // station id -> { seat position, lamp material }
+  // Apollo set: each CRT shows its position's display (built in build.py's CONSOLE_DISPLAYS): a pale TV page of a
+  // real format title over boxed columns of figures, the dark TV GUIDE channel list, or the spacecraft television.
+  const crts = [];
+  const consoleDisplays = JSON.parse(document.getElementById("console-displays")?.textContent || "{}");
+  const displayCache = new Map();
+  function apolloDisplay(call, index) {
+    const title = (consoleDisplays[call] || ["TV GUIDE", "TV"])[index];
+    const key = `${title}:${index}`;
+    if (displayCache.has(key)) return displayCache.get(key);
+    let texture;
+    if (title === "TV") {
+      texture = tvTexture("/static/apollo/apollo11-tv.webp", 256, 192);
+    } else if (title === "TV GUIDE") {
+      texture = canvasTexture(256, 192, (ctx, w, h) => {
+        ctx.fillStyle = "#06090c"; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 1; ctx.strokeRect(6.5, 18.5, w / 2 - 10, h - 26); ctx.strokeRect(w / 2 + 3.5, 18.5, w / 2 - 10, h - 26);
+        ctx.fillStyle = "#e8eef0"; ctx.font = "bold 10px monospace"; ctx.textBaseline = "top";
+        ctx.fillText("TV GUIDE", w / 2 - 24, 5);
+        const rows = [["1", "43", "FDO LNCH D"], ["12", "266", "CMC REFSMAT"], ["40", "1", "TV GUIDE"]];
+        ctx.font = "8px monospace";
+        for (let row = 0; row < 15; row += 1) {
+          [0, 1].forEach((column) => {
+            const entry = column === 0 && rows[row] ? rows[row] : ["", "*", "*"];
+            const x = 10 + column * (w / 2 - 3);
+            ctx.fillText(`${(row + 1 + column * 15).toString().padStart(2, " ")} ${entry[1].padStart(3, " ")} ${entry[2]}`, x, 22 + row * 10.5);
+          });
+        }
+      });
+    } else {
+      texture = canvasTexture(256, 192, (ctx, w, h) => {
+        ctx.fillStyle = "#dde8f2"; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#183560"; ctx.font = "bold 9px monospace"; ctx.textBaseline = "top";
+        ctx.fillText(title, Math.max(6, (w - ctx.measureText(title).width) / 2), 6);
+        ctx.strokeStyle = "#3f5f8f"; ctx.lineWidth = 1; ctx.strokeRect(5.5, 19.5, w - 11, h - 25);
+        ctx.font = "8px monospace";
+        for (let row = 0; row < 15; row += 1) {
+          const digits = () => String(Math.floor(random() * 99999)).padStart(5, "0");
+          const label = String.fromCharCode(65 + Math.floor(random() * 26)) + String.fromCharCode(65 + Math.floor(random() * 26));
+          ctx.fillText(`${label}  ${random() < 0.5 ? "+" : "-"}${digits()}   ${digits()}   ${random() < 0.5 ? "+" : "-"}${digits()}`, 11, 24 + row * 10.5);
+        }
+      });
+    }
+    displayCache.set(key, texture);
+    return texture;
+  }
   const dskyPoint = new THREE.Vector3();   // where the DSKY sits, in world space
   const dskyCorners = [];
   let dskyUnit = null;
@@ -578,7 +643,7 @@ async function start() {
     const material = glow(generated.map);
     const image = new Image();
     image.addEventListener("load", () => {
-      material.map = canvasTexture(256, 192, (ctx, w, h) => {
+      const loaded = canvasTexture(256, 192, (ctx, w, h) => {
         const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
         const drawnWidth = image.naturalWidth * scale;
         ctx.drawImage(image, (w - drawnWidth) / 2, 0, drawnWidth, image.naturalHeight * scale);
@@ -594,6 +659,8 @@ async function start() {
         ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, w, h);
       });
+      material.userData.mineMap = loaded;   // shown in my screen set; the Apollo set keeps its display
+      if (screenSet === "mine") material.map = loaded;
       material.needsUpdate = true;
       requestRender();
     });
@@ -636,7 +703,13 @@ async function start() {
       [-0.42, 0.42].forEach((offset, screenIndex) => {
         group.add(at(box(0.46, 0.36, 0.04, materials.bezel), x + offset, 1.06, -0.3));
         const generated = materials.crt[Math.floor(random() * 4)];
-        const material = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
+        const mineMaterial = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
+        // One material per CRT, its map swapped by the screen set: the project (or a generated page) in mine, the
+        // position's real display format in Apollo.
+        const material = mineMaterial === generated ? glow(generated.map) : mineMaterial;
+        const crt = { material, generatedMap: generated.map, apollo: apolloDisplay(call, screenIndex) };
+        crts.push(crt);
+        material.map = screenSet === "apollo" ? crt.apollo : generated.map;
         group.add(at(plane(0.37, 0.28, material), x + offset, 1.06, -0.278));
       });
       group.add(at(plane(0.26, 0.4, materials.columns[index % 3]), x, 1.06, -0.308));
@@ -701,7 +774,6 @@ async function start() {
   }
 
   ROWS.forEach((row, rowIndex) => row.banks.forEach(([startX, calls]) => bank(row, startX, calls, rowIndex)));
-  bank({ floor: 0, z: LONE_CONSOLE.z }, LONE_CONSOLE.x - SEAT / 2, [LONE_CONSOLE.call], 0, Math.PI / 2);
 
   // ---------- camera: an orbit around the room's center, kept inside the walls ----------
   const ORBIT_TARGET = new THREE.Vector3(0.4, 0.8, -1.6);
@@ -791,7 +863,7 @@ async function start() {
   const aboutPose = () => (stage.clientWidth / Math.max(stage.clientHeight, 1) >= 1.5
     ? wallPose(["main", "side"], 0.94, 0.7, 0.12, 0.12)
     : wallPose(["main"], 0.96, 0.7, 0.12, 0.12));
-  const homelabPose = () => wallPose(["wingA", "wingB"], 0.88, 0.6, 0.12, 0.12);
+  const homelabPose = () => wallPose(["wingA"], 0.6, 0.72, 0.1, 0.1);
   const resumePose = () => wallPose(["wingL1", "wingL2"], 0.88, 0.6, 0.12, 0.12);
   const WALL_POSES = { title: () => titlePose(), about: () => aboutPose(), homelab: () => homelabPose(), resume: () => resumePose() };
   const poseForMode = (name) => (WALL_POSES[name] ? WALL_POSES[name]() : orbitPose());
@@ -881,7 +953,7 @@ async function start() {
   function placeWalls() {
     wallScreens.forEach((element, name) => { element.classList.toggle("behind", !layOver(element, screenCorners.get(name), 600)); });
     clockSpots.forEach((element, id) => {
-      const visible = !current && boxOver(element, clockCorners.get(id));
+      const visible = !current && element.dataset.blank !== "true" && boxOver(element, clockCorners.get(id));
       if (element.hidden === visible) element.hidden = !visible;
     });
     // Every console panel on screen (two while flying from one console to the next).
@@ -1009,7 +1081,10 @@ async function start() {
 
   tags.forEach((tag, id) => {
     tag.setAttribute("aria-expanded", "false");
-    tag.addEventListener("click", () => open(id));
+    tag.addEventListener("click", () => {
+      if (mode !== "projects") setMode("projects", { push: true });
+      open(id);
+    });
     tag.addEventListener("pointerenter", () => { hovered = id; paintHighlights(); });
     tag.addEventListener("pointerleave", () => { hovered = null; paintHighlights(); });
     tag.addEventListener("focus", () => { hovered = id; paintHighlights(); });
@@ -1154,7 +1229,7 @@ async function start() {
     canvas.classList.remove("dragging");
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
-      const SCREEN_VIEWS = { main: "about", side: "about", wingA: "homelab", wingB: "homelab", wingL1: "resume", wingL2: "resume" };
+      const SCREEN_VIEWS = { main: "about", side: "about", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
       if (dskyOpen) return;
       if (id === "dsky") {
         if (inRoom() && !current) openDsky();
@@ -1217,7 +1292,7 @@ async function start() {
   section.querySelector(".room-intro")?.addEventListener("click", () => showIntro(15000));
   // The screen set: "mine" lays the HTML screens over the glass; "apollo" puts the Apollo 11 set on the glass. The
   // screens the camera is pushed into (About, Homelab) always show mine.
-  const FOCUSED = { about: ["main", "side"], homelab: ["wingA", "wingB"], resume: ["wingL1", "wingL2"] };
+  const FOCUSED = { about: ["main", "side"], homelab: ["wingA"], resume: ["wingL1", "wingL2"] };
   function applyScreens() {
     const focused = FOCUSED[mode] || [];
     stage.dataset.screens = screenSet;
@@ -1228,6 +1303,10 @@ async function start() {
     });
     setButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.set === screenSet)));
     plates.forEach((plate) => { plate.material.map = plate[screenSet]; });
+    crts.forEach((crt) => {
+      crt.material.map = screenSet === "apollo" ? crt.apollo : crt.material.userData.mineMap || crt.generatedMap;
+      crt.material.needsUpdate = true;
+    });
     drawClocks();
     requestRender();
   }

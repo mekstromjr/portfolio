@@ -10,11 +10,12 @@
 {% set by_slug = {} %}{% for p in projects %}{% set _ = by_slug.update({p.slug: p}) %}{% endfor %}
 {# Mission Control: a full-window 3D room drawn by static/mocr.js. It stays hidden without WebGL or on narrow screens,
    and the list below is then the page. With the room running, the list becomes the "All projects" drawer. #}
+<script type="application/json" id="console-displays">{{ console_displays|tojson }}</script>
 <section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" data-built="{{ built_at }}" hidden>
   <div class="mocr-stage">
     <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
     <div class="mocr-foot">
-      <p class="mocr-hint">Drag to look around. Pick a project to take its seat.</p>
+      <p class="mocr-hint">Drag to look around. Pick a lit console to take its seat.</p>
       <p class="mocr-key"><span data-status="live">Live</span><span data-status="in-progress">In progress</span></p>
     </div>
     <button type="button" class="mocr-reset" hidden>Reset view</button>
@@ -88,28 +89,23 @@
           </dl>
           {% endfor %}
         </div>
-        <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
-      </div>
-    </div>
-    <div class="wall-screen wall-wing-b" data-screen="wingB">
-      <div class="wall-view wall-commits">
         {% if commits %}
         <p class="wall-commits-title">Every commit since {{ commits.since }}</p>
         <div class="wall-commit-map">{{ commits.svg|safe }}</div>
         <p class="wall-commits-note">{{ "{:,}".format(commits.total) }} commits on {{ commits.active_days }} days, across every repository in the lab.</p>
         {% endif %}
+        <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
       </div>
     </div>
     {# The clocks above the screens: hover or focus one for what it shows, in either screen set. #}
     {% set clocks = [
       ("gmt", "Greenwich Mean Time right now, as day of the year, hours, minutes and seconds. The room's real wall clock read the same way.",
-              "GMT at Apollo 11's landing: day 201 (20 July 1969), 20:17:39."),
+              "Greenwich Mean Time, the room's reference clock: day of the year, hours, minutes and seconds. Mission events were planned and logged in GMT and in ground elapsed time."),
       ("pods", "Pods running in the meklab cluster, counted " ~ site.scale.as_of ~ ".",
-               "Ground elapsed time at the landing: 102 hours, 45 minutes, 39 seconds after liftoff."),
+               "Ground elapsed time: hours, minutes and seconds since liftoff. On the lunar missions the landing came between about 102 and 110 hours in; this one counts on from a surface stay."),
       ("mrs", "Merge requests merged across every meklab repository, counted " ~ site.scale.as_of ~ ".",
-              "Ground elapsed time of Armstrong's first step onto the surface, 6 hours 38 minutes after the landing."),
-      ("build", "Time since this version of the site was built and published, in days, hours and minutes.",
-                "Ground elapsed time of splashdown in the Pacific, 24 July 1969."),
+              "Time to loss of signal. In lunar orbit the command module went behind the Moon once every two-hour orbit and was out of contact with Houston for about 45 minutes."),
+      ("build", "Time since this version of the site was built and published, in days, hours and minutes.", ""),
     ] %}
     {% for id, mine, apollo in clocks %}
     <button type="button" class="wall-clock" data-clock="{{ id }}" aria-describedby="clock-{{ id }}-tip"><span class="visually-hidden">About this clock</span>
@@ -165,6 +161,12 @@
     {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
     <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <div class="crt crt-left" data-part="left">
+        <div data-set="apollo">
+          <p class="crt-call">{{ s.call }}</p>
+          <p class="crt-title">{{ s.title }}</p>
+          <p>{{ s.job }}</p>
+        </div>
+        <div data-set="mine">
         <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
         <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
         <p class="mocr-seat">At <span class="mocr-seat-call">{{ s.call }}</span>
@@ -176,8 +178,15 @@
         </div>
         <p class="mocr-pitch">{{ p.pitch }}</p>
         <p>{{ p.summary }}</p>
+        </div>
       </div>
       <div class="crt crt-right" data-part="right">
+        <div data-set="apollo">
+          <p class="crt-title">On this console's screens</p>
+          <ul class="ticks">{% for display in console_displays[s.call] %}<li>{{ "Spacecraft television" if display == "TV" else display }}</li>{% endfor %}</ul>
+          <p class="crt-note">Display names from an Apollo 13 format list. Each CRT was a TV picture: computer numbers over a slide of fixed headings, picked by number from a keyboard on the console.</p>
+        </div>
+        <div data-set="mine">
         {% if p.shots %}{% set shot = p.shots[0] %}<figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>{% endif %}
         {% if p.highlights %}
         <ul class="ticks">
@@ -185,10 +194,11 @@
         </ul>
         {% endif %}
         {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
+        </div>
       </div>
       <div class="console-keys" data-part="keys">
         <button type="button" class="mocr-back">Back to the room</button>
-        {% if p.github %}<a class="console-key" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off">Private source</span>{% endif %}
+        {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off" data-set="mine">Private source</span>{% endif %}
         <button type="button" class="console-next" data-next="{{ next.id }}">Next: {{ by_slug[next.project].short }}</button>
       </div>
     </section>
