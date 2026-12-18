@@ -4,14 +4,14 @@ tagline: I want to know why things work, and I'm even more curious about why the
 lede: I want to know why things work, and I'm even more curious about why they break.
 roles: [Software Developer, Apollo Enthusiast, Musician]
 location: Salt Lake City, Utah
-email: michael.ekstrom@me.com
+email: mekstromjr@meklab.net
 github: https://github.com/mekstromjr
 linkedin: https://www.linkedin.com/in/michael-ekstrom-812422435/
 site: https://meklab.net
 
 now:
   - Most interested these days in flight software, aviation safety, and applied AI
-  - This semester it's algorithms and computer networks
+  - This semester it's machine learning, computer systems, and embedded system design
   - Away from the keyboard I've played cello and piano since 2005, sing in a choir, and fly a drone
 
 short: |-
@@ -102,7 +102,7 @@ skills:
 
 # Homelab scale, counted from GitLab, the cluster and Proxmox. Refresh by hand; keep as_of honest.
 scale:
-  as_of: November 2026
+  as_of: December 2026
   groups:
     - label: Hardware
       items:
@@ -112,13 +112,13 @@ scale:
         - [ "56 TB", "raw storage, copied offsite" ]
     - label: Cluster
       items:
-        - [ "151", "running pods" ]
-        - [ "119", "workloads in 29 namespaces" ]
-        - [ "44", "HTTPS services" ]
+        - [ "144", "running pods" ]
+        - [ "117", "workloads in 29 namespaces" ]
+        - [ "45", "HTTPS services" ]
         - [ "22", "Helm releases via Flux" ]
     - label: Work
       items:
-        - [ "335", "tickets completed" ]
-        - [ "28", "tickets in progress" ]
-        - [ "1,011", "merged merge requests" ]
-        - [ "504", "cluster config releases" ]
+        - [ "394", "tickets completed" ]
+        - [ "34", "tickets in progress" ]
+        - [ "1,193", "merged merge requests" ]
+        - [ "621", "cluster config releases" ]

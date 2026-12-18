@@ -33,7 +33,7 @@
   group: apps
   name: OpenClef Sheet Music Library
   short: OpenClef
-  status: in-progress
+  status: live
   featured: true
   public: true
   since: 2026
@@ -48,9 +48,12 @@
     but for sheet music. Existing tools are locked to one tablet and one user, or treat scores
     as plain files. OpenClef organizes music the way musicians look for it: by work,
     arrangement, part, instrument, and composer. I checked the design with other musicians
-    before writing code, and full export to forScore keeps it compatible with how performers
-    already work.
-  highlights: []
+    before writing code.
+  highlights:
+    - Search as you type over titles, composers, arrangers and instruments, with filters that show live counts
+    - A piece holds several parts, and keys are spelled the way they're printed, across all 30 key signatures
+    - Upload pre-fills title, composer and key from the PDF's metadata and first page, in English and German
+    - Shared setlists that open each piece at the part its player needs
   stack: [Python, FastAPI, PostgreSQL, SQLAlchemy]
 
 - slug: ripper
@@ -206,6 +209,45 @@
   summary: Research and a design plan so far.
   highlights: []
   stack: []
+
+- slug: unlisted
+  group: platform
+  name: Unlisted Data Broker Removal
+  short: Unlisted
+  status: live
+  featured: false
+  public: false
+  since: 2026
+  pitch: A self-hosted stand-in for paid data broker removal, for the whole household.
+  summary: >-
+    Each family member signs in, runs a short setup, and the cluster sends, reads and chases
+    removal requests from an address of its own. People-search sites go first. The steps only
+    a person can do, like a form behind a CAPTCHA or a confirmation link, become one-tap tasks
+    on a phone. It's built on an open-source removal library, pinned and wrapped rather than forked.
+  highlights:
+    - Broker replies are sorted by rules today, with an evaluation set of real, paraphrased and adversarial replies that any model has to beat before it replaces them
+    - Contract tests pin the upstream library's behavior, since it publishes several releases a day
+    - A written threat model, and single sign-on for every member
+  stack: [Python, FastAPI, Jinja2, Cloudflare Email Routing]
+
+- slug: meknote
+  group: experiments
+  name: MekNote Lecture Recorder
+  short: MekNote
+  status: in-progress
+  featured: false
+  public: false
+  since: 2026
+  pitch: A small ESP32-S3 recorder that records lectures on a schedule and hands them to the cluster to turn into notes.
+  summary: >-
+    It records on a calendar schedule or at the press of a button and uploads over WiFi. On the
+    cluster, the audio is transcribed and committed as a note, a transcript and an audio link.
+    Every part has passed its bench bring-up test; the first full recorder and its case are next.
+  highlights:
+    - Firmware unit tests run natively, without a board attached
+    - A bring-up console that checks the battery, clock, microphone, SD card, screen and button on the bench
+    - An OpenSCAD enclosure designed alongside the firmware
+  stack: [C++, ESP32-S3, PlatformIO, Python, FastAPI]
 
 - slug: long-odds
   group: apps
