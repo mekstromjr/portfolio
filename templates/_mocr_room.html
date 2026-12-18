@@ -10,7 +10,7 @@
 {% set by_slug = {} %}{% for p in projects %}{% set _ = by_slug.update({p.slug: p}) %}{% endfor %}
 {# Mission Control: a full-window 3D room drawn by static/mocr.js. It stays hidden without WebGL or on narrow screens,
    and the list below is then the page. With the room running, the list becomes the "All projects" drawer. #}
-<section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" hidden>
+<section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" data-built="{{ built_at }}" hidden>
   <div class="mocr-stage">
     <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
     <div class="mocr-foot">
@@ -18,10 +18,12 @@
       <p class="mocr-key"><span data-status="live">Live</span><span data-status="in-progress">In progress</span></p>
     </div>
     <button type="button" class="mocr-reset" hidden>Reset view</button>
-    {# The wall screens, as HTML laid over them by static/mocr.js: the title shot and About on the two center
-       screens, the Homelab on the two screens of the right wing. Only the current view's elements are shown. #}
+    {# The wall screens, as HTML laid over them by static/mocr.js every frame. Two sets, switched by the toggle at the
+       bottom right: "mine" (these, shown on every screen all the time) and "apollo" (drawn and NASA content on the
+       3D screens themselves). The screen the camera is pushed into always shows mine. The center screen swaps the
+       title for About when the camera pushes in. #}
     <div class="wall-screen wall-main" data-screen="main">
-      <div class="wall-view" data-view="title"{% if room_mode != "title" %} hidden{% endif %}>
+      <div class="wall-view" data-view="title">
         <p class="wall-eyebrow">Salt Lake City · CS, University of Utah · 2028</p>
         <{{ title_tag }} class="wall-name">{{ site.name }}</{{ title_tag }}>
         <p class="wall-roles">{% for role in site.roles %}<span>{{ role }}</span>{% endfor %}</p>
@@ -37,10 +39,27 @@
       </div>
     </div>
     <div class="wall-screen wall-side" data-screen="side">
-      <div class="wall-view" data-view="about" hidden><img src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640"></div>
+      <div class="wall-view"><img src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640"></div>
+    </div>
+    <div class="wall-screen wall-wing-l1" data-screen="wingL1">
+      <div class="wall-view wall-resume">
+        <p class="wall-screen-title">Résumé</p>
+        <ul>
+          {% for job in site.experience %}<li><span class="wall-role">{{ job.role }}</span> <span class="wall-org">{{ job.org }}</span> <span class="wall-when">{{ job.when }}</span></li>{% endfor %}
+          <li><span class="wall-role">{{ site.education.degree }}</span> <span class="wall-org">{{ site.education.school }}</span> <span class="wall-when">{{ site.education.when }}</span></li>
+        </ul>
+        <p class="wall-tour"><a href="/resume/">The full résumé</a></p>
+      </div>
+    </div>
+    <div class="wall-screen wall-wing-l2" data-screen="wingL2">
+      <div class="wall-view wall-now">
+        <p class="wall-screen-title">Now</p>
+        <ul>{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
+        <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
+      </div>
     </div>
     <div class="wall-screen wall-wing-a" data-screen="wingA">
-      <div class="wall-view wall-homelab" data-view="homelab" tabindex="-1" hidden>
+      <div class="wall-view wall-homelab" tabindex="-1">
         <h2>The homelab</h2>
         <p class="wall-homelab-lede">A small datacenter in a basement server rack, run the way a platform team runs production.</p>
         <div class="wall-scale">
@@ -55,13 +74,33 @@
       </div>
     </div>
     <div class="wall-screen wall-wing-b" data-screen="wingB">
-      <div class="wall-view wall-commits" data-view="homelab" hidden>
+      <div class="wall-view wall-commits">
         {% if commits %}
         <p class="wall-commits-title">Every commit since {{ commits.since }}</p>
         <div class="wall-commit-map">{{ commits.svg|safe }}</div>
         <p class="wall-commits-note">{{ "{:,}".format(commits.total) }} commits on {{ commits.active_days }} days, across every repository in the lab.</p>
         {% endif %}
       </div>
+    </div>
+    {# The clocks above the screens: hover or focus one for what it shows, in either screen set. #}
+    {% set clocks = [
+      ("gmt", "Greenwich Mean Time right now, as day of the year, hours, minutes and seconds. The room's real wall clock read the same way.",
+              "GMT at Apollo 11's landing: day 201 (20 July 1969), 20:17:39."),
+      ("pods", "Pods running in the meklab cluster, counted " ~ site.scale.as_of ~ ".",
+               "Ground elapsed time at the landing: 102 hours, 45 minutes, 39 seconds after liftoff."),
+      ("mrs", "Merge requests merged across every meklab repository, counted " ~ site.scale.as_of ~ ".",
+              "Ground elapsed time of Armstrong's first step onto the surface, 6 hours 38 minutes after the landing."),
+      ("build", "Time since this version of the site was built and published, in days, hours and minutes.",
+                "Ground elapsed time of splashdown in the Pacific, 24 July 1969."),
+    ] %}
+    {% for id, mine, apollo in clocks %}
+    <button type="button" class="wall-clock" data-clock="{{ id }}" aria-describedby="clock-{{ id }}-tip"><span class="visually-hidden">About this clock</span>
+      <span class="wall-clock-tip" id="clock-{{ id }}-tip" role="tooltip"><span data-set="mine">{{ mine }}</span><span data-set="apollo">{{ apollo }}</span></span>
+    </button>
+    {% endfor %}
+    <div class="screen-toggle" role="group" aria-label="Wall screens">
+      <button type="button" data-set="mine" aria-pressed="true">My screens</button>
+      <button type="button" data-set="apollo" aria-pressed="false">Apollo 11</button>
     </div>
     <nav class="wall-cta" data-view="title" aria-label="Start here"{% if room_mode != "title" %} hidden{% endif %}><a href="/#about">About me</a><a href="/projects/">Projects</a><a href="/#homelab">Homelab</a></nav>
     {# The DSKY sits on the FLIGHT console; this button is its tag in the consoles view, and opens it. #}
@@ -86,30 +125,37 @@
       </button>
       {% endfor %}
     </div>
-    {% for s in stations %}{% set p = by_slug[s.project] %}
+    {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
+       highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
+    {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
     <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
-      <button type="button" class="mocr-back">Back to the room</button>
-      <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
-      <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
-      <p class="mocr-seat">At <span class="mocr-seat-call">{{ s.call }}</span>
-        <button type="button" class="mocr-info" aria-expanded="false" aria-controls="station-{{ s.id }}-about"><span aria-hidden="true">i</span><span class="visually-hidden">About the {{ s.title }} console</span></button></p>
-      <div class="mocr-about" id="station-{{ s.id }}-about" hidden>
-        <p class="mocr-about-title">{{ s.call }}: {{ s.title }}</p>
-        <p>{{ s.job }}</p>
-        <p class="mocr-about-why">{{ s.why }}</p>
+      <div class="crt crt-left" data-part="left">
+        <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
+        <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
+        <p class="mocr-seat">At <span class="mocr-seat-call">{{ s.call }}</span>
+          <button type="button" class="mocr-info" aria-expanded="false" aria-controls="station-{{ s.id }}-about"><span aria-hidden="true">i</span><span class="visually-hidden">About the {{ s.title }} console</span></button></p>
+        <div class="mocr-about" id="station-{{ s.id }}-about" hidden>
+          <p class="mocr-about-title">{{ s.call }}: {{ s.title }}</p>
+          <p>{{ s.job }}</p>
+          <p class="mocr-about-why">{{ s.why }}</p>
+        </div>
+        <p class="mocr-pitch">{{ p.pitch }}</p>
+        <p>{{ p.summary }}</p>
       </div>
-      {% for shot in p.shots %}
-      <figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>
-      {% endfor %}
-      <p class="mocr-pitch">{{ p.pitch }}</p>
-      <p>{{ p.summary }}</p>
-      {% if p.highlights %}
-      <ul class="ticks">
-        {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
-      </ul>
-      {% endif %}
-      {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
-      <p class="mocr-links">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
+      <div class="crt crt-right" data-part="right">
+        {% if p.shots %}{% set shot = p.shots[0] %}<figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>{% endif %}
+        {% if p.highlights %}
+        <ul class="ticks">
+          {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
+      </div>
+      <div class="console-keys" data-part="keys">
+        <button type="button" class="mocr-back">Back to the room</button>
+        {% if p.github %}<a class="console-key" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off">Private source</span>{% endif %}
+        <button type="button" class="console-next" data-next="{{ next.id }}">Next: {{ by_slug[next.project].short }}</button>
+      </div>
     </section>
     {% endfor %}
   </div>

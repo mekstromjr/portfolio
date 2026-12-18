@@ -172,6 +172,7 @@ def load() -> dict:
         "timeline": timeline(),
         "year": dt.date.today().year,
         "built": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d"),
+        "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
     }
 
 
