@@ -104,14 +104,9 @@ h3 { font: 600 1.35rem/1.2 var(--silk); letter-spacing: .01em; margin: 0 0 .35re
 .roles { display: flex; flex-wrap: wrap; margin: -.4rem 0 1.3rem; font: 500 clamp(1.15rem, 2.2vw, 1.45rem)/1.25 var(--silk); letter-spacing: .03em; color: var(--paper-soft); }
 .roles span { white-space: nowrap; }
 .roles span:not(:last-child)::after { content: "/"; color: var(--accent); margin: 0 .55em; }
-/* Desktop: name, one-line lede and the "now" facts on the left; the DSKY on the right.
-   Phones: the same copy, then a smaller DSKY. Selected work and About follow at full width. */
-.home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); column-gap: 3rem; align-items: center; margin-top: 3.25rem; }
-.home-top .facts { flex-direction: column; gap: .5rem; }
-@media (max-width: 52rem) {
-  .home-top { grid-template-columns: 1fr; }
-  .dsky-wrap { margin-top: 2.6rem; width: 100%; max-width: 21rem; }
-}
+/* Home page without the room: the screen hero, the "now" facts, then the cards and About. */
+.home-top { margin-top: 3.25rem; }
+
 
 .dsky-wrap { container-type: inline-size; }
 .dsky-placard { display: grid; gap: .15rem; margin: 0 0 .7rem; }
@@ -566,3 +561,67 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .mocr-stage:not([data-mode="projects"]) .mocr-reset { display: none; }
 .mocr-stage:not([data-mode="projects"]) .mocr-canvas canvas { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .wall-view { animation: none; } }
+
+/* Booting: the stage is up and the title centered on it while Three.js loads; the canvas fades in once drawn,
+   and the title box glides from the center onto the big screen (--h is registered so the type scales with it). */
+@property --h { syntax: "<length>"; inherits: true; initial-value: 240px; }
+.mocr-canvas { opacity: 0; transition: opacity .9s ease; }
+.mocr-live .mocr-canvas { opacity: 1; }
+.mocr-booting .wall-main { --boot-w: min(68vw, 60rem); width: var(--boot-w); height: calc(var(--boot-w) / 2.39); --h: calc(var(--boot-w) / 2.39);
+  transform: translate(calc((100vw - var(--boot-w)) / 2), calc(50vh - var(--boot-w) / 4.78)); }
+.mocr-booting .wall-cta, .mocr-booting .mocr-foot, .mocr-booting .mocr-tags { display: none; }
+.wall-screen.boot-move { transition: transform 1.1s cubic-bezier(.2, .7, .2, 1), width 1.1s cubic-bezier(.2, .7, .2, 1),
+  height 1.1s cubic-bezier(.2, .7, .2, 1), --h 1.1s cubic-bezier(.2, .7, .2, 1); }
+.mocr-booting .landing-fallback { display: none; }
+
+/* The Homelab view: scale figures on the right wing's first screen, the commit map on the second. */
+.wall-wing-a .wall-view, .wall-wing-b .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .07) calc(var(--h) * .09);
+  background: linear-gradient(rgba(8, 20, 24, .96), rgba(8, 20, 24, .98)); color: #d8f3ec; text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .5); }
+.wall-wing-a .wall-view[hidden], .wall-wing-b .wall-view[hidden] { display: none; }
+.wall-homelab { outline: none; }
+.wall-homelab h2 { margin: 0; font: 600 clamp(1.2rem, calc(var(--h) * .1), 2.4rem)/1 var(--silk); color: #f4fbf8; }
+.wall-homelab-lede { margin: .5em 0 0; font: 400 clamp(.8rem, calc(var(--h) * .045), 1.1rem)/1.4 var(--serif); }
+.wall-scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; margin-top: 1.1em; font-size: clamp(.75rem, calc(var(--h) * .04), 1rem); }
+.wall-scale dl { margin: 0; }
+.wall-scale dt { font: 600 1em/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: #8fd8cc; margin-bottom: .3em; }
+.wall-scale dd { margin: 0 0 .25em; font: 500 1em/1.25 var(--silk); color: #d8f3ec; }
+.wall-scale dd span { font-weight: 600; color: #ffd27a; }
+.wall-tour { margin: 1.1em 0 0; font: 600 clamp(.8rem, calc(var(--h) * .045), 1.1rem)/1.2 var(--silk); letter-spacing: .02em; }
+.wall-tour a { color: #ffd27a; }
+.wall-commits-title { margin: 0 0 .6em; font: 600 clamp(.9rem, calc(var(--h) * .07), 1.6rem)/1.1 var(--silk); color: #f4fbf8; }
+.wall-commit-map { overflow: hidden; }
+.wall-commit-map svg { display: block; width: 100%; height: auto; }
+.wall-commit-map text { font: 500 11px var(--silk); fill: #8fd8cc; }
+.wall-commit-map .c0 { fill: #13302f; } .wall-commit-map .c1 { fill: #1f5a52; } .wall-commit-map .c2 { fill: #2f8f80; }
+.wall-commit-map .c3 { fill: #5fe0d0; } .wall-commit-map .c4 { fill: #d8fff6; }
+.wall-commits-note { margin: .7em 0 0; font: 500 clamp(.75rem, calc(var(--h) * .04), 1rem)/1.3 var(--silk); color: #8fd8cc; }
+
+/* The DSKY: a tag over the unit on the FLIGHT desk in the consoles view, and a panel at the right when open. */
+.dsky-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; }
+.dsky-tag[hidden] { display: none; }
+.dsky-tag span { position: absolute; left: -1.6rem; top: -2.6rem; padding: .25rem .5rem .2rem; font: 600 .95rem/1 var(--silk); letter-spacing: .06em;
+  color: #0d1a0d; background: #a6f25c; border-radius: 3px; box-shadow: 0 0 10px rgba(166, 242, 92, .55); white-space: nowrap; }
+.dsky-tag:hover span, .dsky-tag:focus-visible span, .dsky-tag[aria-expanded="true"] span { background: #d6ffae; }
+.dsky-tag:focus-visible { outline: none; }
+.dsky-tag:focus-visible span { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.dsky-panel { position: absolute; top: 5rem; right: .75rem; bottom: .75rem; width: min(27rem, 42%); overflow-y: auto; padding: 1rem 1.2rem 1.2rem; z-index: 4;
+  background: rgba(31, 36, 41, .95); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }
+.dsky-panel[hidden] { display: none; }
+.dsky-close { margin-bottom: .8rem; font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
+.dsky-close::before { content: "\2039\00a0"; }
+.dsky-close:hover { color: var(--accent-hi); }
+
+/* Home page without the room: the big screen's title as a flat hero, sized for the window. The project list
+   on this page exists only as the room's drawer. */
+.screen-hero { --h: min(46vw, 17rem); position: relative; margin-top: 2.6rem; border: 6px solid #15181a; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.screen-hero .wall-view { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: var(--h); padding: calc(var(--h) * .1) calc(var(--h) * .1);
+  background: linear-gradient(rgba(8, 20, 24, .96), rgba(8, 20, 24, .98)); color: #d8f3ec; text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .55); animation: none; }
+.screen-hero .wall-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
+.screen-hero .wall-name { font-size: calc(var(--h) * .24); }
+.screen-hero .wall-lede { font-size: max(1rem, calc(var(--h) * .065)); }
+.screen-hero .wall-eyebrow { font-size: max(.8rem, calc(var(--h) * .05)); }
+.screen-hero .wall-roles { font-size: max(.95rem, calc(var(--h) * .07)); }
+.home-top > .facts { margin-top: 1.6rem; flex-direction: column; gap: .5rem; }
+body.page-index .catalog-wrap { display: none; }
+html.mocr-ready body.page-index .catalog-wrap { display: block; }
+.landing-fallback > section { margin-top: 3.75rem; }

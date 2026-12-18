@@ -4,8 +4,9 @@
 // "All projects" drawer. Three.js loads only when the room starts, so phones held upright never download it.
 // Turning a phone sideways (or widening a window) starts the room; narrowing again returns to the list.
 // Rendering happens on demand (camera moves, drags, hover, resize, the one-second wall clock), never in an idle loop.
-// Three views share the room: "title" (the home page: the name on the big front screen), "about" (pushed in to
-// that screen, with About laid over it) and "projects" (the consoles). Masthead links fly between them in place.
+// Four views share the room: "title" (the home page: the name on the big front screen), "about" (pushed in to
+// that screen, with About laid over it), "homelab" (the right wing's two screens) and "projects" (the consoles).
+// Masthead links fly between them in place. The DSKY sits on the FLIGHT console and opens in a panel.
 
 const section = document.querySelector(".mocr");
 const WIDE_ENOUGH = "(min-width: 46rem)";   // same breakpoint the catalog headings use
@@ -34,11 +35,17 @@ function showNote(kind) {
 }
 
 let room = null;   // a promise for the running room's controls, once it has been started
+// While Three.js downloads, the stage is already up and the title sits centered on it (html.mocr-booting), so the
+// name is the first thing on screen; when the room is drawn, the title glides onto the big screen.
 function launch() {
+  if (!room) {
+    section.hidden = false;
+    document.documentElement.classList.add("mocr-ready", "mocr-booting");
+  }
   room ||= start().catch((error) => {
     console.warn("Mission Control could not start; showing the list only.", error);
     section.hidden = true;
-    document.documentElement.classList.remove("mocr-ready");
+    document.documentElement.classList.remove("mocr-ready", "mocr-booting");
     showNote("unavailable");
     return null;
   });
@@ -118,6 +125,8 @@ async function start() {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wallScreens = new Map([...section.querySelectorAll(".wall-screen")].map((element) => [element.dataset.screen, element]));
   const wallViews = [...section.querySelectorAll("[data-view]")];
+  const dskyTag = section.querySelector(".dsky-tag");
+  const dskyPanel = section.querySelector(".dsky-panel");
   let mode = "projects";
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
@@ -402,7 +411,7 @@ async function start() {
   wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[4.3, wallTextures.map, "main"], [2.1, wallTextures.sites, "side"]],
     [[-1.4, clockTexture("PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER")],
       [1.6, clockTexture("MRS", section.dataset.mrs || "", "MERGED")]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wing, [[2.0, wallTextures.tv], [2.0, wallTextures.table]],
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wing, [[2.0, wallTextures.tv, "wingA"], [2.0, wallTextures.table, "wingB"]],
     [[0, clockTexture("AOS", "000:12:40", "HR  MIN  SEC")]]);
 
   // Back: the glass-fronted viewing room, raised behind the last row.
@@ -426,6 +435,25 @@ async function start() {
   // Profile, operator side toward +z: base and desk, a sloped strip of buttons, an upright face with two CRTs,
   // then a sloped green vent grille and a flat cap. Per seat: drawers under the desk and a chair.
   const stations = new Map();   // station id -> { seat position, lamp material }
+  const dskyPoint = new THREE.Vector3();   // where the DSKY sits, in world space
+  // Its face: gray case, the lamp panel at the left, the green display at the right, the keypad below.
+  const dskyTexture = canvasTexture(240, 272, (ctx, w, h) => {
+    ctx.fillStyle = "#8d9394"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#2a2d2e"; ctx.fillRect(10, 10, w - 20, 130);
+    for (let row = 0; row < 7; row += 1) {
+      for (let column = 0; column < 2; column += 1) {
+        ctx.fillStyle = (row + column) % 3 === 0 ? "#e8d9a8" : "#d9dcd2";
+        ctx.fillRect(18 + column * 52, 16 + row * 17, 46, 12);
+      }
+    }
+    ctx.fillStyle = "#0d1a0d"; ctx.fillRect(126, 16, 98, 118);
+    ctx.fillStyle = "#a6f25c";
+    for (let line = 0; line < 5; line += 1) ctx.fillRect(134, 24 + line * 22, line < 2 ? 36 : 82, 12);
+    ctx.fillStyle = "#c9ccc6";
+    for (let row = 0; row < 3; row += 1) {
+      for (let column = 0; column < 7; column += 1) ctx.fillRect(14 + column * 31, 152 + row * 38, 26, 30);
+    }
+  });
   const pickable = [];
 
   function chairAt(group, x) {
@@ -519,6 +547,16 @@ async function start() {
       [0.18, 0.38, 0.57].forEach((y) => group.add(at(box(0.16, 0.025, 0.02, materials.handle), pedestalX, y, 0.46)));
       chairAt(group, x + 0.12);
 
+      if (call === "FLIGHT" && dskyPanel) {
+        // The DSKY, standing on the right of the desk and tilted back toward the chair.
+        const unit = at(box(0.3, 0.34, 0.06, flat(0xffffff, dskyTexture)), x + 0.5, 0.92, 0.12);
+        unit.rotation.x = -0.45;
+        unit.userData.dsky = true;
+        group.add(unit);
+        pickable.push(unit);
+        group.updateMatrixWorld(true);
+        dskyPoint.copy(unit.getWorldPosition(new THREE.Vector3()));
+      }
       // Position name on top, lit amber where a station holds projects.
       group.add(at(plane(0.52, 0.13, glow(placardTexture(call, interactive))), x, 1.555, -0.36));
       if (interactive) {
@@ -579,30 +617,37 @@ async function start() {
   // The title shot: square-on to the big screen from behind the front rows, so the consoles sit below it.
   // About: pushed in until both center screens fill the width. Both are fitted to the window's shape.
   const halfFov = Math.tan((camera.fov * Math.PI) / 360);
+  // Screens in one call lie in one wall section, so they share a plane: corners are top-left, top-right,
+  // bottom-right, bottom-left, and the normal points into the room.
   function screenBox(names) {
-    const corners = names.flatMap((name) => screenCorners.get(name));
-    const min = new THREE.Vector3(Infinity, Infinity, Infinity);
-    const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
-    corners.forEach((corner) => { min.min(corner); max.max(corner); });
-    return { center: min.clone().add(max).multiplyScalar(0.5), width: max.x - min.x, height: max.y - min.y };
+    const corners = names.map((name) => screenCorners.get(name));
+    const topLeft = corners[0][0];
+    const topRight = corners[corners.length - 1][1];
+    const bottomLeft = corners[0][3];
+    const across = topRight.clone().sub(topLeft);
+    const down = bottomLeft.clone().sub(topLeft);
+    const center = topLeft.clone().addScaledVector(across, 0.5).addScaledVector(down, 0.5);
+    const normal = down.clone().cross(across).normalize();
+    return { center, normal, width: across.length(), height: down.length() };
   }
   function wallPose(names, widthShare, heightShare, lift, tilt) {
     const aspect = Math.max(stage.clientWidth, 1) / Math.max(stage.clientHeight, 1);
-    const { center, width, height } = screenBox(names);
-    const distance = Math.max(width / (widthShare * 2 * halfFov * aspect), height / (heightShare * 2 * halfFov));
-    const z = Math.min(center.z + distance, INSIDE.max.z);
-    return {
-      position: new THREE.Vector3(center.x, center.y + lift, z),
-      target: new THREE.Vector3(center.x, center.y + lift - tilt, center.z),
-      shift: 0,
-    };
+    const { center, normal, width, height } = screenBox(names);
+    const wanted = Math.max(width / (widthShare * 2 * halfFov * aspect), height / (heightShare * 2 * halfFov));
+    const room = distanceToWalls(center.clone().addScaledVector(normal, 0.2), normal) + 0.2;
+    const distance = Math.min(wanted, room);
+    const position = center.clone().addScaledVector(normal, distance);
+    position.y += lift;
+    return { position, target: new THREE.Vector3(center.x, center.y + lift - tilt, center.z), shift: 0 };
   }
   const titlePose = () => wallPose(["main"], 0.48, 0.3, 0.9, 1.7);
   // Wide windows fit both center screens (About and the portrait); squarer ones give About the whole width.
   const aboutPose = () => (stage.clientWidth / Math.max(stage.clientHeight, 1) >= 1.5
     ? wallPose(["main", "side"], 0.94, 0.7, 0.12, 0.12)
     : wallPose(["main"], 0.96, 0.7, 0.12, 0.12));
-  const poseForMode = (name) => (name === "title" ? titlePose() : name === "about" ? aboutPose() : orbitPose());
+  const homelabPose = () => wallPose(["wingA", "wingB"], 0.88, 0.6, 0.12, 0.12);
+  const WALL_POSES = { title: () => titlePose(), about: () => aboutPose(), homelab: () => homelabPose() };
+  const poseForMode = (name) => (WALL_POSES[name] ? WALL_POSES[name]() : orbitPose());
 
   const home = orbitPose();
   const view = { position: home.position.clone(), target: home.target.clone(), shift: 0 };
@@ -628,6 +673,17 @@ async function start() {
     renderer.render(scene, camera);
     placeTags();
     placeWalls();
+    placeDskyTag();
+  }
+
+  function placeDskyTag() {
+    if (!dskyTag) return;
+    corner.copy(dskyPoint).project(camera);
+    const x = (corner.x * 0.5 + 0.5) * size.width;
+    const y = (-corner.y * 0.5 + 0.5) * size.height;
+    const visible = mode === "projects" && !current && corner.z < 1 && x > 0 && x < size.width && y > size.top + 30 && y < size.height;
+    dskyTag.hidden = !visible;
+    dskyTag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 
   const corner = new THREE.Vector3();
@@ -762,6 +818,7 @@ async function start() {
 
   function open(id, { instant = false, focus = true } = {}) {
     if (!stations.has(id)) return;
+    closeDsky({ returnFocus: false });
     current = id;
     panels.forEach((panel, key) => { panel.hidden = key !== id; });
     tags.forEach((tag, key) => tag.setAttribute("aria-expanded", String(key === id)));
@@ -805,8 +862,10 @@ async function start() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (drawer?.classList.contains("open")) closeDrawer();
+    if (dskyPanel && !dskyPanel.hidden) closeDsky();
+    else if (drawer?.classList.contains("open")) closeDrawer();
     else if (current) close();
+    else if (mode === "about" || mode === "homelab") setMode("title", { push: true });
   });
 
   // ---------- "All projects": the list as a drawer at the left ----------
@@ -884,12 +943,14 @@ async function start() {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const canvas = renderer.domElement;
+  // A station id, "dsky" for the DSKY on the FLIGHT desk (which wins over FLIGHT's own target), or null.
   function stationUnder(event) {
     const bounds = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickable, false)[0];
-    return hit ? hit.object.userData.station : null;
+    const hits = raycaster.intersectObjects(pickable, false);
+    if (hits.some((hit) => hit.object.userData.dsky)) return "dsky";
+    return hits[0] ? hits[0].object.userData.station : null;
   }
 
   let press = null;   // set while a pointer is down; a press that moves more than a few pixels is a drag, not a click
@@ -911,8 +972,9 @@ async function start() {
         return;
       }
     }
-    const id = stationUnder(event);
-    canvas.classList.toggle("pointing", Boolean(id));
+    const under = stationUnder(event);
+    canvas.classList.toggle("pointing", Boolean(under) && mode === "projects");
+    const id = under === "dsky" ? null : under;
     if (id !== hovered) { hovered = id; paintHighlights(); }
   });
   function release(event) {
@@ -922,7 +984,9 @@ async function start() {
     canvas.classList.remove("dragging");
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
-      if (id && id !== current) {
+      if (id === "dsky") {
+        if (mode === "projects") openDsky();
+      } else if (id && id !== current) {
         if (mode !== "projects") setMode("projects", { push: true });
         open(id);
       }
@@ -934,21 +998,43 @@ async function start() {
 
   // ---------- views: the title shot, About, and the consoles ----------
   const mastheadLinks = [...document.querySelectorAll(".masthead a")];
-  const PATHS = { title: "/", about: "/#about", projects: "/projects/" };
-  const TITLES = { title: document.title.replace(/^Projects · /, ""), about: null, projects: null };
-  TITLES.about = TITLES.title;
-  TITLES.projects = `Projects · ${TITLES.title}`;
+  const PATHS = { title: "/", about: "/#about", homelab: "/#homelab", projects: "/projects/" };
+  const siteTitle = document.title.replace(/^Projects · /, "");
+  const TITLES = { title: siteTitle, about: `About · ${siteTitle}`, homelab: `Homelab · ${siteTitle}`, projects: `Projects · ${siteTitle}` };
   function modeFromLocation() {
     if (window.location.pathname.startsWith("/projects")) return "projects";
-    return window.location.hash === "#about" ? "about" : "title";
+    if (window.location.hash === "#about") return "about";
+    return window.location.hash === "#homelab" ? "homelab" : "title";
   }
+  // Masthead and wall links that the room answers in place. The full /homelab/ page stays a page; only the
+  // masthead's Homelab link flies to the wall screens (which link on to the full tour).
   function modeForLink(link) {
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin) return null;
     if (url.pathname === "/projects/") return "projects";
-    if (url.pathname === "/") return url.hash === "#about" ? "about" : "title";
+    if (url.pathname === "/homelab/" && link.closest(".masthead")) return "homelab";
+    if (url.pathname === "/") return { "#about": "about", "#homelab": "homelab" }[url.hash] || "title";
     return null;
   }
+  function openDsky() {
+    if (!dskyPanel) return;
+    dskyPanel.hidden = false;
+    dskyTag.setAttribute("aria-expanded", "true");
+    stage.classList.add("dsky-open");
+    dskyPanel.querySelector(".dsky")?.dispatchEvent(new CustomEvent("dsky:open"));
+    dskyPanel.focus({ preventScroll: true });
+    requestRender();
+  }
+  function closeDsky({ returnFocus = true } = {}) {
+    if (!dskyPanel || dskyPanel.hidden) return;
+    dskyPanel.hidden = true;
+    dskyTag.setAttribute("aria-expanded", "false");
+    stage.classList.remove("dsky-open");
+    if (returnFocus && !dskyTag.hidden) dskyTag.focus({ preventScroll: true });
+    requestRender();
+  }
+  dskyTag?.addEventListener("click", () => (dskyPanel.hidden ? openDsky() : closeDsky()));
+  dskyPanel?.querySelector(".dsky-close").addEventListener("click", () => closeDsky());
   function setMode(next, { instant = false, push = false } = {}) {
     if (next !== "projects" && current) {
       current = null;
@@ -958,6 +1044,7 @@ async function start() {
       paintHighlights();
     }
     if (next !== "projects" && drawer?.classList.contains("open")) closeDrawer({ returnFocus: false });
+    closeDsky({ returnFocus: false });
     mode = next;
     stage.dataset.mode = next;
     wallViews.forEach((element) => { element.hidden = element.dataset.view !== next; });
@@ -969,7 +1056,7 @@ async function start() {
     document.title = TITLES[next];
     if (push) history.pushState({ mode: next }, "", PATHS[next]);
     flyTo(poseForMode(next), instant);
-    if (next === "about" && !instant) section.querySelector(".wall-about")?.focus({ preventScroll: true });
+    if (!instant) section.querySelector({ about: ".wall-about", homelab: ".wall-homelab" }[next] || "none")?.focus({ preventScroll: true });
   }
   document.querySelectorAll(".masthead a, .wall-cta a").forEach((link) => link.addEventListener("click", (event) => {
     const next = modeForLink(link);
@@ -1019,8 +1106,12 @@ async function start() {
 
   // ---------- go ----------
   section.hidden = false;
+  wallScreens.forEach((element) => element.classList.add("boot-move"));
   setActive(true);
   setMode(modeFromLocation(), { instant: true });
+  document.documentElement.classList.remove("mocr-booting");
+  setTimeout(() => document.documentElement.classList.add("mocr-live"), 30);   // after the first frame is drawn
+  setTimeout(() => wallScreens.forEach((element) => element.classList.remove("boot-move")), 1200);
   // /projects/#scribe opens scribe's console; #station-capcom links from before still work.
   const hash = decodeURIComponent(window.location.hash.slice(1));
   const linked = [...panels.values()].find((panel) => panel.dataset.project === hash)?.dataset.station
