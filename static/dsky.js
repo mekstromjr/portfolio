@@ -1,4 +1,4 @@
-// The home page DSKY. Without this script it is a static readout with its keys disabled.
+// The DSKY on Mission Control's FLIGHT console. Without this script it is a static readout with its keys disabled.
 // Verb/noun entry follows the real Block II DSKY: VERB, two digits, NOUN, two digits, ENTR.
 // Real codes kept: V35 (lamp test) and V16 N36 (clock). V06 N01 is this site's own: the homelab readout.
 // Anything else lights OPR ERR, as the real one did; RSET clears it.
@@ -199,6 +199,8 @@
     button.addEventListener("click", () => press(button.dataset.key));
   });
 
-  // On every load: the V35 lamp test, then the homelab readout.
+  // On every load: the V35 lamp test, then the homelab readout. In Mission Control the DSKY sits on the FLIGHT
+  // console and runs the test again each time it is opened.
   lampTest();
+  dsky.addEventListener("dsky:open", () => { if (!lampTestTimer) lampTest(); });
 })();

@@ -35,7 +35,7 @@ STATIONS = [
     {"id": "retro", "call": "RETRO", "title": "Retrofire Officer", "project": "ripper",
      "job": "Planned the burns that brought a crew home safely, including every abort.",
      "why": "It brings a family's movies home before the discs give out."},
-    {"id": "fido", "call": "FIDO", "title": "Flight Dynamics Officer", "project": "mekchess",
+    {"id": "fdo", "call": "FDO", "title": "Flight Dynamics Officer", "project": "mekchess",
      "job": "Planned the trajectory and every maneuver, working out where the spacecraft would be long before it got there.",
      "why": "Chess engines plan many moves ahead too, just with less fuel at stake."},
     {"id": "guido", "call": "GUIDO", "title": "Guidance Officer", "project": "pocket-agc",
@@ -69,6 +69,84 @@ STATIONS = [
      "job": "The voice of Mission Control for the public, giving live commentary to the press and television.",
      "why": "PAO spoke to the public. Long Odds is played by a room full of them."},
 ]
+
+
+# The Apollo set is Apollo 13's third TV transmission, GET 055:14 to 055:46:30. What each position's two console
+# monitors showed, from two research passes (portfolio review section 17; static/apollo/SOURCES.md). Console tubes
+# were monochrome, light on dark (photo S70-35139, taken during this broadcast).
+#   kind  "format": a computer display by number and title (Apollo 13 display format list, earlyspaceflight.nl);
+#         "image": a reproduction of the actual display; "table": a data table whose title the record doesn't give;
+#         "tv": the spacecraft television (channel 60 that evening, per the number under the wall screen);
+#         "guide": the TV GUIDE, display 1 on channel 40; "idle": a tube on no picture; "sites": NETWORK's site
+#         status; "range": PAO's range readout.
+#   About a third of the consoles carry the feed, as in S69-26301 and S70-35139, and never two side by side in a bank:
+#   no photo shows neighbours both on it.
+#   basis "documented": a source shows it at this moment; "named": a source names this display at this position
+#         on Apollo 13 but not at this moment; "typical": the record is silent, so a display that fits the job then.
+#   dead  the lunar module was powered down, so its pages carried no live data.
+#   crew  who was on console (Apollo 13 Review Board, Appendix B: the White Team), only where the record is clear.
+CONSOLE_DISPLAYS = {
+    "BOOSTER": {"crew": None, "note": "After translunar injection the console went to experiment support staff; the record names no one for this shift.",
+                "monitors": [{"kind": "guide", "basis": "typical"}, {"kind": "tv", "basis": "typical"}]},
+    "RETRO": {"crew": "B. T. Spencer", "monitors": [
+        {"kind": "format", "number": "0363", "title": "RETURN-TO-EARTH DIGITALS", "basis": "typical"},
+        {"kind": "format", "number": "0362", "title": "ABORT SCAN TABLE", "basis": "typical"}]},
+    "FDO": {"crew": "W. M. Stoval", "monitors": [
+        {"kind": "format", "number": "0047", "title": "MISSION PLAN TABLE", "basis": "typical"},
+        {"kind": "format", "number": "1598", "title": "TRANSLUNAR MIDCOURSE", "basis": "typical"}]},
+    "GUIDO": {"crew": "W. E. Fenner", "monitors": [
+        {"kind": "format", "number": "0267", "title": "CSM DSKY AND STATE BUFFER MONITOR", "basis": "typical"},
+        {"kind": "tv", "basis": "typical"}]},
+    "SURGEON": {"crew": "W. R. Hawkins", "note": "Heart traces were on the console's own cardioscope, not on these monitors.", "monitors": [
+        {"kind": "format", "number": "1700", "title": "CDR BIOLOGICAL/ENVIRONMENTAL 1", "basis": "typical"},
+        {"kind": "format", "number": "1706", "title": "LMP BIOLOGICAL/ENVIRONMENTAL 1", "basis": "typical"}]},
+    "CAPCOM": {"crew": "Jack Lousma", "note": "Lousma talked the crew through the camera settings during the broadcast.", "monitors": [
+        {"kind": "tv", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+    "EECOM": {"crew": "Sy Liebergot", "note": "Both displays are from the Apollo 13 Review Board report, as they stood at GET 055:46:53, the moment the broadcast ended. Eight minutes later the oxygen tank readings on the right-hand one went wrong.", "monitors": [
+        {"kind": "image", "number": "0518", "title": "CSM EPS HIGH DENSITY", "src": "apollo/eecom-0518.webp", "basis": "documented"},
+        {"kind": "image", "number": "0613", "title": "CSM ECS-CRYO TAB", "src": "apollo/eecom-0613.webp", "basis": "documented"}]},
+    "GNC": {"crew": "B. N. Willoughby", "note": "At 055:14 Houston asked the crew to switch off two of the four thruster quads.", "monitors": [
+        {"kind": "format", "number": "0864", "title": "CSM SM RCS CONSUMABLES QD A-C1", "basis": "typical"},
+        {"kind": "format", "number": "0683", "title": "CSM GNC PRIMARY TAB", "basis": "typical"}]},
+    "TELMU": {"crew": "R. H. Heselmeyer", "note": "The lunar module was powered down, so its pages carried no live data; the broadcast itself came from inside it.", "monitors": [
+        {"kind": "format", "number": "1001", "title": "LM EECOM R/T DIGITALS", "basis": "typical", "dead": True},
+        {"kind": "tv", "basis": "typical"}]},
+    "CONTROL": {"crew": "L. W. Strimple", "note": "The lunar module was powered down, so its pages carried no live data.", "monitors": [
+        {"kind": "format", "number": "1139", "title": "LM GNC SUMMARY 1 PAGE 1", "basis": "typical", "dead": True},
+        {"kind": "idle", "basis": "typical"}]},
+    "INCO": {"crew": None, "note": "INCO ran the high-gain antenna and the TV link; Goldstone's 210-foot dish received this broadcast.", "monitors": [
+        {"kind": "format", "number": "1475", "title": "LM LOOK ANGLE DISPLAY", "basis": "named"},
+        {"kind": "tv", "basis": "typical"}]},
+    "O&P": {"crew": None, "note": "O&P chose what went on the big screens, from the channels on the TV GUIDE.", "monitors": [
+        {"kind": "guide", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+    "AFLIGHT": {"crew": None, "monitors": [
+        {"kind": "format", "number": "0047", "title": "MISSION PLAN TABLE", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+    "FLIGHT": {"crew": "Gene Kranz", "note": "In photo S70-35139, taken during this broadcast, Kranz watches the big screen; his own left tube carries a dense table and the right one is idle.", "monitors": [
+        {"kind": "table", "basis": "documented"}, {"kind": "idle", "basis": "documented"}]},
+    "FAO": {"crew": None, "note": "FAO had just read the pre-sleep checklist changes to the crew.", "monitors": [
+        {"kind": "format", "number": "1597", "title": "SKELETON FLIGHT PLAN TABLE", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+    "NETWORK": {"crew": None, "note": "Site status from Goddard was kept on a display piped to the room by TV.", "monitors": [
+        {"kind": "sites", "basis": "named"}, {"kind": "tv", "basis": "typical"}]},
+    "PAO": {"crew": None, "note": "The Apollo Control commentary read range and velocity off a digital display: 175,000 nautical miles at 055:21.", "monitors": [
+        {"kind": "range", "basis": "named"}, {"kind": "tv", "basis": "typical"}]},
+    "DFO": {"crew": None, "note": "Photos of the management seats show desks and phones; whether they had monitors isn't clear.", "monitors": [
+        {"kind": "idle", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+    "HQ": {"crew": None, "note": "Photos of the management seats show desks and phones; whether they had monitors isn't clear.", "monitors": [
+        {"kind": "idle", "basis": "typical"}, {"kind": "tv", "basis": "typical"}]},
+    "DOD": {"crew": None, "note": "The DOD seat coordinated the recovery forces; its red phone called the Navy at splashdown.", "monitors": [
+        {"kind": "idle", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+}
+
+BASIS_TEXT = {"documented": "documented at this moment", "named": "named for this position on Apollo 13", "typical": "typical; the record is silent"}
+
+
+def display_label(monitor: dict) -> str:
+    """How one monitor is described on an open console's screen."""
+    names = {"tv": "Spacecraft television, channel 60", "guide": "TV GUIDE, display 1 on channel 40",
+             "idle": "No picture", "table": "A data table (title not legible in the photo)",
+             "sites": "Ground network site status", "range": "Range and velocity readout"}
+    name = names.get(monitor["kind"]) or f"{monitor['number']}  {monitor['title']}"
+    return f"{name} ({BASIS_TEXT[monitor['basis']]})"
 
 
 PAGES = {
@@ -168,10 +246,12 @@ def load() -> dict:
             for key, (label, blurb) in PROJECT_GROUPS.items()
         ],
         "stations": STATIONS,
+        "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),
         "year": dt.date.today().year,
         "built": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d"),
+        "built_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
     }
 
 
@@ -192,6 +272,7 @@ def env() -> Environment:
         lstrip_blocks=True,
     )
     e.filters["md"] = lambda s: markdown.markdown(s or "")
+    e.filters["display_label"] = display_label
     e.globals["asset"] = asset_url
     return e
 

@@ -1,95 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Projects · {{ site.name }}{% endblock %}
 {% block description %}Infrastructure, archival pipelines, and applications built for real users. Source on a self-hosted GitLab, mirrored to GitHub.{% endblock %}
-{% block scripts %}<script type="module" src="{{ asset('mocr.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('dsky.js') }}" defer></script><script type="module" src="{{ asset('mocr.js') }}"></script>{% endblock %}
 {% block nav_extra %}<button type="button" class="list-toggle" aria-expanded="false" aria-controls="all-projects" hidden>All projects</button>{% endblock %}
 {% block content %}
 {% set by_slug = {} %}{% for p in projects %}{% set _ = by_slug.update({p.slug: p}) %}{% endfor %}
-{% set station_of = {} %}{% for s in stations %}{% set _ = station_of.update({s.project: s.id}) %}{% endfor %}
-{# Mission Control: a full-window 3D room drawn by static/mocr.js. It stays hidden without WebGL or on narrow screens,
-   and the list below is then the page. With the room running, the list becomes the "All projects" drawer. #}
-<section class="mocr" id="mission-control" aria-label="Mission Control" hidden>
-  <div class="mocr-stage">
-    <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
-    <div class="mocr-foot">
-      <p class="mocr-hint">Drag to look around. Pick a project to take its seat.</p>
-      <p class="mocr-key"><span data-status="live">Live</span><span data-status="in-progress">In progress</span></p>
-    </div>
-    <button type="button" class="mocr-reset" hidden>Reset view</button>
-    <div class="mocr-tags" role="group" aria-label="Projects in the room">
-      {% for s in stations %}{% set p = by_slug[s.project] %}
-      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-pitch">
-        <span class="mocr-tag-leader" aria-hidden="true"></span><span class="mocr-tag-ring" aria-hidden="true"></span>
-        <span class="mocr-tag-label"><span class="mocr-tag-name">{{ p.short }}</span><span class="mocr-tag-pitch" id="tag-{{ s.id }}-pitch">{{ p.pitch }}</span></span>
-      </button>
-      {% endfor %}
-    </div>
-    {% for s in stations %}{% set p = by_slug[s.project] %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
-      <button type="button" class="mocr-back">Back to the room</button>
-      <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
-      <h2 id="station-{{ s.id }}-title">{{ p.name }}</h2>
-      <p class="mocr-seat">At <span class="mocr-seat-call">{{ s.call }}</span>
-        <button type="button" class="mocr-info" aria-expanded="false" aria-controls="station-{{ s.id }}-about"><span aria-hidden="true">i</span><span class="visually-hidden">About the {{ s.title }} console</span></button></p>
-      <div class="mocr-about" id="station-{{ s.id }}-about" hidden>
-        <p class="mocr-about-title">{{ s.call }}: {{ s.title }}</p>
-        <p>{{ s.job }}</p>
-        <p class="mocr-about-why">{{ s.why }}</p>
-      </div>
-      {% for shot in p.shots %}
-      <figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>
-      {% endfor %}
-      <p class="mocr-pitch">{{ p.pitch }}</p>
-      <p>{{ p.summary }}</p>
-      {% if p.highlights %}
-      <ul class="ticks">
-        {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
-      </ul>
-      {% endif %}
-      {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
-      <p class="mocr-links">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
-    </section>
-    {% endfor %}
-  </div>
-</section>
+{% set room_mode = "projects" %}{% include "_mocr_room.html" %}
 
-<div class="catalog-wrap" id="all-projects" aria-labelledby="all-projects-title">
-  <div class="catalog-bar">
-    <h1 class="display" id="all-projects-title">Projects</h1>
-    <button type="button" class="catalog-close" hidden>Close</button>
-  </div>
-  {# Shown when the room can't run here; static/mocr.js picks the wording. #}
-  <p class="mocr-note" role="note" hidden></p>
-  <noscript><p class="mocr-note" role="note">This page is also a 3D model of Apollo's Mission Control, with each project at its own console. It needs JavaScript, so here's the list instead.</p></noscript>
-  {% for group in project_groups if group.projects %}
-  <section class="catalog-group">
-    <div class="catalog-head">
-      <h2>{{ group.label }}</h2>
-      <p class="muted">{{ group.blurb }}</p>
-    </div>
-    <ul class="catalog">
-      {% for p in group.projects %}
-      <li class="project catalog-item" id="{{ p.slug }}" data-status="{{ p.status }}" data-station="{{ station_of[p.slug] }}">
-        <div class="project-head">
-          <span class="stamp">{{ p.status_label }}</span>
-          <span class="since mono">since {{ p.since }}</span>
-        </div>
-        {% if p.shots %}<img class="project-thumb" src="{{ p.shots[0].thumb }}" alt="{{ p.shots[0].alt }}" width="480" height="300" loading="lazy" decoding="async">{% endif %}
-        <h3><a href="#{{ p.slug }}">{{ p.name }}</a></h3>
-        <p class="pitch">{{ p.pitch }}</p>
-        <p>{{ p.summary }}</p>
-        {% if p.highlights %}
-        <ul class="ticks">
-          {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
-        </ul>
-        {% endif %}
-        {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
-        <p class="catalog-source mono">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
-  <p class="catalog-credit muted">The room is Mission Operations Control Room 2 in Houston, as it was for the lunar landings. Each project sits at the console whose job it most resembles. Some resemblances are more of a stretch than others.</p>
-</div>
+{% set catalog_heading = "h1" %}{% include "_catalog.html" %}
 {% endblock %}
