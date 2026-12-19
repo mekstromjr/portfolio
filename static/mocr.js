@@ -130,8 +130,10 @@ async function start() {
   const tags = new Map([...section.querySelectorAll(".mocr-tag")].map((tag) => [tag.dataset.station, tag]));
   const panels = new Map([...section.querySelectorAll(".mocr-panel")].map((panel) => [panel.dataset.station, panel]));
   // The front screens' own views, in the Apollo set only: what each shows during the broadcast.
-  const screenPanels = new Map([...section.querySelectorAll(".screen-panel")].map((panel) => [panel.dataset.screen, panel]));
-  let screenOpen = null;   // the name of the front screen the camera is at, in the Apollo set
+  // Three spots on the front wall, the same in both sets: the left wing's pair, the center screen, the right wing's pair.
+  const screenPanels = new Map([...section.querySelectorAll(".screen-panel")].map((panel) => [panel.dataset.group, panel]));
+  const SCREEN_GROUP = { wingL1: "left", wingL2: "left", main: "center", side: "right", wingA: "right" };
+  let screenOpen = null;   // the front-wall group the camera is at, in the Apollo set
   let screenView = "about";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wallScreens = new Map([...section.querySelectorAll(".wall-screen")].map((element) => [element.dataset.screen, element]));
@@ -1308,8 +1310,10 @@ async function start() {
   const titlePose = () => { Object.assign(orbit, ORBIT_HOME); return orbitPose(); };
   // About fills the center screen; the portrait is part of it.
   const aboutPose = () => wallPose(["main"], 0.96, 0.7, 0.12, 0.12);
-  const homelabPose = () => wallPose(["wingA"], 0.6, 0.72, 0.1, 0.1);
+  const homelabPose = () => wallPose(["side", "wingA"], 0.88, 0.6, 0.12, 0.12);
   const resumePose = () => wallPose(["wingL1", "wingL2"], 0.88, 0.6, 0.12, 0.12);
+  // The same three camera spots serve both sets: Résumé / About / Homelab in Personal, the screens' views in Apollo.
+  const WALL_SPOTS = { left: () => resumePose(), center: () => aboutPose(), right: () => homelabPose() };
   const WALL_POSES = { title: () => titlePose(), about: () => aboutPose(), homelab: () => homelabPose(), resume: () => resumePose() };
   const poseForMode = (name) => (WALL_POSES[name] ? WALL_POSES[name]() : orbitPose());
 
@@ -1425,11 +1429,12 @@ async function start() {
       tag.classList.toggle("offscreen", !visible);
     });
     if (screenOpen) {
-      const about = screenPanels.get(screenOpen).querySelector(".screen-about");
-      const corners = screenCorners.get(screenOpen);
-      const onScreen = layOver(about, corners, 600);
-      about.classList.toggle("behind", !onScreen);
-      if (onScreen) about.style.clipPath = visiblePart(corners);
+      screenPanels.get(screenOpen).querySelectorAll(".screen-about").forEach((about) => {
+        const corners = screenCorners.get(about.dataset.screen);
+        const onScreen = layOver(about, corners, 600);
+        about.classList.toggle("behind", !onScreen);
+        if (onScreen) about.style.clipPath = visiblePart(corners);
+      });
     }
     if (dskyOpen) {
       const onScreen = layOver(dskyFace, dskyCorners, 520);
@@ -1561,7 +1566,7 @@ async function start() {
     requestRender();
   }
   function openScreen(name, { instant = false } = {}) {
-    if (screenSet !== "apollo" || !screenPanels.has(name)) return;
+    if (screenSet !== "apollo" || !screenPanels.has(name)) return;   // name: left, center or right
     closeDsky({ returnFocus: false, fly: false });
     screenOpen = name;
     stage.classList.add("docked");
@@ -1569,7 +1574,7 @@ async function start() {
     applyScreenView();
     history.replaceState(null, "", `#screen-${name}`);
     paintHighlights();
-    flyTo(wallPose([name], name === "main" ? 0.86 : 0.62, 0.72, 0.1, 0.08), instant);
+    flyTo(WALL_SPOTS[name](), instant);
     screenPanels.get(name).focus({ preventScroll: true });
   }
   function closeScreen({ fly = true } = {}) {
@@ -1775,7 +1780,7 @@ async function start() {
         if (inRoom() && !current) openDsky();
       } else if (id?.startsWith("screen:")) {
         // The Apollo set has the screens' own views; the Personal set goes to the page each screen carries.
-        if (inRoom() && !current && screenSet === "apollo") openScreen(id.slice(7));
+        if (inRoom() && !current && screenSet === "apollo") openScreen(SCREEN_GROUP[id.slice(7)]);
         else if (inRoom() && !current) setMode(SCREEN_VIEWS[id.slice(7)], { push: true });
       } else if (id && id !== current && openable(id)) {
         if (mode !== "projects") setMode("projects", { push: true });
@@ -1952,9 +1957,9 @@ async function start() {
     const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station
       || (panels.has(slug) ? slug : null);
     if (next === "projects" && station) open(station, { focus: false });
-    else if (next === "projects" && slug.startsWith("screen-") && screenPanels.has(slug.slice(7))) {
+    else if (next === "projects" && slug.startsWith("screen-") && screenPanels.has(SCREEN_GROUP[slug.slice(7)] || slug.slice(7))) {
       if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
-      openScreen(slug.slice(7));
+      openScreen(SCREEN_GROUP[slug.slice(7)] || slug.slice(7));
     }
   });
   document.addEventListener("visibilitychange", () => setFeeds());
@@ -2044,9 +2049,11 @@ async function start() {
     || (panels.has(hash) && !panels.get(hash).dataset.project ? hash : null)   // a position: open in the Apollo set
     || (hash.startsWith("station-") ? hash.slice(8) : null);
   if (linked && !panels.get(linked)?.dataset.project && screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
-  if (hash.startsWith("screen-") && screenPanels.has(hash.slice(7))) {
+  // #screen-left / -center / -right; a single screen's name (#screen-main) opens its group.
+  const screenGroup = SCREEN_GROUP[hash.slice(7)] || hash.slice(7);
+  if (hash.startsWith("screen-") && screenPanels.has(screenGroup)) {
     if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
-    openScreen(hash.slice(7), { instant: true });
+    openScreen(screenGroup, { instant: true });
   } else if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
   else paintHighlights();
   return { setActive };

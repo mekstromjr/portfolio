@@ -259,18 +259,21 @@
     {% endfor %}
     {# The front screens in the Apollo set: picked, the camera goes to the screen and this text is laid over it; the
        switch hides it to show the screen alone. static/mocr.js places .screen-about every frame. #}
-    {% for sc in apollo_screens %}
-    <section class="screen-panel" id="screen-{{ sc.id }}" data-screen="{{ sc.id }}" aria-label="{{ sc.title }}" tabindex="-1" hidden>
-      <div class="screen-about">
+    {% set sc_by = {} %}{% for sc in apollo_screens %}{% set _ = sc_by.update({sc.id: sc}) %}{% endfor %}
+    {% for group, label, ids in [("left", "Left wing", ["wingL1", "wingL2"]), ("center", "Center", ["main"]), ("right", "Right wing", ["side", "wingA"])] %}
+    <section class="screen-panel" id="screen-{{ group }}" data-group="{{ group }}" data-screens="{{ ids|join(' ') }}" aria-label="{{ label }} screens" tabindex="-1" hidden>
+      {% for id in ids %}{% set sc = sc_by[id] %}
+      <div class="screen-about" data-screen="{{ id }}">
         <p class="crt-call">{{ sc.kicker }}</p>
         <p class="crt-title">{{ sc.title }}</p>
         {% for para in sc.body %}<p>{{ para }}</p>{% endfor %}
         {% if sc.source %}<p class="screen-source">Sources: {{ sc.source }}</p>{% endif %}
       </div>
-      <div class="console-view" role="group" aria-label="Show this screen as">
+      {% endfor %}
+      <div class="console-view" role="group" aria-label="Show these screens as">
         <button type="button" class="screen-back console-view-back">Back to the room</button>
-        <button type="button" data-screen-view="about" aria-pressed="true">About this screen</button>
-        <button type="button" data-screen-view="screen" aria-pressed="false">The screen</button>
+        <button type="button" data-screen-view="about" aria-pressed="true">About {{ "this screen" if ids|length == 1 else "these screens" }}</button>
+        <button type="button" data-screen-view="screen" aria-pressed="false">The {{ "screen" if ids|length == 1 else "screens" }}</button>
       </div>
     </section>
     {% endfor %}

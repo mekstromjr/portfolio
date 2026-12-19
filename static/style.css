@@ -436,7 +436,7 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
   padding: .4rem .6rem .45rem; font: 500 .95rem/1.25 var(--silk); letter-spacing: .01em; color: var(--paper-soft); text-align: left;
   background: rgba(23, 27, 31, .9); border: 1px solid var(--line); border-radius: 4px; visibility: hidden; pointer-events: none; }
 .mocr-tag-tip strong { display: block; color: var(--line-hot); font-weight: 600; }
-.mocr-stage[data-screens="mine"] .mocr-tag-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-tag-tip [data-set="mine"] { display: none; }
+.mocr[data-screens="mine"] .mocr-tag-tip [data-set="apollo"], .mocr[data-screens="apollo"] .mocr-tag-tip [data-set="mine"] { display: none; }
 
 /* The open console: one project, floating at the right below the masthead, with an "i" for its position. */
 .mocr-panel { position: absolute; top: 5rem; right: .75rem; bottom: .75rem; width: min(25rem, 40%); overflow-y: auto; padding: 1.1rem 1.25rem 1.3rem;
@@ -640,7 +640,8 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
   background: rgba(23, 27, 31, .94); border: 1px solid rgba(255, 154, 60, .6); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
   opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; }
 .wall-clock:hover .wall-clock-tip, .wall-clock:focus-visible .wall-clock-tip { opacity: 1; visibility: visible; }
-.mocr-stage[data-screens="mine"] .wall-clock-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .wall-clock-tip [data-set="mine"] { display: none; }
+/* .mocr, not .mocr-stage: the clock buttons sit outside the stage, so the stage rule never matched them. */
+.mocr[data-screens="mine"] .wall-clock-tip [data-set="apollo"], .mocr[data-screens="apollo"] .wall-clock-tip [data-set="mine"] { display: none; }
 
 /* The screen set toggle, bottom right; Reset view moves above it. */
 .room-controls { position: absolute; right: .9rem; bottom: .8rem; display: flex; align-items: center; gap: .5rem; z-index: 3; }
@@ -778,5 +779,5 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .mocr[data-screens="apollo"] .wall-screen { cursor: default; }
 .mocr[data-screens="mine"] .dsky-panel [data-set="apollo"], .mocr[data-screens="apollo"] .dsky-panel [data-set="mine"] { display: none; }
 /* The 10x10 screens hold half the text of the 10x20 one. */
-.screen-panel:not([data-screen="main"]) .screen-about { padding: calc(var(--h) * .06) calc(var(--h) * .065); font-size: calc(var(--h) * .029); }
-.screen-panel:not([data-screen="main"]) .screen-about .crt-title { font-size: 1.7em; }
+.screen-about:not([data-screen="main"]) { padding: calc(var(--h) * .06) calc(var(--h) * .065); font-size: calc(var(--h) * .029); }
+.screen-about:not([data-screen="main"]) .crt-title { font-size: 1.7em; }
