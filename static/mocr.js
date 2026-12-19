@@ -448,6 +448,24 @@ async function start() {
         ctx.strokeStyle = "rgba(150, 210, 220, .5)"; ctx.strokeRect(map.left + 0.5, map.top + 0.5, mapWidth - 1, map.bottom - map.top - 1);
         ctx.fillStyle = "rgba(200, 230, 235, .7)"; ctx.font = `500 10px ${SANS}`; ctx.textBaseline = "middle";
         [60, 30, 0, -30, -60].forEach((lat) => ctx.fillText(String(Math.abs(lat)), 6, latToY(lat)));
+        // Acquisition circles: where each station could see a spacecraft in the parking orbit (about 100 n mi up)
+        // above its horizon, an arc of acos(R / (R + h)) from the station, about 13.6 degrees. Each circle is
+        // walked on the sphere and projected, so it stretches toward the poles as the real ones did.
+        const REACH = Math.acos(6378 / (6378 + 185));
+        ctx.strokeStyle = "rgba(190, 235, 240, .5)"; ctx.lineWidth = 1;
+        tiled(() => STATIONS.forEach(([, lat, lon]) => {
+          const phi = lat * Math.PI / 180;
+          ctx.beginPath();
+          for (let step = 0; step <= 72; step += 1) {
+            const bearing = (step / 72) * 2 * Math.PI;
+            const pointLat = Math.asin(Math.sin(phi) * Math.cos(REACH) + Math.cos(phi) * Math.sin(REACH) * Math.cos(bearing));
+            const pointLon = lon + Math.atan2(Math.sin(bearing) * Math.sin(REACH) * Math.cos(phi),
+              Math.cos(REACH) - Math.sin(phi) * Math.sin(pointLat)) * 180 / Math.PI;   // unwrapped: the map is tiled
+            const x = lonToX(pointLon); const y = latToY(pointLat * 180 / Math.PI);
+            if (step) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          }
+          ctx.stroke();
+        }));
         // Ground tracks, warm white with a glow, as on the screen in the photo.
         tiled(() => glowLine("#ffe2bd", 1.4, 8, () => {
           ctx.beginPath();
