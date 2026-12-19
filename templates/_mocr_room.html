@@ -36,7 +36,6 @@
         <h2>About me</h2>
         <div class="wall-columns">
           {{ site.short|md|safe }}
-          <ul class="facts">{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
           <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}<a href="/resume/">Résumé</a></p>
         </div>
         </div>
@@ -66,11 +65,7 @@
     </div>
     <div class="wall-screen wall-wing-l2" data-screen="wingL2">
       <div class="wall-view wall-resume-more" data-view="resume" tabindex="-1" hidden>
-        {# Now leads the zoomed-in screen, with its links, so they can be reached and clicked. #}
-        <p class="wall-screen-title">Now</p>
-        <ul class="wall-now-list">{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
-        <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
-        <p class="wall-screen-title wall-screen-title-next">Education</p>
+        <p class="wall-screen-title">Education</p>
         <p class="wall-resume-line"><span class="wall-role">{{ site.education.degree }}</span>, {{ site.education.school }} <span class="wall-when">{{ site.education.when }}</span></p>
         <p class="wall-screen-title wall-screen-title-next">Skills</p>
         <dl class="wall-skills">
