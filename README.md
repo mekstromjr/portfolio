@@ -74,7 +74,7 @@ Report, and the Apollo 13 Review Board report.
 
 The code (Python, templates, JavaScript and CSS) is under the [MIT licence](LICENSE).
 
-These are mine and not covered by it, all rights reserved: the site's text in `content/` and `VOICE.md`, my photo
+These are mine and not covered by it, all rights reserved: the site's text in `content/`, my photo
 and résumé (`static/michael.jpg`, `static/Michael-Ekstrom-Resume.pdf`), the project screenshots in `static/shots/`
 and the 3D-printing timelapses in `static/feed/`.
 
