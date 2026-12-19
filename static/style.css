@@ -430,6 +430,10 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
    bottom left (static/mocr.js); the tag itself stays invisible except as a keyboard focus ring. */
 .mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot); }
 .mocr-tag:focus-visible { outline: none; }
+/* The front screens' keyboard buttons: the canvas keeps the pointer (drag to look), focus outlines the screens. */
+.screen-tag { pointer-events: none; }
+.mocr[data-screens="mine"] .screen-tag [data-set="apollo"], .mocr[data-screens="apollo"] .screen-tag [data-set="mine"] { display: none; }
+.screen-tag:focus-visible { box-shadow: inset 0 0 0 2px var(--amber), 0 0 0 2px rgba(23, 27, 31, .7); }
 .mocr-hint { max-width: min(34rem, calc(100vw - 20rem)); line-height: 1.25 !important; }
 .mocr-hint.pointing strong { color: var(--line-hot); font-weight: 600; margin-right: .3em; }
 .mocr-tag-tip { position: absolute; left: 50%; top: calc(100% + .45rem); transform: translateX(-50%); width: max-content; max-width: 16rem;

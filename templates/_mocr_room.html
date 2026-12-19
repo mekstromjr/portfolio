@@ -13,7 +13,39 @@
 <script type="application/json" id="console-displays">{{ console_displays|tojson }}</script>
 <section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-cores="{{ site.scale.groups[0]['items'][1][0] }}" data-services="{{ site.scale.groups[1]['items'][2][0] }}" data-tickets="{{ site.scale.groups[2]['items'][0][0] }}"{% if commits %} data-commits="{{ '{:,}'.format(commits.total) }}"{% endif %} data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" data-built="{{ built_at }}" hidden>
   <div class="mocr-stage">
-    <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
+    <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther. Tab moves through the consoles, the front screens and the DSKY; Escape comes back."></div>
+    {# Keyboard order: the 3D view, then what it holds (consoles, front screens, the DSKY), then the wall text and clocks. #}
+    {% set sc_by = {} %}{% for sc in apollo_screens %}{% set _ = sc_by.update({sc.id: sc}) %}{% endfor %}
+    {# One button per lit console, laid over its name plate by static/mocr.js; hover or focus shows what is there. #}
+    <div class="mocr-tags" role="group" aria-label="Consoles in the room">
+      {% for s in stations %}{% set p = by_slug[s.project] %}
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
+        <span class="visually-hidden">{{ p.name }}, at {{ s.call }}</span>
+        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip">
+          <span data-set="mine"><strong>{{ p.short }}</strong> {{ p.pitch }}</span>
+          <span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span>
+        </span>
+      </button>
+      {% endfor %}
+      {% for s in apollo_only %}
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-apollo-only aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
+        <span class="visually-hidden">{{ s.call }}, {{ s.title }}</span>
+        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip"><span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span></span>
+      </button>
+      {% endfor %}
+    </div>
+    {# One button per group of front screens, laid over the screens by static/mocr.js (keyboard only: the canvas takes
+       the pointer). Focus lights the screens and shows their caption, like hovering them. #}
+    {% set mine_screens = {"left": "The résumé, on the left screens", "center": "About me, on the center screen", "right": "The homelab, on the right screens"} %}
+    <div class="mocr-tags mocr-screen-tags" role="group" aria-label="Front screens">
+      {% for group, label, ids in [("left", "Left wing", ["wingL1", "wingL2"]), ("center", "Center", ["main"]), ("right", "Right wing", ["side", "wingA"])] %}
+      <button type="button" class="mocr-tag screen-tag" data-screen-group="{{ group }}" data-screen="{{ ids[0] }}" aria-controls="screen-{{ group }}"><span class="visually-hidden"><span data-set="mine">{{ mine_screens[group] }}</span><span data-set="apollo">{{ label }} {{ "screen" if ids|length == 1 else "screens" }}: {% for id in ids %}{{ sc_by[id].title }}{% if not loop.last %}; {% endif %}{% endfor %}</span></span></button>
+      {% endfor %}
+    </div>
+    {# The DSKY sits on the FLIGHT console; this button is its tag in the consoles view, and opens it. #}
+    {# The DSKY lies on the GUIDO desk. Opened, the camera looks down on it and the working DSKY below is laid onto
+       the unit's face (static/mocr.js moves .dsky into .dsky-face); the caption keeps the placard and the way back. #}
+    <button type="button" class="dsky-tag" aria-controls="dsky-panel" aria-expanded="false"><span class="visually-hidden">Open the DSKY on the GUIDO console</span></button>
     <div class="mocr-foot">
       <p class="mocr-hint">Drag to look around. Pick a lit console or a front screen for a closer look.</p>
       <p class="mocr-key"><span data-status="live">Live</span><span data-status="in-progress">In progress</span></p>
@@ -164,10 +196,6 @@
         <button type="button" data-set="apollo" aria-pressed="false">Apollo</button>
       </div>
     </div>
-    {# The DSKY sits on the FLIGHT console; this button is its tag in the consoles view, and opens it. #}
-    {# The DSKY lies on the GUIDO desk. Opened, the camera looks down on it and the working DSKY below is laid onto
-       the unit's face (static/mocr.js moves .dsky into .dsky-face); the caption keeps the placard and the way back. #}
-    <button type="button" class="dsky-tag" aria-controls="dsky-panel" aria-expanded="false"><span class="visually-hidden">Open the DSKY on the GUIDO console</span></button>
     <div class="dsky-face" hidden></div>
     <section class="dsky-panel" id="dsky-panel" aria-label="Apollo Guidance Computer DSKY" tabindex="-1" hidden>
       <div class="dsky-wrap" data-noun="01" data-section="{{ dsky_section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
@@ -180,24 +208,6 @@
         </details>
       </div>
     </section>
-    {# One button per lit console, laid over its name plate by static/mocr.js; hover or focus shows what is there. #}
-    <div class="mocr-tags" role="group" aria-label="Consoles in the room">
-      {% for s in stations %}{% set p = by_slug[s.project] %}
-      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-status="{{ p.status }}" aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
-        <span class="visually-hidden">{{ p.name }}, at {{ s.call }}</span>
-        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip">
-          <span data-set="mine"><strong>{{ p.short }}</strong> {{ p.pitch }}</span>
-          <span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span>
-        </span>
-      </button>
-      {% endfor %}
-      {% for s in apollo_only %}
-      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-apollo-only aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
-        <span class="visually-hidden">{{ s.call }}, {{ s.title }}</span>
-        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip"><span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span></span>
-      </button>
-      {% endfor %}
-    </div>
     {# The Apollo half of a console panel: the position on the left tube, its two monitors during the broadcast on
        the right. Shared by the project stations and the positions that hold no project. #}
     {% macro apollo_left(s) %}{% set desk = console_displays[s.call] %}
@@ -275,7 +285,6 @@
     {% endfor %}
     {# The front screens in the Apollo set: picked, the camera goes to the screen and this text is laid over it; the
        switch hides it to show the screen alone. static/mocr.js places .screen-about every frame. #}
-    {% set sc_by = {} %}{% for sc in apollo_screens %}{% set _ = sc_by.update({sc.id: sc}) %}{% endfor %}
     {% for group, label, ids in [("left", "Left wing", ["wingL1", "wingL2"]), ("center", "Center", ["main"]), ("right", "Right wing", ["side", "wingA"])] %}
     <section class="screen-panel" id="screen-{{ group }}" data-group="{{ group }}" data-screens="{{ ids|join(' ') }}" aria-label="{{ label }} screens" tabindex="-1" hidden>
       {% for id in ids %}{% set sc = sc_by[id] %}
