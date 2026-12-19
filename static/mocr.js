@@ -85,7 +85,7 @@ const ROWS = [
 // Meters. The five screens are 10 ft (3.05 m) tall and 60 ft (18.3 m) across, their bottom edge about 4 ft
 // (1.2 m) above the trench floor, with the clock band above; the room is sized around them. Room width, depth and
 // ceiling height are not documented anywhere reachable, so they are fitted to the screens and the photos.
-const ROOM = { left: -10.4, right: 10.9, front: -8.6, wingLeft: -5.7, wingRight: -6.6, glass: 6.3, ceiling: 6.0 };
+const ROOM = { left: -10.4, right: 10.4, front: -8.6, wingLeft: -5.7, wingRight: -5.7, glass: 6.3, ceiling: 6.0 };   // mirror-symmetric, as the front wall is
 const VIEWING = { floor: 2.4, back: 10.2 };
 const SCREEN = { bottom: 1.2, height: 3.05 };
 const CLOCK = { y: 4.85, height: 0.55, width: 1.85 };
@@ -328,8 +328,8 @@ async function start() {
   const tvVideo = broadcast.video;
   const tvFeed = broadcast.texture;
   const setBroadcast = broadcast.set;
-  // The Personal set's feed: 3D printing timelapses from the printer's own camera (static/feed/), on the screen
-  // beside the center one and on one tube of a few consoles that hold no project, never two side by side.
+  // The Personal set's feed: 3D printing timelapses from the printer's own camera (static/feed/), on the inner
+  // right-wing screen and on one tube of a few consoles that hold no project, never two side by side.
   const prints = videoFeed("/static/feed/prints-tv.mp4", "/static/feed/prints-tv-poster.webp", 320, 240);
   const PRINTS_ON = new Set(["BOOSTER", "GNC", "CONTROL", "AFLIGHT", "DFO", "DOD"]);
   const broadcastSeconds = () => Math.floor(tvVideo.currentTime || 0);
@@ -733,7 +733,7 @@ async function start() {
         screenMeshes.push(mesh);
         parts.add(mesh);
         // A frame around each screen, filling half of the gap on each side, so two screens side by side read as
-        // two (the 10x20 plotting display and the 10x10 beside it, dark during the Apollo broadcast, especially).
+        // two (on the wings, where two 10x10 screens stand side by side).
         const FRAME = 0.05;
         [[w + 2 * FRAME, FRAME, center, SCREEN.bottom + SCREEN.height + FRAME / 2],
           [w + 2 * FRAME, FRAME, center, SCREEN.bottom - FRAME / 2],
@@ -760,15 +760,15 @@ async function start() {
         .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
     });
   }
-  const centerLeft = -4.4;
-  const centerRight = 5.6;
-  // Five screens, as in MOCR 2: two 10x10 ft on the left wing, the 10x20 ft plotting display and a 10x10 beside it
-  // in the center, one 10x10 on the right wing. Nine clock panels above them.
+  // The front wall is symmetric, as in the photos: two 10x10 ft screens on each angled wing and the 10x20 ft
+  // plotting display alone on the flat center. Nine clock panels above them, three over each section.
+  const centerLeft = -3.3;
+  const centerRight = 3.3;
   const W = SCREEN.height;   // a 10x10 ft screen is as wide as it is tall
-  wallSection(ROOM.left, ROOM.wingLeft, centerLeft, ROOM.front, [[W, "wingL1"], [W, "wingL2"]], [[-1.55, "gmt"], [1.55, "clock2"]]);
-  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[2 * W, "main"], [W, "side"]],
-    [[-4.0, "clock3"], [-2.0, "pods"], [0, "clock5"], [2.0, "mrs"], [4.0, "clock7"]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA", Infinity]], [[-1.0, "build"], [1.0, "clock9"]]);
+  const wingClocks = (ids) => [[-2.35, ids[0]], [0, ids[1]], [2.35, ids[2]]];
+  wallSection(ROOM.left, ROOM.wingLeft, centerLeft, ROOM.front, [[W, "wingL1"], [W, "wingL2"]], wingClocks(["gmt", "clock2", "clock3"]));
+  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[2 * W, "main"]], [[-2.1, "pods"], [0, "clock5"], [2.1, "mrs"]]);
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "side"], [W, "wingA"]], wingClocks(["clock7", "build", "clock9"]));
   drawClocks();
 
   // Back: the glass-fronted viewing room, raised behind the last row.
@@ -1306,10 +1306,8 @@ async function start() {
   }
   // The landing view is the overview: the whole room from the back corner, the name on the big screen.
   const titlePose = () => { Object.assign(orbit, ORBIT_HOME); return orbitPose(); };
-  // Wide windows fit both center screens (About and the portrait); squarer ones give About the whole width.
-  const aboutPose = () => (stage.clientWidth / Math.max(stage.clientHeight, 1) >= 1.5
-    ? wallPose(["main", "side"], 0.94, 0.7, 0.12, 0.12)
-    : wallPose(["main"], 0.96, 0.7, 0.12, 0.12));
+  // About fills the center screen; the portrait is part of it.
+  const aboutPose = () => wallPose(["main"], 0.96, 0.7, 0.12, 0.12);
   const homelabPose = () => wallPose(["wingA"], 0.6, 0.72, 0.1, 0.1);
   const resumePose = () => wallPose(["wingL1", "wingL2"], 0.88, 0.6, 0.12, 0.12);
   const WALL_POSES = { title: () => titlePose(), about: () => aboutPose(), homelab: () => homelabPose(), resume: () => resumePose() };
@@ -1771,7 +1769,7 @@ async function start() {
     canvas.classList.remove("dragging");
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
-      const SCREEN_VIEWS = { main: "about", side: "about", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
+      const SCREEN_VIEWS = { main: "about", side: "homelab", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
       if (dskyOpen || screenOpen) return;
       if (id === "dsky") {
         if (inRoom() && !current) openDsky();
@@ -1836,7 +1834,7 @@ async function start() {
   section.querySelector(".room-intro")?.addEventListener("click", () => showIntro(15000));
   // The screen set: "mine" lays the HTML screens over the glass; "apollo" puts the Apollo 11 set on the glass. The
   // screens the camera is pushed into (About, Homelab) always show mine.
-  const FOCUSED = { about: ["main", "side"], homelab: ["wingA"], resume: ["wingL1", "wingL2"] };
+  const FOCUSED = { about: ["main"], homelab: ["wingA"], resume: ["wingL1", "wingL2"] };
   // Each feed plays only while its set is up and the room is on screen.
   function setFeeds() {
     const live = roomActive && !document.hidden;
