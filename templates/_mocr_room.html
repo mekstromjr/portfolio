@@ -11,7 +11,7 @@
 {# Mission Control: a full-window 3D room drawn by static/mocr.js. It stays hidden without WebGL or on narrow screens,
    and the list below is then the page. With the room running, the list becomes the "All projects" drawer. #}
 <script type="application/json" id="console-displays">{{ console_displays|tojson }}</script>
-<section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" data-built="{{ built_at }}" hidden>
+<section class="mocr" id="mission-control" aria-label="Mission Control" data-mode="{{ room_mode }}" data-pods="{{ site.scale.groups[1]['items'][0][0] }}" data-cores="{{ site.scale.groups[0]['items'][1][0] }}" data-services="{{ site.scale.groups[1]['items'][2][0] }}" data-tickets="{{ site.scale.groups[2]['items'][0][0] }}"{% if commits %} data-commits="{{ '{:,}'.format(commits.total) }}"{% endif %} data-mrs="{{ site.scale.groups[2]['items'][2][0] }}" data-built="{{ built_at }}" hidden>
   <div class="mocr-stage">
     <div class="mocr-canvas" tabindex="0" role="group" aria-roledescription="3D view" aria-label="Mission Control room. Drag, or use the arrow keys, to look around; plus and minus move closer or farther."></div>
     <div class="mocr-foot">
@@ -112,6 +112,11 @@
       ("mrs", "Merge requests merged across every meklab repository, counted " ~ site.scale.as_of ~ ".",
               "Time to loss of signal. In lunar orbit the command module went behind the Moon once every two-hour orbit and was out of contact with Houston for about 45 minutes."),
       ("build", "Time since this version of the site was built and published, in days, hours and minutes.", ""),
+      ("clock2", "The time in Salt Lake City right now, where the lab is.", ""),
+      ("clock3", "Commits across every meklab repository since January 2026, counted when this version was built.", ""),
+      ("clock5", "HTTPS services the cluster serves, counted " ~ site.scale.as_of ~ ".", ""),
+      ("clock7", "Tickets completed in the lab's issue tracker, counted " ~ site.scale.as_of ~ ".", ""),
+      ("clock9", "CPU cores across the Proxmox cluster, counted " ~ site.scale.as_of ~ ".", ""),
     ] %}
     {% for id, mine, apollo in clocks %}
     <button type="button" class="wall-clock" data-clock="{{ id }}" aria-describedby="clock-{{ id }}-tip"><span class="visually-hidden">About this clock</span>

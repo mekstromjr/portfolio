@@ -523,6 +523,13 @@ async function start() {
     return `${String(Math.floor(minutes / 1440)).padStart(3, "0")}:${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
   }
   // GMT as the real wall clock showed it: day of the year, then hours, minutes and seconds.
+  // Salt Lake City's time, through the browser's own zone data (the label follows daylight saving).
+  const LOCAL = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  function localNow() {
+    return LOCAL.format(new Date());
+  }
+  const ZONE = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", timeZoneName: "short" });
+  const localZone = () => ZONE.formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value || "MT";
   function gmtNow() {
     const now = new Date();
     const dayOfYear = Math.floor((now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86400000);
@@ -540,6 +547,11 @@ async function start() {
     pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", hourClock(BROADCAST.getStart + broadcastSeconds()), "HR  MIN  SEC"] },
     mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => null },
     build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => null },
+    clock2: { mine: () => [localZone(), localNow(), "HR  MIN  SEC  SALT LAKE CITY"], apollo: () => null },
+    clock3: { mine: () => ["COMMITS", section.dataset.commits || "", "SINCE JANUARY 2026"], apollo: () => null },
+    clock5: { mine: () => ["HTTPS", section.dataset.services || "", "SERVICES IN THE CLUSTER"], apollo: () => null },
+    clock7: { mine: () => ["TICKETS", section.dataset.tickets || "", "COMPLETED"], apollo: () => null },
+    clock9: { mine: () => ["CORES", section.dataset.cores || "", "IN THE PROXMOX CLUSTER"], apollo: () => null },
   };
   const clockTextures = new Map();
   function drawClocks() {
