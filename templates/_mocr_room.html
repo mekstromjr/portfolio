@@ -137,6 +137,10 @@
       <p>This is my site, built into the room: each lit console holds one of my projects, and the big screens hold the rest. Flip the switch at the bottom right to see the room the way the flight controllers did.</p>
       <button type="button" class="room-card-close">Look around</button>
     </section>
+    <div class="room-turn" role="status" hidden>
+      <p>For the best view, turn your phone sideways.</p>
+      <button type="button" class="room-turn-close" aria-label="Dismiss">&times;</button>
+    </div>
     <div class="room-controls">
       {# The room pages hide the footer, so its "Updated" line sits here. #}
       <span class="room-updated">Updated {{ updated }}</span>

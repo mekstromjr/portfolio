@@ -1,8 +1,7 @@
 // Mission Control for / and /projects/: a blocky 3D model of Apollo's Mission Operations Control Room 2, drawn with Three.js.
-// The room fills the window. It stays hidden without JavaScript, without WebGL, or on narrow screens, and the project
-// list is then the page, with a note saying how to see the room; with the room running, that list becomes the
-// "All projects" drawer. Three.js loads only when the room starts, so phones held upright never download it.
-// Turning a phone sideways (or widening a window) starts the room; narrowing again returns to the list.
+// The room fills the window, phones included. It stays hidden without JavaScript or WebGL, and the project list is
+// then the page, with a note saying why; with the room running, that list becomes the "All projects" drawer.
+// A phone held upright gets the room too, with a notice (dismissible) that it reads best turned sideways.
 // Rendering happens on demand (camera moves, drags, hover, resize, the one-second wall clock), never in an idle loop.
 // Four views share the room: "title" (the home page: the name on the big front screen), "about" (pushed in to
 // that screen, with About laid over it), "homelab" (the right wing's two screens) and "projects" (the consoles).
@@ -11,7 +10,8 @@
 // Wall screens carry one of two sets, switched by a toggle: "mine" (HTML laid over them) or "apollo" (drawn).
 
 const section = document.querySelector(".mocr");
-const WIDE_ENOUGH = "(min-width: 46rem)";   // same breakpoint the catalog headings use
+// Narrow and upright, as a phone held upright: the room still runs, with a notice suggesting landscape.
+const UPRIGHT_PHONE = "(max-width: 46rem) and (orientation: portrait)";
 
 function webglAvailable() {
   try {
@@ -23,10 +23,7 @@ function webglAvailable() {
 }
 
 const note = document.querySelector(".mocr-note");
-const wide = window.matchMedia(WIDE_ENOUGH);
 const NOTES = {
-  narrow: "This page is also a 3D model of Apollo's Mission Control, with each project at its own console. It needs a "
-    + "wider screen than this one. Turning your phone sideways usually does it, or open the page on a computer.",
   unavailable: "This page is also a 3D model of Apollo's Mission Control, with each project at its own console. Your "
     + "browser couldn't start the 3D view this time, so here's the list. A recent Chrome, Safari or Firefox should show the room.",
 };
@@ -57,19 +54,31 @@ if (section) {
   if (!webglAvailable()) {
     showNote("unavailable");
   } else {
-    if (wide.matches) launch();
-    else showNote("narrow");
-    wide.addEventListener("change", async () => {
-      if (wide.matches) {
-        showNote(null);
-        if (room) (await room)?.setActive(true);
-        else launch();
-      } else {
-        showNote("narrow");
-        (await room)?.setActive(false);
-      }
-    });
+    launch();
+    turnNotice();
   }
+}
+
+// "For the best view, turn your phone sideways": while a phone is held upright, until it is turned or closed.
+function turnNotice() {
+  const notice = document.querySelector(".room-turn");
+  if (!notice) return;
+  const KEY = "meklab-turn-notice";
+  const upright = window.matchMedia(UPRIGHT_PHONE);
+  let closed = false;
+  try { closed = localStorage.getItem(KEY) === "closed"; } catch { /* storage blocked: shown each visit */ }
+  const close = () => {
+    closed = true;
+    notice.hidden = true;
+    try { localStorage.setItem(KEY, "closed"); } catch { /* this visit only */ }
+  };
+  const update = () => {
+    if (!upright.matches && !notice.hidden) close();   // turned sideways: it did its job
+    notice.hidden = closed || !upright.matches;
+  };
+  notice.querySelector(".room-turn-close")?.addEventListener("click", close);
+  upright.addEventListener("change", update);
+  update();
 }
 
 // ---------- the room, in meters: x across (left to right facing the screens), y up, z toward the back ----------
@@ -150,7 +159,9 @@ async function start() {
   const inRoom = () => mode === "projects" || mode === "title";   // the room view: drag to look, consoles to open
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power", stencil: true });   // stencil: the hover halo
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Phones draw at a lower resolution than their screens, so older ones stay smooth.
+  const phone = Math.min(screen.width, screen.height) < 500;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, phone ? 1.5 : 2));
   renderer.setClearColor(COLOR.backdrop);
   mount.appendChild(renderer.domElement);
 
@@ -1260,7 +1271,10 @@ async function start() {
     center.y = (left[0].y + keys[3].y) / 2;
     const width = right[1].distanceTo(left[0]) + 0.1;
     const height = left[0].y - keys[3].y + 0.06;
-    return fitPose({ center, normal: new THREE.Vector3(0, 0, 1), width, height }, 0.96, 0.78, 0.04, 0.04);
+    // A tall window has to stand well back to fit both tubes across, which would put it inside the row behind; it
+    // rises instead and looks down over that row.
+    const tall = stage.clientWidth < stage.clientHeight;
+    return fitPose({ center, normal: new THREE.Vector3(0, 0, 1), width, height }, 0.96, 0.78, tall ? 1.9 : 0.04, tall ? 1.9 : 0.04);
   }
   // The DSKY: looking down on it from just in front of the chair, its face filling most of the window's height.
   function dskyPose() {
@@ -1279,7 +1293,9 @@ async function start() {
 
   // The title shot: square-on to the big screen from behind the front rows, so the consoles sit below it.
   // About: pushed in until both center screens fill the width. Both are fitted to the window's shape.
-  const halfFov = Math.tan((camera.fov * Math.PI) / 360);
+  // A window taller than it's wide gets a wider lens, so the room still fits across; the fitted shots read it live.
+  const fovFor = (aspect) => (aspect < 1 ? 72 : 52);
+  const halfFov = () => Math.tan((camera.fov * Math.PI) / 360);
   // Screens in one call lie in one wall section, so they share a plane: corners are top-left, top-right,
   // bottom-right, bottom-left, and the normal points into the room.
   function screenBox(names) {
@@ -1299,7 +1315,7 @@ async function start() {
   // The masthead covers the top of the window, so fitted shots aim a little low to center in what is left.
   function fitPose({ center, normal, width, height }, widthShare, heightShare, lift, tilt) {
     const aspect = Math.max(stage.clientWidth, 1) / Math.max(stage.clientHeight, 1);
-    const wanted = Math.max(width / (widthShare * 2 * halfFov * aspect), height / (heightShare * 2 * halfFov));
+    const wanted = Math.max(width / (widthShare * 2 * halfFov() * aspect), height / (heightShare * 2 * halfFov()));
     const room = distanceToWalls(center.clone().addScaledVector(normal, 0.2), normal) + 0.2;
     const distance = Math.min(wanted, room);
     const position = center.clone().addScaledVector(normal, distance);
@@ -1307,7 +1323,12 @@ async function start() {
     return { position, target: new THREE.Vector3(center.x, center.y + lift - tilt, center.z), shift: 0 };
   }
   // The landing view is the overview: the whole room from the back corner, the name on the big screen.
-  const titlePose = () => { Object.assign(orbit, ORBIT_HOME); return orbitPose(); };
+  // A tall window looks at the wall more squarely, so the name screen isn't cut off at the side.
+  const ORBIT_HOME_TALL = { azimuth: -0.12, elevation: 0.3, radius: 15 };
+  const titlePose = () => {
+    Object.assign(orbit, stage.clientWidth < stage.clientHeight ? ORBIT_HOME_TALL : ORBIT_HOME);
+    return orbitPose();
+  };
   // About fills the center screen; the portrait is part of it.
   const aboutPose = () => wallPose(["main"], 0.96, 0.7, 0.12, 0.12);
   const homelabPose = () => wallPose(["side", "wingA"], 0.88, 0.6, 0.12, 0.12);
@@ -1449,6 +1470,7 @@ async function start() {
     size.top = masthead ? masthead.getBoundingClientRect().bottom - stage.getBoundingClientRect().top : 0;
     renderer.setSize(size.width, size.height, false);
     camera.aspect = size.width / size.height;
+    camera.fov = fovFor(camera.aspect);
     camera.updateProjectionMatrix();
     if (!inRoom() && !tween) flyTo(poseForMode(mode), true);   // the wall shots are fitted to the window
     requestRender();
@@ -1565,7 +1587,10 @@ async function start() {
     });
     requestRender();
   }
-  function openScreen(name, { instant = false } = {}) {
+  // The same spot in each set: the Personal view for a front-wall group, and back.
+  const GROUP_MODE = { left: "resume", center: "about", right: "homelab" };
+  const MODE_GROUP = { resume: "left", about: "center", homelab: "right" };
+  function openScreen(name, { instant = false, fly = true } = {}) {
     if (screenSet !== "apollo" || !screenPanels.has(name)) return;   // name: left, center or right
     closeDsky({ returnFocus: false, fly: false });
     screenOpen = name;
@@ -1574,7 +1599,7 @@ async function start() {
     applyScreenView();
     history.replaceState(null, "", `#screen-${name}`);
     paintHighlights();
-    flyTo(WALL_SPOTS[name](), instant);
+    if (fly) flyTo(WALL_SPOTS[name](), instant);
     screenPanels.get(name).focus({ preventScroll: true });
   }
   function closeScreen({ fly = true } = {}) {
@@ -1584,7 +1609,10 @@ async function start() {
     stage.classList.remove("docked");
     history.replaceState(null, "", window.location.pathname + window.location.search);
     paintHighlights();
-    if (fly) flyTo(orbitPose());
+    if (!fly) return;
+    // Opened from a Personal view by switching sets: back to the room is back to the room, as from that view.
+    if (MODE_GROUP[mode]) setMode("title", { push: true });
+    else flyTo(orbitPose());
   }
   section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => closeScreen()));
   section.querySelectorAll("[data-screen-view]").forEach((button) => button.addEventListener("click", () => {
@@ -1740,13 +1768,36 @@ async function start() {
     return hits[0].object.userData.station || `screen:${hits[0].object.userData.screen}`;
   }
 
+  // Two fingers pinch the camera in and out, as the wheel does; a pinch is never a click or a drag.
+  const touches = new Map();
+  let pinchSpread = 0;
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touches.size === 2) { pinchSpread = spread(); press = null; canvas.classList.remove("dragging"); }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!touches.has(event.pointerId)) return;
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touches.size !== 2) return;
+    const now = spread();
+    if (!inRoom()) unlock();
+    moveOrbit({ radius: (pinchSpread - now) * 0.03 });
+    pinchSpread = now;
+  });
+  const lift = (event) => { touches.delete(event.pointerId); };
+  canvas.addEventListener("pointerup", lift);
+  canvas.addEventListener("pointercancel", lift);
+
   let press = null;   // set while a pointer is down; a press that moves more than a few pixels is a drag, not a click
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || touches.size > 1) return;
     press = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, dragging: false };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
+    if (touches.size > 1) return;   // pinching
     if (press) {
       if (!press.dragging && !current && !dskyOpen && !screenOpen && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
         press.dragging = true;
@@ -1847,7 +1898,8 @@ async function start() {
     prints.set(screenSet === "mine" && live);
   }
   function applyScreens() {
-    const focused = FOCUSED[mode] || [];
+    // The Personal views (About, Homelab, Résumé) show the Personal screens; in the Apollo set the same spots show Apollo's.
+    const focused = screenSet === "mine" ? FOCUSED[mode] || [] : [];
     stage.dataset.screens = screenSet;
     section.dataset.screens = screenSet;   // the console panels sit outside the stage
     screenMaterials.forEach((material, name) => {
@@ -1875,11 +1927,17 @@ async function start() {
     requestRender();
   }
   setButtons.forEach((button) => button.addEventListener("click", () => {
+    const atScreens = screenOpen;
     screenSet = button.dataset.set;
     try { localStorage.setItem(SET_KEY, screenSet); } catch { /* storage blocked: this visit only */ }
+    // At a front-wall spot the camera stays put; only what the screens show changes.
+    if (atScreens && screenSet !== "apollo") {
+      if (MODE_GROUP[mode]) { closeScreen({ fly: false }); history.replaceState(null, "", PATHS[mode]); }
+      else setMode(GROUP_MODE[atScreens], { push: true });   // the same spot, so the camera doesn't move
+    }
     applyScreens();
+    if (screenSet === "apollo" && MODE_GROUP[mode] && !screenOpen) openScreen(MODE_GROUP[mode], { fly: false });
     // Seated at a position that doesn't open in this set: back to the room. Otherwise the link follows the set.
-    if (screenOpen && screenSet !== "apollo") closeScreen();
     if (current && !openable(current)) close();
     else if (current) history.replaceState(null, "", `#${screenSet === "apollo" ? current : panels.get(current).dataset.project}`);
     paintHighlights();
