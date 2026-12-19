@@ -199,7 +199,47 @@ def commit_map() -> dict | None:
         + "".join(labels) + "".join(cells) + "</svg>"
     )
     return {"svg": svg, "total": snapshot["total"], "active_days": snapshot["active_days"], "since": f"{first:%B %Y}",
-            "levels": COMMIT_LEVELS}
+            "levels": COMMIT_LEVELS, "calendar": commit_calendar(snapshot, first, last)}
+
+
+def commit_calendar(snapshot: dict, first: dt.date, last: dt.date, per_row: int = 6) -> str:
+    """The same days as small month calendars (Monday first), six months to a row: a shape that fills the square
+    homelab screen in the 3D room, where the year-long strip would be a sliver."""
+    counts = snapshot["days"]
+    step = CELL + GAP
+    month_width = 7 * step - GAP
+    month_height = 16 + 6 * step - GAP
+    spacing = 16
+    months = []
+    month = first.replace(day=1)
+    while month <= last:
+        months.append(month)
+        month = (month + dt.timedelta(days=32)).replace(day=1)
+    parts = []
+    for index, start in enumerate(months):
+        left = (index % per_row) * (month_width + spacing)
+        top = (index // per_row) * (month_height + spacing)
+        parts.append(f'<text x="{left}" y="{top + 10}">{start:%b}</text>')
+        offset = start.weekday()
+        day = start
+        while day.month == start.month and day <= last:
+            slot = offset + day.day - 1
+            count = counts.get(day.isoformat(), 0) if day >= first else 0
+            level = sum(count >= threshold for threshold in COMMIT_LEVELS)
+            noun = "commit" if count == 1 else "commits"
+            parts.append(
+                f'<rect class="c{level}" x="{left + (slot % 7) * step}" y="{top + 16 + (slot // 7) * step}" '
+                f'width="{CELL}" height="{CELL}" rx="2"><title>{count} {noun} on {day:%b} {day.day}, {day.year}</title></rect>'
+            )
+            day += dt.timedelta(days=1)
+    rows = (len(months) + per_row - 1) // per_row
+    width = min(len(months), per_row) * (month_width + spacing) - spacing
+    height = rows * (month_height + spacing) - spacing
+    return (
+        f'<svg class="commit-calendar" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="{snapshot["total"]} commits on {snapshot["active_days"]} days since {first:%B %Y}, by month">'
+        + "".join(parts) + "</svg>"
+    )
 
 
 def timeline() -> list[dict]:

@@ -79,23 +79,27 @@
     </div>
     <div class="wall-screen wall-wing-a" data-screen="wingA">
       <div class="wall-view wall-homelab" tabindex="-1">
-        <h2>The homelab</h2>
-        <p class="wall-homelab-lede">A small datacenter in a basement server rack, run the way a platform team runs production.</p>
-        <div class="wall-scale">
+        <header class="wall-homelab-head">
+          <h2>The homelab</h2>
+          <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
+          <p class="wall-homelab-lede">A small datacenter in a basement server rack, run the way a platform team runs production.</p>
+        </header>
+        <div class="wall-figures">
           {% for group in site.scale.groups %}
-          <dl>
+          <dl class="wall-figure-row">
             <dt>{{ group.label }}</dt>
-            {% for figure, label in group['items'][:3] %}<dd><span>{{ figure }}</span> {{ label }}</dd>{% endfor %}
+            {% for figure, label in group['items'] %}<dd><span class="wall-figure">{{ figure }}</span><span class="wall-figure-label">{{ label }}</span></dd>{% endfor %}
           </dl>
           {% endfor %}
         </div>
         {% if commits %}
-        <p class="wall-commits-title">Every commit since {{ commits.since }}</p>
-        <div class="wall-commit-map">{{ commits.svg|safe }}</div>
-        <p class="wall-commits-note">{{ "{:,}".format(commits.total) }} commits on {{ commits.active_days }} days, across every repository in the lab.</p>
+        <div class="wall-commits">
+          <p class="wall-commits-title">Every commit since {{ commits.since }} <span>{{ "{:,}".format(commits.total) }} commits on {{ commits.active_days }} days</span></p>
+          <div class="wall-commit-map">{{ commits.calendar|safe }}</div>
+        </div>
         {% endif %}
-        <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
       </div>
+    </div>
     </div>
     {# The clocks above the screens: hover or focus one for what it shows, in either screen set. #}
     {% set clocks = [
