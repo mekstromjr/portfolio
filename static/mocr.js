@@ -620,6 +620,7 @@ async function start() {
     riser: flat(COLOR.riser),
     wall: flat(COLOR.wall),
     black: flat(COLOR.black),
+    screenFrame: flat(0x50565a),   // the brushed-metal trim around each wall screen
     sage: flat(COLOR.sage),
     sageDark: flat(COLOR.sageDark),
     grille: flat(0xffffff, grilleTexture),
@@ -701,6 +702,13 @@ async function start() {
       mesh.userData.screen = name;
       screenMeshes.push(mesh);
       group.add(mesh);
+      // A frame around each screen, filling half of the gap on each side, so two screens side by side read as two
+      // (the 10x20 plotting display and the 10x10 beside it, dark during the Apollo broadcast, especially).
+      const FRAME = 0.05;
+      [[width + 2 * FRAME, FRAME, x + width / 2, SCREEN.bottom + SCREEN.height + FRAME / 2],
+        [width + 2 * FRAME, FRAME, x + width / 2, SCREEN.bottom - FRAME / 2],
+        [FRAME, SCREEN.height, x - FRAME / 2, screenMid], [FRAME, SCREEN.height, x + width + FRAME / 2, screenMid]]
+        .forEach(([fw, fh, fx, fy]) => group.add(at(plane(fw, fh, materials.screenFrame), fx, fy, 0.086)));
       {
         const top = SCREEN.bottom + SCREEN.height;
         screenCorners.set(name, [[x, top], [x + width, top], [x + width, SCREEN.bottom], [x, SCREEN.bottom]]
