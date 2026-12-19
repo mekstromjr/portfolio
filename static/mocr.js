@@ -78,21 +78,26 @@ if (section) {
 const SEAT = 1.7;
 const ROWS = [
   { floor: 0.0, z: -4.0, banks: [[-4.4, ["BOOSTER", "RETRO"]], [0.0, ["FDO", "GUIDO"]]] },
-  { floor: 0.35, z: -1.4, banks: [[-4.4, ["SURGEON", "CAPCOM"]], [0.0, ["EECOM", "GNC", "TELMU", "CONTROL"]]] },
-  { floor: 0.7, z: 1.2, banks: [[-6.1, ["INCO", "O&P", "AFLIGHT"]], [0.0, ["FLIGHT"]], [2.7, ["FAO", "NETWORK"]]] },
-  { floor: 1.05, z: 3.8, banks: [[-1.7, ["PAO", "DFO"]], [2.7, ["HQ", "DOD"]]] },
+  { floor: 0.6, z: -1.2, banks: [[-4.4, ["SURGEON", "CAPCOM"]], [0.0, ["EECOM", "GNC", "TELMU", "CONTROL"]]] },
+  { floor: 1.2, z: 1.6, banks: [[-6.1, ["INCO", "O&P", "AFLIGHT"]], [0.0, ["FLIGHT"]], [2.7, ["FAO", "NETWORK"]]] },
+  { floor: 1.8, z: 4.4, banks: [[-1.7, ["PAO", "DFO"]], [2.7, ["HQ", "DOD"]]] },
 ];
-const ROOM = { left: -7.1, right: 7.8, front: -7.4, wing: -6.0, glass: 5.6, ceiling: 4.6 };
-const VIEWING = { floor: 1.6, back: 9.4 };
+// Meters. The five screens are 10 ft (3.05 m) tall and 60 ft (18.3 m) across, their bottom edge about 4 ft
+// (1.2 m) above the trench floor, with the clock band above; the room is sized around them. Room width, depth and
+// ceiling height are not documented anywhere reachable, so they are fitted to the screens and the photos.
+const ROOM = { left: -10.4, right: 10.9, front: -8.6, wingLeft: -5.7, wingRight: -6.6, glass: 6.3, ceiling: 6.0 };
+const VIEWING = { floor: 2.4, back: 10.2 };
+const SCREEN = { bottom: 1.2, height: 3.05 };
+const CLOCK = { y: 4.85, height: 0.55, width: 1.85 };
 
 const COLOR = {
   backdrop: 0x1f2429,
-  carpet: 0xa9a48f,
-  riser: 0x9c977f,
-  wall: 0xcfcabb,
-  sage: 0x7fa38c,
-  sageDark: 0x6a8b76,
-  face: 0xc5c9c1,
+  carpet: 0x9c9478,
+  riser: 0x8f8872,
+  wall: 0x9a957f,
+  sage: 0x5f7d63,
+  sageDark: 0x4c6650,
+  face: 0xaaaba0,
   desk: 0xdad9cf,
   bezel: 0x1c2023,
   handle: 0xd3d5cf,
@@ -255,94 +260,130 @@ async function start() {
       }));
     });
   }
-  // A photograph as the room's TV projection: grayscale, scanlined, darkened at the edges.
-  function tvTexture(url, w, h) {
-    const texture = darkGlass(w, h);
-    const image = new Image();
-    image.addEventListener("load", () => {
-      const ctx = texture.image.getContext("2d");
-      const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
-      ctx.filter = "grayscale(1) contrast(1.1)";
-      ctx.drawImage(image, (w - image.naturalWidth * scale) / 2, (h - image.naturalHeight * scale) / 2, image.naturalWidth * scale, image.naturalHeight * scale);
-      ctx.filter = "none";
-      ctx.fillStyle = "rgba(0, 0, 0, .22)";
-      for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
-      const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.7);
-      vignette.addColorStop(0, "rgba(0, 0, 0, 0)"); vignette.addColorStop(1, "rgba(0, 0, 0, .55)");
-      ctx.fillStyle = vignette; ctx.fillRect(0, 0, w, h);
-      texture.needsUpdate = true;
-      requestRender();
-    });
-    image.src = url;
-    return texture;
+  // The Apollo set is the evening of 13 April 1970 (Houston time): Apollo 13's third TV transmission, from inside
+  // the lunar module Aquarius, GET 055:14 to 055:46:30 (NASA SP-4029). The recording (static/apollo/SOURCES.md)
+  // starts at 02:27 GMT, day 104. One video feeds one canvas; the right wall screen and every console tuned to the
+  // TV channel show that canvas, so they are always on the same frame, like the room's closed-circuit TV.
+  const BROADCAST = { getStart: 55 * 3600 + 14 * 60, gmtStart: 104 * 86400 + 2 * 3600 + 27 * 60 };
+  const tvVideo = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "none" });
+  tvVideo.src = "/static/apollo/apollo13-tv.mp4";
+  const tvFeed = canvasTexture(320, 240, (ctx, w, h) => { ctx.fillStyle = "#050607"; ctx.fillRect(0, 0, w, h); });
+  const tvPoster = new Image();
+  function drawFeed(source) {
+    const ctx = tvFeed.image.getContext("2d");
+    const { width: w, height: h } = tvFeed.image;
+    ctx.drawImage(source, 0, 0, w, h);
+    ctx.fillStyle = "rgba(0, 0, 0, .18)";
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    tvFeed.needsUpdate = true;
   }
+  tvPoster.addEventListener("load", () => { if (tvVideo.paused) { drawFeed(tvPoster); requestRender(); } });
+  tvPoster.src = "/static/apollo/apollo13-tv-poster.webp";
+  let feedRunning = false;
+  function onFrame() {
+    if (!feedRunning) return;
+    drawFeed(tvVideo);
+    requestRender();
+    if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(onFrame);
+    else setTimeout(onFrame, 83);
+  }
+  function setBroadcast(on) {
+    if (on && !feedRunning) {
+      feedRunning = true;
+      tvVideo.play().then(() => { if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(onFrame); else onFrame(); })
+        .catch(() => { feedRunning = false; });   // autoplay refused: the poster frame stays up
+    } else if (!on && feedRunning) {
+      feedRunning = false;
+      tvVideo.pause();
+    }
+  }
+  const broadcastSeconds = () => Math.floor(tvVideo.currentTime || 0);
+  // Continents for the world map: Natural Earth 110m land (public domain), as [lon, lat] rings, drawn in once loaded.
+  const worldMap = { drawInto: null };
   const apolloTextures = {
-    wingL1: dataPage("APOLLO 11 · MISSION EVENTS", [
+    // L1 and L2: white pages, as in every color photo of the room. Events and crew from NASA SP-4029.
+    wingL1: dataPage("APOLLO 13 · MISSION EVENTS", [
       ["EVENT", "GET", "GMT"],
-      ["LIFTOFF", "000:00:00", "197:13:32:00"],
-      ["TRANSLUNAR INJECTION", "002:50:13", "197:16:22:13"],
-      ["LUNAR ORBIT INSERTION", "075:49:50", "200:17:21:50"],
-      ["LUNAR LANDING", "102:45:39", "201:20:17:39"],
-      ["FIRST STEP", "109:24:15", "202:02:56:15"],
-      ["LUNAR LIFTOFF", "124:22:00", "202:17:54:00"],
-      ["TRANSEARTH INJECTION", "135:23:42", "203:04:55:42"],
-      ["SPLASHDOWN", "195:18:35", "205:16:50:35"],
+      ["LIFTOFF", "000:00:00", "101:19:13:00"],
+      ["TRANSLUNAR INJECTION", "002:41:47", "101:21:54:47"],
+      ["CSM DOCKED WITH LM", "003:19:08", "101:22:32:08"],
+      ["CSM/LM EJECTED", "004:01:00", "101:23:14:00"],
+      ["MCC-2 TO HYBRID", "030:40:49", "103:01:53:49"],
+      ["TV TRANSMISSION", "055:14", "104:02:27"],
     ], [0, 230, 340]),
-    wingL2: canvasTexture(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#8a897f"; ctx.lineWidth = 1.2;
-      for (let radius = 34; radius < 190; radius += 34) { ctx.beginPath(); ctx.arc(w / 2, h / 2 + 12, radius, 0, Math.PI * 2); ctx.stroke(); }
-      for (let angle = 0; angle < Math.PI; angle += Math.PI / 6) {
-        ctx.beginPath(); ctx.moveTo(w / 2 - Math.cos(angle) * 180, h / 2 + 12 - Math.sin(angle) * 180);
-        ctx.lineTo(w / 2 + Math.cos(angle) * 180, h / 2 + 12 + Math.sin(angle) * 180); ctx.stroke();
-      }
-      ctx.fillStyle = "#b9b7ab"; ctx.beginPath(); ctx.arc(w / 2, h / 2 + 12, 64, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(w / 2, h / 2 + 12, 104, 90, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = INK; ctx.font = `600 22px ${SANS}`; ctx.textBaseline = "top";
-      ctx.fillText("LUNAR ORBIT", 22, 18);
-      ctx.font = `500 16px ${SANS}`; ctx.fillText("MOON  ·  CSM COLUMBIA AND LM EAGLE", 22, 46);
-    }),
-    // CENTER, the main plotting display: a dark grid, the lunar map's crater outlines in teal, the command
-    // module's ground track as an orange sine wave across them, and a white spotter symbol on the track.
+    wingL2: dataPage("APOLLO 13 · CREW AND SPACECRAFT", [
+      ["", "", ""],
+      ["COMMANDER", "JAMES A. LOVELL JR.", ""],
+      ["CM PILOT", "JOHN L. SWIGERT JR.", ""],
+      ["LM PILOT", "FRED W. HAISE JR.", ""],
+      ["COMMAND MODULE", "CSM-109 ODYSSEY", ""],
+      ["LUNAR MODULE", "LM-7 AQUARIUS", ""],
+      ["LAUNCH VEHICLE", "SATURN V SA-508", ""],
+      ["LANDING SITE", "FRA MAURO", ""],
+    ], [0, 190, 0]),
+    // CENTER, as in NASA photo S70-35139 during this broadcast: the "EARTH MOON TRANSIT" plot across the top (a long
+    // thin loop from Earth out toward the Moon, in thousands of nautical miles) over a Mercator world map with the
+    // tracks in orange. Continents come from static/apollo/world.json when it is there.
     main: canvasTexture(1024, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#0a1626"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(90, 190, 180, .35)"; ctx.lineWidth = 1;
-      for (let x = 32; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, h - 16); ctx.stroke(); }
-      for (let y = 16; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(w - 16, y); ctx.stroke(); }
-      ctx.strokeStyle = "#3fc2b0"; ctx.lineWidth = 1.6;
-      for (let crater = 0; crater < 230; crater += 1) {
-        ctx.beginPath();
-        ctx.arc(30 + random() * (w - 60), h * 0.3 + random() * h * 0.45, 3 + random() * 13, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = "#ff9a3c"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(16, 44); ctx.lineTo(w - 16, 44); ctx.stroke();
-      ctx.beginPath();
-      for (let x = 16; x <= w - 16; x += 4) {
-        const y = h * 0.52 + Math.sin((x / (w - 32)) * Math.PI * 2.2) * h * 0.18;
-        if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      const spotX = w * 0.62;
-      const spotY = h * 0.52 + Math.sin((spotX / (w - 32)) * Math.PI * 2.2) * h * 0.18;
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(spotX - 16, spotY); ctx.lineTo(spotX + 16, spotY); ctx.moveTo(spotX, spotY - 16); ctx.lineTo(spotX, spotY + 16); ctx.stroke();
-      ctx.fillStyle = "#cfe9e4"; ctx.font = `500 15px ${SANS}`; ctx.textBaseline = "top";
-      ["60", "40", "20", "0", "20", "40", "60"].forEach((label, index) => ctx.fillText(label, 26 + index * 160, h - 34));
+      ctx.fillStyle = "#04080c"; ctx.fillRect(0, 0, w, h);
+      // Transit plot: X from -20 to 200 thousand n mi, Y from -30 to 30.
+      const plot = { left: 60, right: w - 30, top: 28, bottom: 168 };
+      const px = (x) => plot.left + ((x + 20) / 220) * (plot.right - plot.left);
+      const py = (y) => plot.top + ((30 - y) / 60) * (plot.bottom - plot.top);
+      ctx.strokeStyle = "rgba(95, 200, 190, .3)"; ctx.lineWidth = 1;
+      for (let x = -20; x <= 200; x += 20) { ctx.beginPath(); ctx.moveTo(px(x), plot.top); ctx.lineTo(px(x), plot.bottom); ctx.stroke(); }
+      for (let y = -30; y <= 30; y += 10) { ctx.beginPath(); ctx.moveTo(plot.left, py(y)); ctx.lineTo(plot.right, py(y)); ctx.stroke(); }
+      ctx.fillStyle = "#bfe7e0"; ctx.font = `500 12px ${SANS}`; ctx.textBaseline = "top";
+      ctx.fillText("EARTH MOON TRANSIT", px(70), plot.top - 18);
+      ctx.fillText("X KNM", plot.right - 40, plot.bottom + 3);
+      [0, 50, 100, 150, 200].forEach((x) => ctx.fillText(String(x), px(x) - 8, plot.bottom + 3));
+      ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(px(95), py(2), (px(195) - px(-5)) / 2, (py(-8) - py(12)) / 2, 0, Math.PI * 0.08, Math.PI * 1.92); ctx.stroke();
+      // The spacecraft, about two-thirds of the way out on the evening of the broadcast.
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px(160), py(-6.6), 4, 0, Math.PI * 2); ctx.fill();
+      // World map grid: Mercator band from 60N to 60S, longitudes in 20 degree steps.
+      const map = { left: 20, right: w - 20, top: 196, bottom: h - 26 };
+      ctx.strokeStyle = "rgba(95, 200, 190, .32)";
+      for (let x = map.left; x <= map.right; x += (map.right - map.left) / 18) { ctx.beginPath(); ctx.moveTo(x, map.top); ctx.lineTo(x, map.bottom); ctx.stroke(); }
+      for (let y = map.top; y <= map.bottom; y += (map.bottom - map.top) / 6) { ctx.beginPath(); ctx.moveTo(map.left, y); ctx.lineTo(map.right, y); ctx.stroke(); }
+      worldMap.drawInto = (land) => {
+        ctx.fillStyle = "#2fb7a6";
+        const lonToX = (lon) => map.left + (((lon + 180 + 60) % 360) / 360) * (map.right - map.left);   // Americas near the middle, as in the photo
+        const latToY = (lat) => {
+          const clamp = Math.max(-60, Math.min(60, lat)) * Math.PI / 180;
+          const merc = Math.log(Math.tan(Math.PI / 4 + clamp / 2));
+          const max = Math.log(Math.tan(Math.PI / 4 + (60 * Math.PI / 180) / 2));
+          return map.top + ((max - merc) / (2 * max)) * (map.bottom - map.top);
+        };
+        land.forEach((ring) => {
+          ctx.beginPath();
+          let previous = null;
+          ring.forEach(([lon, lat], index) => {
+            const x = lonToX(lon);
+            const y = latToY(lat);
+            if (index === 0 || (previous !== null && Math.abs(x - previous) > (map.right - map.left) / 2)) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            previous = x;
+          });
+          ctx.fill();
+        });
+        // The tracks in orange, as on the photo: the spacecraft's sub-point line near the equator.
+        ctx.strokeStyle = "#ff9a3c"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(map.left, latToY(-4)); ctx.lineTo(map.right, latToY(-6)); ctx.stroke();
+      };
     }),
-    // CR: usually dark in the photos, with a few small symbols when it carried a second plot.
-    side: canvasTexture(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#0a1626"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(90, 190, 180, .18)"; ctx.lineWidth = 1;
-      for (let x = 32; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, h - 16); ctx.stroke(); }
-      for (let y = 16; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(w - 16, y); ctx.stroke(); }
-      ctx.fillStyle = "#e8f2f0";
-      for (let mark = 0; mark < 9; mark += 1) ctx.fillRect(40 + random() * (w - 80), 40 + random() * (h - 80), 6, 6);
-    }),
-    // R: television from the lunar surface, projected by the room's Eidophor.
-    wingA: tvTexture("/static/apollo/apollo11-tv.webp", 512, 512),
+    // CR: dark during this broadcast (S70-35139).
+    side: canvasTexture(512, 512, (ctx, w, h) => { ctx.fillStyle = "#050708"; ctx.fillRect(0, 0, w, h); }),
+    // R: the broadcast, projected by the room's Eidophor.
+    wingA: tvFeed,
   };
+  // Continents for the world map (see worldMap above).
+  fetch("/static/apollo/world.json").then((response) => (response.ok ? response.json() : null)).then((land) => {
+    if (!land || !worldMap.drawInto) return;
+    worldMap.drawInto(land);
+    apolloTextures.main.needsUpdate = true;
+    requestRender();
+  }).catch(() => { /* no map file: the grid and plot stay */ });
   const mineTextures = { main: darkGlass(1024, 512), side: darkGlass(512, 512), wingL1: darkGlass(512, 512), wingL2: darkGlass(512, 512), wingA: darkGlass(512, 512) };
 
   // The clock strip above the screens. GET 055:54:53 is when Apollo 13 reported "we've had a problem".
@@ -372,17 +413,13 @@ async function start() {
   // Nine panels above the five screens. In the Apollo set: GMT, ground elapsed time counting on from a lunar surface
   // stay, and time to loss of signal on the command module's next pass behind the Moon; the photos show the rest
   // dark much of the time. A face of null is a dark panel.
-  const pageLoaded = Date.now();
-  const elapsed = (start, period = 0) => {
-    let seconds = Math.floor((Date.now() - pageLoaded) / 1000);
-    seconds = period ? (start - seconds % period + period) % period : start + seconds;
-    const two = (n) => String(n).padStart(2, "0");
-    return `${String(Math.floor(seconds / 3600)).padStart(3, "0")}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
-  };
+  const two = (n) => String(n).padStart(2, "0");
+  const hourClock = (seconds) => `${String(Math.floor(seconds / 3600)).padStart(3, "0")}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+  const dayClock = (seconds) => `${String(Math.floor(seconds / 86400)).padStart(3, "0")}:${two(Math.floor(seconds / 3600) % 24)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
   const CLOCK_FACES = {
-    gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"] },
-    pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", elapsed(106 * 3600 + 12 * 60), "HR  MIN  SEC"] },
-    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => ["LOS", elapsed(41 * 60 + 20, 7200), "HR  MIN  SEC"] },
+    gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", dayClock(BROADCAST.gmtStart + broadcastSeconds()), "DAY  HR  MIN  SEC"] },
+    pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", hourClock(BROADCAST.getStart + broadcastSeconds()), "HR  MIN  SEC"] },
+    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => null },
     build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => null },
   };
   const clockTextures = new Map();
@@ -411,13 +448,13 @@ async function start() {
     ctx.fillStyle = "#3a3c3a"; ctx.fillRect(140, 12, 40, 40);
   });
   ceilingTexture.wrapS = ceilingTexture.wrapT = THREE.RepeatWrapping;
-  ceilingTexture.repeat.set(6, 5);
+  ceilingTexture.repeat.set(11, 9);
 
   // Grey wall panels below the screens and along the side walls; repeat is set per wall length.
   function wallPanels(length) {
     const texture = canvasTexture(256, 128, (ctx, w, h) => {
-      ctx.fillStyle = "#b2b1a8"; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#9c9b92";
+      ctx.fillStyle = "#8f8a76"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#7b7664";
       for (let x = 0; x < w; x += 64) ctx.fillRect(x, 0, 2, h);
     });
     texture.wrapS = THREE.RepeatWrapping;
@@ -460,15 +497,15 @@ async function start() {
   const ceiling = plane(roomWidth, roomDepth, new THREE.MeshBasicMaterial({ map: ceilingTexture, color: 0xd9d7ce }));
   ceiling.rotation.x = Math.PI / 2;
   scene.add(at(ceiling, roomMidX, ROOM.ceiling, (VIEWING.back + ROOM.front) / 2));
-  // One light panel per ceiling tile (6 across, 5 deep), as the tile texture used to paint them.
+  // Fluorescent fixtures in a grid (8 across, 6 deep) among the acoustic tiles and dark square vents.
   const LIGHT_ON = 0xfbfaf2;
   const LIGHT_OFF = 0x5d5c56;
   const fixtures = [];
-  for (let column = 0; column < 6; column += 1) {
-    for (let row = 0; row < 5; row += 1) {
+  for (let column = 0; column < 8; column += 1) {
+    for (let row = 0; row < 6; row += 1) {
       const material = new THREE.MeshBasicMaterial({ color: LIGHT_ON, toneMapped: false });
-      const tileW = roomWidth / 6;
-      const tileD = roomDepth / 5;
+      const tileW = roomWidth / 8;
+      const tileD = roomDepth / 6;
       const panel = plane(tileW * 0.45, tileD * 0.2, material);
       panel.rotation.x = Math.PI / 2;
       const z = ROOM.front - 0.5 + tileD * (row + 0.62);
@@ -479,8 +516,9 @@ async function start() {
 
   [ROOM.left, ROOM.right].forEach((x, side) => {
     const inward = side ? -1 : 1;
-    const depth = VIEWING.back - ROOM.wing;
-    const middleZ = (VIEWING.back + ROOM.wing) / 2;
+    const wing = side ? ROOM.wingRight : ROOM.wingLeft;
+    const depth = VIEWING.back - wing;
+    const middleZ = (VIEWING.back + wing) / 2;
     scene.add(at(box(0.2, ROOM.ceiling, depth, materials.wall), x - inward * 0.1, ROOM.ceiling / 2, middleZ));
     const panels = plane(depth, 2.4, wallPanels(depth));
     panels.rotation.y = inward * Math.PI / 2;
@@ -489,7 +527,7 @@ async function start() {
     for (let patch = 0; patch < 7; patch += 1) {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), flat(pick([0x22386b, 0x8a2a2a, 0xe6e1cf, 0xc59a3a, 0x2f5f8a])));
       disc.rotation.y = inward * Math.PI / 2;
-      scene.add(at(disc, x + inward * 0.01, 3.7, ROOM.wing + 1.6 + patch * 1.6));
+      scene.add(at(disc, x + inward * 0.01, 4.6, wing + 1.8 + patch * 1.9));
     }
   });
 
@@ -505,43 +543,50 @@ async function start() {
     group.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
     scene.add(group);
     group.add(at(box(length, ROOM.ceiling, 0.2, materials.wall), 0, ROOM.ceiling / 2, -0.1));
-    group.add(at(plane(length, 1.7, wallPanels(length)), 0, 0.85, 0.005));
-    group.add(at(box(length, 2.1, 0.08, materials.black), 0, 2.75, 0.04));
-    let x = -(screens.reduce((sum, [width]) => sum + width, 0) + 0.08 * (screens.length - 1)) / 2;
+    group.add(at(plane(length, SCREEN.bottom - 0.12, wallPanels(length)), 0, (SCREEN.bottom - 0.12) / 2, 0.005));
+    const screenMid = SCREEN.bottom + SCREEN.height / 2;
+    group.add(at(box(length, SCREEN.height + 0.3, 0.08, materials.black), 0, screenMid, 0.04));
+    let x = -(screens.reduce((sum, [width]) => sum + width, 0) + 0.1 * (screens.length - 1)) / 2;
     group.updateMatrixWorld(true);
     screens.forEach(([width, name]) => {
       const material = glow(mineTextures[name]);
       screenMaterials.set(name, material);
-      const mesh = at(plane(width, 1.8, material), x + width / 2, 2.75, 0.085);
+      const mesh = at(plane(width, SCREEN.height, material), x + width / 2, screenMid, 0.085);
       mesh.userData.screen = name;
       screenMeshes.push(mesh);
       group.add(mesh);
       {
-        screenCorners.set(name, [[x, 3.65], [x + width, 3.65], [x + width, 1.85], [x, 1.85]]
+        const top = SCREEN.bottom + SCREEN.height;
+        screenCorners.set(name, [[x, top], [x + width, top], [x + width, SCREEN.bottom], [x, SCREEN.bottom]]
           .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
       }
-      x += width + 0.08;
+      x += width + 0.1;
     });
-    group.add(at(box(length, 0.5, 0.08, materials.black), 0, 4.05, 0.04));
+    group.add(at(box(length, CLOCK.height + 0.2, 0.08, materials.black), 0, CLOCK.y, 0.04));
     clocks.forEach(([offset, id]) => {
-      group.add(at(plane(1.15, 0.3, glow(clockTexture(id))), offset, 4.05, 0.085));
-      clockCorners.set(id, [[offset - 0.575, 4.2], [offset + 0.575, 4.2], [offset + 0.575, 3.9], [offset - 0.575, 3.9]]
+      const half = CLOCK.width / 2;
+      const top = CLOCK.y + CLOCK.height / 2;
+      const bottom = CLOCK.y - CLOCK.height / 2;
+      group.add(at(plane(CLOCK.width, CLOCK.height, glow(clockTexture(id))), offset, CLOCK.y, 0.085));
+      clockCorners.set(id, [[offset - half, top], [offset + half, top], [offset + half, bottom], [offset - half, bottom]]
         .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
     });
   }
-  const centerLeft = -3.0;
-  const centerRight = 3.7;
+  const centerLeft = -4.4;
+  const centerRight = 5.6;
   // Five screens, as in MOCR 2: two 10x10 ft on the left wing, the 10x20 ft plotting display and a 10x10 beside it
   // in the center, one 10x10 on the right wing. Nine clock panels above them.
-  wallSection(ROOM.left, ROOM.wing, centerLeft, ROOM.front, [[1.8, "wingL1"], [1.8, "wingL2"]], [[-0.7, "gmt"], [0.7, "clock2"]]);
-  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[3.6, "main"], [1.8, "side"]],
-    [[-2.6, "clock3"], [-1.3, "pods"], [0, "clock5"], [1.3, "mrs"], [2.6, "clock7"]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wing, [[1.8, "wingA"]], [[-0.7, "build"], [0.7, "clock9"]]);
+  const W = SCREEN.height;   // a 10x10 ft screen is as wide as it is tall
+  wallSection(ROOM.left, ROOM.wingLeft, centerLeft, ROOM.front, [[W, "wingL1"], [W, "wingL2"]], [[-1.55, "gmt"], [1.55, "clock2"]]);
+  wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[2 * W, "main"], [W, "side"]],
+    [[-4.0, "clock3"], [-2.0, "pods"], [0, "clock5"], [2.0, "mrs"], [4.0, "clock7"]]);
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA"]], [[-1.0, "build"], [1.0, "clock9"]]);
   drawClocks();
 
   // Back: the glass-fronted viewing room, raised behind the last row.
   const backFloor = ROWS[ROWS.length - 1].floor;
-  scene.add(at(box(roomWidth, 2.3 - backFloor, 0.2, materials.wall), roomMidX, backFloor + (2.3 - backFloor) / 2, ROOM.glass));
+  const sill = VIEWING.floor + 0.9;
+  scene.add(at(box(roomWidth, sill - backFloor, 0.2, materials.wall), roomMidX, backFloor + (sill - backFloor) / 2, ROOM.glass));
   // A header strip only: the camera often stands in the viewing room, where window mullions would block the view.
   scene.add(at(box(roomWidth, 0.12, 0.1, materials.black), roomMidX, ROOM.ceiling - 0.06, ROOM.glass));
   scene.add(at(box(roomWidth, VIEWING.floor, VIEWING.back - ROOM.glass, materials.riser), roomMidX, VIEWING.floor / 2, (ROOM.glass + VIEWING.back) / 2));
@@ -569,7 +614,7 @@ async function start() {
     if (displayCache.has(key)) return displayCache.get(key);
     let texture;
     if (title === "TV") {
-      texture = tvTexture("/static/apollo/apollo11-tv.webp", 256, 192);
+      texture = tvFeed;   // the broadcast, on the TV channel
     } else if (title === "TV GUIDE") {
       texture = canvasTexture(256, 192, (ctx, w, h) => {
         ctx.fillStyle = "#06090c"; ctx.fillRect(0, 0, w, h);
@@ -776,11 +821,11 @@ async function start() {
   ROWS.forEach((row, rowIndex) => row.banks.forEach(([startX, calls]) => bank(row, startX, calls, rowIndex)));
 
   // ---------- camera: an orbit around the room's center, kept inside the walls ----------
-  const ORBIT_TARGET = new THREE.Vector3(0.4, 0.8, -1.6);
-  const ORBIT_HOME = { azimuth: -0.6, elevation: 0.36, radius: 11 };   // back-left corner, like the 1968 photo
-  const ORBIT_LIMITS = { elevation: [0.24, 1.2], radius: [4, 12] };
+  const ORBIT_TARGET = new THREE.Vector3(0.4, 1.4, -2.2);
+  const ORBIT_HOME = { azimuth: -0.55, elevation: 0.34, radius: 13.5 };   // back-left corner, like the 1968 photo
+  const ORBIT_LIMITS = { elevation: [0.2, 1.2], radius: [4, 15] };
   const INSIDE = {
-    min: new THREE.Vector3(ROOM.left + 0.35, 0.4, ROOM.wing + 0.4),
+    min: new THREE.Vector3(ROOM.left + 0.35, 0.4, Math.max(ROOM.wingLeft, ROOM.wingRight) + 0.4),
     max: new THREE.Vector3(ROOM.right - 0.35, ROOM.ceiling - 0.3, VIEWING.back - 0.5),   // the viewing room is open to the camera
   };
   const orbit = { ...ORBIT_HOME };
@@ -1303,6 +1348,8 @@ async function start() {
     });
     setButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.set === screenSet)));
     plates.forEach((plate) => { plate.material.map = plate[screenSet]; });
+    setBroadcast(screenSet === "apollo" && roomActive && !document.hidden);
+    dimForBroadcast();
     crts.forEach((crt) => {
       crt.material.map = screenSet === "apollo" ? crt.apollo : crt.material.userData.mineMap || crt.generatedMap;
       crt.material.needsUpdate = true;
@@ -1387,6 +1434,7 @@ async function start() {
     const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station;
     if (next === "projects" && station) open(station, { focus: false });
   });
+  document.addEventListener("visibilitychange", () => setBroadcast(screenSet === "apollo" && roomActive && !document.hidden));
   setInterval(() => {
     if (!roomActive || document.hidden) return;
     drawClocks();
@@ -1395,9 +1443,14 @@ async function start() {
 
   // ---------- the entrance: screens lit in a dark room, then the ceiling lights come on, front rows first ----------
   const LIGHTS = [[ambient, ambient.intensity], [keyLight, keyLight.intensity], [fillLight, fillLight.intensity]];
+  // The flight controllers worked with the room lights down so the screens read; the Apollo set does the same.
+  let lightShare = 1;
   function setLights(share) {
-    LIGHTS.forEach(([light, full]) => { light.intensity = full * (0.08 + 0.92 * share); });
+    lightShare = share;
+    const dim = screenSet === "apollo" ? 0.62 : 1;
+    LIGHTS.forEach(([light, full]) => { light.intensity = full * (0.08 + 0.92 * share) * dim; });
   }
+  function dimForBroadcast() { setLights(lightShare); }
   function lightsOn() {
     if (reduceMotion) return;
     const order = [...fixtures].sort((a, b) => a.z - b.z || a.column - b.column);
