@@ -443,9 +443,6 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
   background: rgba(31, 36, 41, .94); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .mocr-panel:focus { outline: none; }
-.mocr-back { font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
-.mocr-back::before { content: "\2039\00a0"; }
-.mocr-back:hover { color: var(--accent-hi); }
 .mocr-panel .project-head { margin: 1rem 0 .35rem; }
 .mocr-panel h2 { margin: 0; font: 600 2rem/1.05 var(--silk); color: var(--paper); }
 .mocr-seat { display: flex; align-items: center; gap: .4rem; margin: .35rem 0 .8rem; font: 500 1.05rem/1 var(--silk); letter-spacing: .02em; color: var(--console); }
@@ -600,9 +597,6 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
   background: rgba(31, 36, 41, .92); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }
 .dsky-panel[hidden] { display: none; }
 .dsky-panel .dsky-placard { margin: .5rem 0 0; }
-.dsky-close { font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
-.dsky-close::before { content: "\2039\00a0"; }
-.dsky-close:hover { color: var(--accent-hi); }
 .dsky-open .mocr-foot, .dsky-open .wall-clock { display: none; }
 
 /* Home page without the room: the big screen's title as a flat hero, sized for the window. The project list
@@ -757,8 +751,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .console-view button[aria-pressed="true"] { color: var(--bg-deep); background: var(--accent); }
 .mocr-panel.waiting .console-view { visibility: visible; }
 .mocr-panel.bare .crt, .mocr-panel.bare .console-keys { visibility: hidden; }
-.console-view-back { color: var(--accent) !important; margin-right: .4rem; }   /* first, set apart from the two views */
-.console-view-back::before { content: "\2039\00a0"; }
 .crt-crew { font: 600 1.05em/1.3 var(--silk); color: #f2f7ff; }
 
 /* The Apollo set is only Apollo: no project status key, and the positions that hold no project open there only. */
