@@ -112,7 +112,7 @@ APOLLO_SCREENS = [
      "body": ["Seven projectors in the 'Bat Cave' behind the wall drew this screen from the rear. One projected a glass slide carrying both maps; two spotting projectors moved the spacecraft symbols; four scribing projectors drew the tracks live, a diamond stylus cutting through the coating of a glass slide in front of a xenon lamp, steered by the Real Time Computer Complex.",
               "During the coast to the Moon it showed the mission's progress: the Earth Moon transit plot above, in thousands of nautical miles, and the world map with the ground tracks below. The photograph from this evening shows both. The circles around the tracking stations are this model's addition; they aren't legible in the photograph."],
      "source": "HAER TX-109-C pp. 16-17; Hoover, NASA TN D-7685; photo S70-35139"},
-    {"id": "side", "kicker": "Center", "title": "Dark this evening",
+    {"id": "side", "kicker": "Right wing", "title": "Dark this evening",
      "body": ["Dark in the photograph taken during the broadcast. Every screen could take a picture from either projection system, the plotters or the video projectors; which one this was assigned to that evening, and why it was blank, isn't recorded."],
      "source": "Photo S70-35139; mannedspaceops.org (display projection rooms)"},
     {"id": "wingA", "kicker": "Right wing", "title": "The television broadcast",
@@ -258,12 +258,12 @@ def commit_map() -> dict | None:
         + "".join(labels) + "".join(cells) + "</svg>"
     )
     return {"svg": svg, "total": snapshot["total"], "active_days": snapshot["active_days"], "since": f"{first:%B %Y}",
-            "levels": COMMIT_LEVELS, "calendar": commit_calendar(snapshot, first, last, per_row=4)}
+            "levels": COMMIT_LEVELS, "calendar": commit_calendar(snapshot, first, last)}
 
 
 def commit_calendar(snapshot: dict, first: dt.date, last: dt.date, per_row: int = 6) -> str:
-    """The same days as small month calendars (Monday first), per_row months to a row: a shape that fills a column
-    of the homelab screen in the 3D room, where the year-long strip would be a sliver."""
+    """The same days as small month calendars (Monday first), six months to a row: a shape that fills the square
+    homelab screen in the 3D room, where the year-long strip would be a sliver."""
     counts = snapshot["days"]
     step = CELL + GAP
     month_width = 7 * step - GAP

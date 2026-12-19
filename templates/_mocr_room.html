@@ -31,17 +31,19 @@
         <p class="wall-lede">{{ site.lede }}</p>
       </div>
       <div class="wall-view wall-about" data-view="about" tabindex="-1" hidden>
+        <img class="wall-portrait" src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640">
+        <div class="wall-about-text">
         <h2>About me</h2>
         <div class="wall-columns">
           {{ site.short|md|safe }}
           <ul class="facts">{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
           <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}<a href="/resume/">Résumé</a></p>
         </div>
+        </div>
       </div>
     </div>
-    <div class="wall-screen wall-side" data-screen="side">
-      <div class="wall-view"><img src="{{ asset('michael.jpg') }}" alt="{{ site.name }}" width="640" height="640"></div>
-    </div>
+    {# The inner right-wing screen carries the prints feed in the Personal set (a 3D texture, no HTML of its own). #}
+    <div class="wall-screen wall-side" data-screen="side"></div>
     <div class="wall-screen wall-wing-l1" data-screen="wingL1">
       <div class="wall-view wall-resume-full" data-view="resume" tabindex="-1" hidden>
         <p class="wall-screen-title">Experience</p>
@@ -79,7 +81,6 @@
     </div>
     <div class="wall-screen wall-wing-a" data-screen="wingA">
       <div class="wall-view wall-homelab" tabindex="-1">
-        <div class="wall-homelab-main">
         <header class="wall-homelab-head">
           <h2>The homelab</h2>
           <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
@@ -92,7 +93,6 @@
             {% for figure, label in group['items'] %}<dd><span class="wall-figure">{{ figure }}</span><span class="wall-figure-label">{{ label }}</span></dd>{% endfor %}
           </dl>
           {% endfor %}
-        </div>
         </div>
         {% if commits %}
         <div class="wall-commits">
