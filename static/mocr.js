@@ -344,7 +344,7 @@ async function start() {
   // The Personal set's feed: 3D printing timelapses from the printer's own camera (static/feed/), on the inner
   // right-wing screen and on one tube of a few consoles that hold no project, never two side by side.
   const prints = videoFeed("/static/feed/prints-tv.mp4", "/static/feed/prints-tv-poster.webp", 320, 240);
-  const PRINTS_ON = new Set(["BOOSTER", "GNC", "CONTROL", "AFLIGHT", "DFO", "DOD"]);
+  const PRINTS_ON = new Set(["BOOSTER", "GNC", "CONTROL", "DFO", "DOD"]);
   const broadcastSeconds = () => Math.floor(tvVideo.currentTime || 0);
   // Continents for the world map: Natural Earth 110m land (public domain), as [lon, lat] rings, drawn in once loaded.
   const worldMap = { drawInto: null };
