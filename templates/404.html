@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Page not found · {{ site.name }}{% endblock %}
+{% block description %}There's no page at this address on meklab.net.{% endblock %}
+{% block head_meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+{# Cloudflare Pages serves this, with a 404 status, for any path that has no file. Without it, Pages answers every
+   unknown path with the home page and a 200. #}
+<section class="hero hero-compact not-found">
+  <div>
+    <p class="eyebrow">404 · No signal</p>
+    <h1 class="display">Nothing on this channel</h1>
+    <p class="lede">There's no page at this address. It may have moved, or the link may have a typo.</p>
+    <p class="hero-actions">
+      <a class="btn" href="/">Back to the room</a>
+      <a class="btn btn-ghost" href="/projects/">All projects</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
