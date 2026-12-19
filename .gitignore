@@ -4,3 +4,6 @@ __pycache__/
 .wrangler/
 .env
 dist-profile/
+
+# The writing-voice guide for the site copy stays local.
+VOICE.md

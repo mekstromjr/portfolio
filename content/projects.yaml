@@ -220,6 +220,31 @@
   highlights: []
   stack: []
 
+- slug: portfolio
+  group: experiments
+  name: meklab.net
+  short: meklab.net
+  status: live
+  featured: false
+  public: true
+  since: 2026
+  pitch: Mission Control's MOCR 2, rebuilt in the browser, with my projects on its consoles. This site.
+  shots:
+    - file: portfolio-room
+      alt: "This site's room view in the Personal set: rows of green consoles facing the front wall, whose screens show the résumé, the name screen and the homelab."
+    - file: portfolio-apollo
+      alt: "The Apollo set's center screen: a world map with Apollo 13's orbit ground tracks and the tracking stations' coverage circles, and the Earth-Moon transit plot above it."
+  summary: >-
+    A small Python generator renders the pages, and Three.js draws the room, only when
+    something changes. Switch to the Apollo set and the room goes back to Apollo 13's fourth
+    TV broadcast, 55 hours into the mission: every screen, clock and console tube is
+    researched, with its sources linked. Where the record is silent, it says so.
+  highlights:
+    - Twenty console positions and five front screens, laid out from NASA's MOCR 2 floor plan
+    - Text panels laid over the 3D screens and clipped to whatever the consoles leave in view
+    - Builds and deploys from GitLab CI to Cloudflare Pages
+  stack: [Python, Jinja2, Three.js, GitLab CI, Cloudflare Pages]
+
 - slug: unlisted
   group: platform
   name: Unlisted Data Broker Removal
