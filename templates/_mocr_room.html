@@ -19,6 +19,8 @@
       <p class="mocr-key"><span data-status="live">Live</span><span data-status="in-progress">In progress</span></p>
     </div>
     <button type="button" class="mocr-reset" hidden>Reset view</button>
+    {# Back to exactly the room view you had before focusing on something (static/mocr.js keeps it). #}
+    <button type="button" class="room-back" hidden>&lsaquo; Back</button>
     {# The wall screens, as HTML laid over them by static/mocr.js every frame. Two sets, switched by the toggle at the
        bottom right: "mine" (these, shown on every screen all the time) and "apollo" (drawn and NASA content on the
        3D screens themselves). The screen the camera is pushed into always shows mine. The center screen swaps the
@@ -170,7 +172,7 @@
     <section class="dsky-panel" id="dsky-panel" aria-label="Apollo Guidance Computer DSKY" tabindex="-1" hidden>
       <button type="button" class="dsky-close">Back to the room</button>
       <div class="dsky-wrap" data-noun="01" data-section="{{ dsky_section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
-        <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub" data-set="mine">Apollo's flight software is a big part of why I want to write my own.</span><span class="placard-sub" data-set="apollo">Not in the real room: no console in Mission Control had one. This is the crew's keyboard and display for the Apollo Guidance Computer. Apollo 13's command module had two and the lunar module one; Houston watched the computer by telemetry and loaded it by uplink. During this broadcast the lunar module was on the command module's power with its own systems off, so its DSKY was dark.</span></p>
+        <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub" data-set="mine">Apollo's flight software is a big part of why I want to write my own.</span><span class="placard-sub" data-set="apollo">Not in the real room: no console in Mission Control had one. This is the crew's keyboard and display for the Apollo Guidance Computer. Apollo 13's command module had two and the lunar module one; Houston watched the computer by telemetry and loaded it by uplink. During this broadcast the lunar module was on the command module's power with its own systems off, so its DSKY was dark.</span><span class="screen-source dsky-sources" data-set="apollo">Sources: {% for key in ["goodman", "afj13", "mission_report"] %}{% set label, url = source_links[key] %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</span></p>
         {{ dsky({"verb": "06", "noun": "01", "r1": regs[0], "r2": regs[1], "r3": regs[2], "labels": labels, "section": dsky_section}) }}
         <p class="dsky-legend" aria-live="polite">Verb 06 (display), noun 01 ({{ dsky_section }}). {% for label in labels %}R{{ loop.index }}: {{ label }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
         <details class="dsky-about">

@@ -414,7 +414,7 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .mocr-reset { position: absolute; right: .9rem; bottom: .8rem; padding: .4rem .75rem .35rem; cursor: pointer;
   font: 500 .95rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: rgba(23, 27, 31, .82); border: 1px solid rgba(240, 178, 58, .55); border-radius: 4px; }
 .mocr-reset:hover { color: var(--accent-hi); border-color: var(--accent-hi); }
-.docked .mocr-foot, .docked .mocr-reset { display: none; }
+.docked .mocr-foot { display: none; }
 
 /* Status colours, shared by the tags and the key: green for live, amber for in progress. */
 [data-status] { --line: rgba(240, 178, 58, .7); --line-hot: var(--accent-hi); }
@@ -548,7 +548,6 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
   filter: saturate(.8) contrast(1.05); box-shadow: 0 0 calc(var(--h) * .05) rgba(95, 224, 208, .35); }
 .mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-tags,
 .mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-foot,
-.mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-reset { display: none; }
 .mocr-stage:not([data-mode="projects"]):not([data-mode="title"]) .mocr-canvas canvas { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .wall-view { animation: none; } }
 
@@ -604,7 +603,7 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .dsky-close { font: 500 1rem/1 var(--silk); letter-spacing: .02em; color: var(--accent); background: none; border: 0; padding: .2rem 0; cursor: pointer; }
 .dsky-close::before { content: "\2039\00a0"; }
 .dsky-close:hover { color: var(--accent-hi); }
-.dsky-open .mocr-foot, .dsky-open .mocr-reset, .dsky-open .wall-clock { display: none; }
+.dsky-open .mocr-foot, .dsky-open .wall-clock { display: none; }
 
 /* Home page without the room: the big screen's title as a flat hero, sized for the window. The project list
    on this page exists only as the room's drawer. */
@@ -890,3 +889,16 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .wall-now .wall-contact a { pointer-events: auto; }
 .screen-about .screen-source a { color: #b9d4f2; text-decoration: underline; text-decoration-color: rgba(185, 212, 242, .45); text-underline-offset: 2px; }
 .screen-about .screen-source a:hover { color: #ffffff; text-decoration-color: currentColor; }
+
+/* Back to the room view you had before focusing on something: top left, under the masthead. */
+.room-back { position: absolute; left: .75rem; top: 4.6rem; z-index: 7; padding: .4rem .75rem .35rem; cursor: pointer;
+  font: 500 .95rem/1 var(--silk); letter-spacing: .02em; color: var(--paper-soft); background: rgba(23, 27, 31, .82);
+  border: 1px solid var(--rule); border-radius: 4px; }
+.room-back:hover { color: var(--paper); border-color: rgba(240, 178, 58, .7); }
+.room-back[hidden] { display: none; }
+@media (max-width: 46rem), (max-height: 28rem) { .room-back { top: 3.8rem; left: .5rem; font-size: .85rem; padding: .32rem .6rem .28rem; } }
+.dsky-placard .dsky-sources { display: block; margin-top: .5em; font-size: .78em; opacity: .85; }
+.dsky-placard .dsky-sources a { color: #b9d4f2; text-decoration: underline; text-decoration-color: rgba(185, 212, 242, .45); text-underline-offset: 2px; pointer-events: auto; }
+.mocr[data-screens="mine"] .dsky-sources { display: none; }
+/* Seated at a console, the console bar takes the bottom; the "Updated" label would sit under it. */
+.mocr:has(.mocr-stage.docked) .room-updated { display: none; }
