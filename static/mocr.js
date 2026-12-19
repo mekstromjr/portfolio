@@ -943,6 +943,66 @@ async function start() {
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
 
+  // A project's own page for a console tube it has no screenshot for, drawn from its panel: "title" (name, status,
+  // pitch), "details" (pitch, highlights and stack) or "highlights" (the same without the pitch, beside a title page). Styled like the fitted screenshots, and redrawn once fonts load.
+  function projectPage(panel, kind) {
+    const mine = (selector) => panel.querySelector(`[data-set="mine"] ${selector}`);
+    const text = (element) => (element?.textContent || "").replace(/\s+/g, " ").trim();
+    const wrap = (ctx, value, x, y, width, lineHeight, maxLines) => {
+      const words = value.split(" ");
+      let line = "";
+      let lines = 0;
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (ctx.measureText(next).width > width && line) {
+          if (lines === maxLines - 1) { ctx.fillText(`${line}…`, x, y + lines * lineHeight); return lines + 1; }
+          ctx.fillText(line, x, y + lines * lineHeight);
+          line = word;
+          lines += 1;
+        } else line = next;
+      }
+      if (line) { ctx.fillText(line, x, y + lines * lineHeight); lines += 1; }
+      return lines;
+    };
+    const draw = (ctx, w, h) => {
+      ctx.fillStyle = "#07111c"; ctx.fillRect(0, 0, w, h);
+      ctx.textBaseline = "top";
+      const left = 44;
+      const width = w - 88;
+      if (kind === "title") {
+        ctx.fillStyle = "#ffd27a"; ctx.font = `600 22px ${SANS}`;
+        ctx.fillText(`${text(mine(".stamp")).toUpperCase()}   ${text(mine(".since")).toUpperCase()}`, left, 70);
+        ctx.fillStyle = "#f2f7ff"; ctx.font = `600 56px ${SANS}`;
+        const titleLines = wrap(ctx, text(panel.querySelector("h2")), left, 108, width, 60, 2);
+        ctx.fillStyle = "#cfe0f2"; ctx.font = `500 28px ${SANS}`;
+        wrap(ctx, text(mine(".mocr-pitch")), left, 128 + titleLines * 60, width, 36, 5);
+      } else {
+        ctx.fillStyle = "#8fb8e6"; ctx.font = `600 22px ${SANS}`;
+        ctx.fillText(text(panel.querySelector("h2")).toUpperCase(), left, 46);
+        let y = 92;
+        if (kind === "details") {   // "highlights" sits beside the title page, which already has the pitch
+          ctx.fillStyle = "#f2f7ff"; ctx.font = `600 30px ${SANS}`;
+          y = 84 + wrap(ctx, text(mine(".mocr-pitch")), left, 84, width, 36, 3) * 36 + 18;
+          ctx.fillStyle = "rgba(143, 184, 230, .35)"; ctx.fillRect(left, y - 10, width, 1.5);
+        }
+        ctx.font = `500 25px ${SANS}`;
+        panel.querySelectorAll('.crt-right [data-set="mine"] .ticks li').forEach((item) => {
+          if (y > h - 110) return;
+          ctx.fillStyle = "#ffd27a"; ctx.fillRect(left, y + 11, 8, 8);
+          ctx.fillStyle = "#e6eef8";
+          y += wrap(ctx, text(item), left + 22, y, width - 22, 31, 3) * 31 + 14;
+        });
+        const stack = text(mine(".stack"));
+        if (stack) { ctx.fillStyle = "#8fb8e6"; ctx.font = `500 21px ${SANS}`; wrap(ctx, stack, left, h - 74, width, 26, 2); }
+      }
+      ctx.fillStyle = "rgba(12, 28, 52, 0.12)";
+      for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    };
+    const texture = canvasTexture(640, 480, draw);
+    document.fonts?.ready.then(() => { draw(texture.image.getContext("2d"), 640, 480); texture.needsUpdate = true; requestRender(); });
+    return texture;
+  }
+
   // A screenshot on a console CRT, lightly tinted and scanlined to sit with the room's 1969 displays. The full-size
   // shot is fitted whole into the 4:3 tube (dark bars above and below a 16:10 page) rather than cropped. The
   // generated page shows until the image arrives, and stays if it never does.
@@ -1058,7 +1118,10 @@ async function start() {
       const screens = interactive ? [panels.get(id).dataset.screen, panels.get(id).dataset.screenSecond] : [];
       [-0.42, 0.42].forEach((offset, screenIndex) => {
         group.add(at(box(0.46, 0.36, 0.04, materials.bezel), x + offset, 1.06, -0.3));
-        const generated = materials.crt[Math.floor(random() * 4)];
+        const filler = materials.crt[Math.floor(random() * 4)];
+        // A project console with fewer shots than tubes shows its own page there, not a filler display.
+        const generated = interactive && !screens[screenIndex]
+          ? { map: projectPage(panels.get(id), screens[0] ? "details" : ["title", "highlights"][screenIndex]) } : filler;
         const mineMaterial = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
         // One material per CRT, its map swapped by the screen set: the project (or a generated page) in mine, the
         // position's real display format in Apollo.
