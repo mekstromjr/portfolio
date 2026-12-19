@@ -17,3 +17,20 @@ NASA photographs S71-41357, S68-56007, S69-26301, S69-59525, S69-39593 and S69-3
 
 Times: NASA SP-4029, Apollo 13 timeline: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm
 The room during this broadcast: NASA photo S70-35139.
+
+## The consoles during the broadcast
+
+Each console's two monitors are set in build.py (CONSOLE_DISPLAYS), with a basis for each: "documented" (a source
+shows it at this moment), "named" (a source names the display at that position on Apollo 13), or "typical" (the record
+is silent, so a display that fits the job then). Console tubes are drawn monochrome, light on dark, as in photo
+S70-35139, taken during this broadcast; about a third of the tubes carry the spacecraft TV, as in that photo.
+
+| File | What it is | Source |
+|---|---|---|
+| eecom-0518.webp | EECOM display 0518, CSM EPS HIGH DENSITY, at GET 055:46:53 | Report of Apollo 13 Review Board, Appendix B, Figure B7-8 (NTRS 19700078726) |
+| eecom-0613.webp | EECOM display 0613, CSM ECS-CRYO TAB, at GET 055:46:53 | same, Figure B7-9 |
+
+Other references: the White Team roster (Review Board, Appendix B); the Apollo 13 Mission Operations Report (network
+log, INCO look angle displays, site status); the Apollo 13 Flight Journal, day 3 (broadcast timeline, PAO range
+readout); NASA TN D-7685 (console hardware); display numbers and titles from the Apollo 13 format list on
+earlyspaceflight.nl.

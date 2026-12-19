@@ -608,41 +608,92 @@ async function start() {
   const crts = [];
   const consoleDisplays = JSON.parse(document.getElementById("console-displays")?.textContent || "{}");
   const displayCache = new Map();
+  // Light-on-dark monochrome, as in S70-35139. Titles and numbers are real (build.py CONSOLE_DISPLAYS); the body of
+  // a display is drawn as rows of light marks, not invented figures, except where the record gives them.
+  function consolePage(draw) {
+    return canvasTexture(256, 192, (ctx, w, h) => {
+      ctx.fillStyle = "#05080c"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#cfe0f2"; ctx.strokeStyle = "rgba(207, 224, 242, .6)"; ctx.textBaseline = "top";
+      draw(ctx, w, h);
+      ctx.fillStyle = "rgba(0, 0, 0, .25)";
+      for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    });
+  }
+  function header(ctx, w, title, number) {
+    ctx.font = "bold 9px monospace";
+    if (title) ctx.fillText(title, Math.max(6, (w - ctx.measureText(title).width) / 2), 6);
+    if (number) ctx.fillText(number, w - 30, 6);
+    ctx.font = "8px monospace";
+    ctx.fillText("CTE 055:14:00   GET 055:14:00     SITE GDS", 8, 18);
+  }
+  function rows(ctx, w, h, dead) {
+    for (let row = 0; row < 14; row += 1) {
+      const y = 32 + row * 11;
+      ctx.fillRect(8, y + 2, 30 + random() * 26, 4);
+      if (dead) ctx.fillText("- - - -", 130, y);
+      else [118, 168, 210].forEach((x) => { if (random() < 0.8) ctx.fillRect(x, y + 2, 18 + random() * 14, 4); });
+    }
+  }
+  const IDLE = consolePage((ctx, w, h) => {
+    for (let i = 0; i < 900; i += 1) { ctx.fillStyle = `rgba(150, 160, 170, ${0.05 + random() * 0.12})`; ctx.fillRect(random() * w, random() * h, 2, 1); }
+  });
   function apolloDisplay(call, index) {
-    const title = (consoleDisplays[call] || ["TV GUIDE", "TV"])[index];
-    const key = `${title}:${index}`;
+    const monitor = (consoleDisplays[call]?.monitors || [])[index] || { kind: "idle" };
+    const key = `${call}:${index}`;
     if (displayCache.has(key)) return displayCache.get(key);
     let texture;
-    if (title === "TV") {
-      texture = tvFeed;   // the broadcast, on the TV channel
-    } else if (title === "TV GUIDE") {
-      texture = canvasTexture(256, 192, (ctx, w, h) => {
-        ctx.fillStyle = "#06090c"; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 1; ctx.strokeRect(6.5, 18.5, w / 2 - 10, h - 26); ctx.strokeRect(w / 2 + 3.5, 18.5, w / 2 - 10, h - 26);
-        ctx.fillStyle = "#e8eef0"; ctx.font = "bold 10px monospace"; ctx.textBaseline = "top";
-        ctx.fillText("TV GUIDE", w / 2 - 24, 5);
-        const rows = [["1", "43", "FDO LNCH D"], ["12", "266", "CMC REFSMAT"], ["40", "1", "TV GUIDE"]];
+    if (monitor.kind === "tv") {
+      texture = tvFeed;
+    } else if (monitor.kind === "idle") {
+      texture = IDLE;
+    } else if (monitor.kind === "guide") {
+      texture = displayCache.get("guide") || consolePage((ctx, w, h) => {
+        ctx.strokeRect(6.5, 18.5, w / 2 - 10, h - 26); ctx.strokeRect(w / 2 + 3.5, 18.5, w / 2 - 10, h - 26);
+        ctx.font = "bold 10px monospace"; ctx.fillText("TV GUIDE", w / 2 - 24, 5);
+        const known = [["1", "43", "FDO LNCH D"], ["12", "266", "CMC REFSMAT"], ["40", "1", "TV GUIDE"]];   // rows the record shows
         ctx.font = "8px monospace";
         for (let row = 0; row < 15; row += 1) {
           [0, 1].forEach((column) => {
-            const entry = column === 0 && rows[row] ? rows[row] : ["", "*", "*"];
-            const x = 10 + column * (w / 2 - 3);
-            ctx.fillText(`${(row + 1 + column * 15).toString().padStart(2, " ")} ${entry[1].padStart(3, " ")} ${entry[2]}`, x, 22 + row * 10.5);
+            const entry = column === 0 && known[row] ? known[row] : ["", "*", "*"];
+            ctx.fillText(`${String(row + 1 + column * 15).padStart(2, " ")} ${entry[1].padStart(3, " ")} ${entry[2]}`, 10 + column * (w / 2 - 3), 22 + row * 10.5);
           });
         }
       });
-    } else {
-      texture = canvasTexture(256, 192, (ctx, w, h) => {
-        ctx.fillStyle = "#dde8f2"; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = "#183560"; ctx.font = "bold 9px monospace"; ctx.textBaseline = "top";
-        ctx.fillText(title, Math.max(6, (w - ctx.measureText(title).width) / 2), 6);
-        ctx.strokeStyle = "#3f5f8f"; ctx.lineWidth = 1; ctx.strokeRect(5.5, 19.5, w - 11, h - 25);
+      displayCache.set("guide", texture);
+    } else if (monitor.kind === "image") {
+      texture = consolePage(() => {});
+      const image = new Image();
+      image.addEventListener("load", () => {
+        const ctx = texture.image.getContext("2d");
+        ctx.drawImage(image, 0, 0, texture.image.width, texture.image.height);
+        ctx.fillStyle = "rgba(0, 0, 0, .22)";
+        for (let y = 0; y < texture.image.height; y += 3) ctx.fillRect(0, y, texture.image.width, 1);
+        texture.needsUpdate = true;
+        requestRender();
+      });
+      image.src = `/static/${monitor.src}`;
+    } else if (monitor.kind === "sites") {
+      // Ground stations from the Apollo 13 Mission Operations Report; Goldstone (GDS) carried this broadcast.
+      texture = consolePage((ctx, w) => {
+        header(ctx, w, "MSFN SITE STATUS", "");
+        ["ACN", "AGN", "BDA", "CRO", "CYI", "GDS", "GWM", "HAW", "HSK", "MAD", "MIL", "TEX"].forEach((site, row) => {
+          ctx.fillText(site, 12, 34 + row * 12);
+          ctx.fillText(site === "GDS" ? "GREEN   TV 210 FT" : "- - -", 60, 34 + row * 12);
+        });
+      });
+    } else if (monitor.kind === "range") {
+      texture = consolePage((ctx, w) => {
+        header(ctx, w, "RANGE / VELOCITY", "");
+        ctx.font = "bold 14px monospace";
+        ctx.fillText("GET     055:21", 16, 50);
+        ctx.fillText("RANGE   175000 NM", 16, 76);
         ctx.font = "8px monospace";
-        for (let row = 0; row < 15; row += 1) {
-          const digits = () => String(Math.floor(random() * 99999)).padStart(5, "0");
-          const label = String.fromCharCode(65 + Math.floor(random() * 26)) + String.fromCharCode(65 + Math.floor(random() * 26));
-          ctx.fillText(`${label}  ${random() < 0.5 ? "+" : "-"}${digits()}   ${digits()}   ${random() < 0.5 ? "+" : "-"}${digits()}`, 11, 24 + row * 10.5);
-        }
+        ctx.fillText("AS READ BY APOLLO CONTROL", 16, 104);
+      });
+    } else {
+      texture = consolePage((ctx, w, h) => {
+        header(ctx, w, monitor.kind === "table" ? "" : monitor.title, monitor.number);
+        rows(ctx, w, h, monitor.dead);
       });
     }
     displayCache.set(key, texture);

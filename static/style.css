@@ -729,3 +729,4 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .mocr-panel.bare .crt, .mocr-panel.bare .console-keys { visibility: hidden; }
 .console-view-back { color: var(--accent) !important; }
 .console-view-back::before { content: "\2039\00a0"; }
+.crt-crew { font: 600 1.05em/1.3 var(--silk); color: #f2f7ff; }

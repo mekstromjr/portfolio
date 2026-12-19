@@ -162,9 +162,12 @@
     <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <div class="crt crt-left" data-part="left">
         <div data-set="apollo">
+          {% set desk = console_displays[s.call] %}
           <p class="crt-call">{{ s.call }}</p>
           <p class="crt-title">{{ s.title }}</p>
           <p>{{ s.job }}</p>
+          {% if desk.crew %}<p class="crt-crew">On console during the broadcast: {{ desk.crew }}</p>{% endif %}
+          {% if desk.note %}<p class="crt-note">{{ desk.note }}</p>{% endif %}
         </div>
         <div data-set="mine">
         <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
@@ -182,9 +185,9 @@
       </div>
       <div class="crt crt-right" data-part="right">
         <div data-set="apollo">
-          <p class="crt-title">On this console's screens</p>
-          <ul class="ticks">{% for display in console_displays[s.call] %}<li>{{ "Spacecraft television" if display == "TV" else display }}</li>{% endfor %}</ul>
-          <p class="crt-note">Display names from an Apollo 13 format list. Each CRT was a TV picture: computer numbers over a slide of fixed headings, picked by number from a keyboard on the console.</p>
+          <p class="crt-title">On its two monitors, GET 055:14 to 055:46</p>
+          <ul class="ticks">{% for monitor in console_displays[s.call].monitors %}<li>{{ monitor|display_label }}</li>{% endfor %}</ul>
+          <p class="crt-note">Each monitor was a TV picture: computer numbers over a slide of fixed headings, picked by display number from a keyboard on the console, or any channel on the room's TV system. Switch to "The console" to see them.</p>
         </div>
         <div data-set="mine">
         {% if p.shots %}{% set shot = p.shots[0] %}<figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>{% endif %}
