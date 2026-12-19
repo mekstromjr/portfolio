@@ -31,7 +31,7 @@
         </ul>
         {% endif %}
         {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
-        <p class="catalog-source mono">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="muted">Private source</span>{% endif %}</p>
+        <p class="catalog-source mono">{% if p.github %}<a href="{{ p.github }}">Source on GitHub</a>{% else %}<details class="catalog-private"><summary>Private source</summary><span class="private-why">{{ p.private_reason or "This one's source isn't public." }}</span></details>{% endif %}</p>
       </li>
       {% endfor %}
     </ul>

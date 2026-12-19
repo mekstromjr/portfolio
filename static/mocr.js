@@ -1550,6 +1550,7 @@ async function start() {
   let swapTimers = [];
   function open(id, { instant = false, focus = true } = {}) {
     if (!openable(id)) return;
+    closePrivate();
     closeDsky({ returnFocus: false, fly: false });
     const previous = current;
     current = id;
@@ -1623,6 +1624,7 @@ async function start() {
 
   function close() {
     if (!current) return;
+    closePrivate();
     const previous = current;
     current = null;
     swapTimers.forEach(clearTimeout);
@@ -1893,6 +1895,23 @@ async function start() {
   section.querySelector(".room-intro")?.addEventListener("click", () => showIntro());
   roomCard?.querySelector(".room-card-tour")?.addEventListener("click", () => startTour());
 
+  // "Private source" on a console opens why, in a panel above the bottom bar (the key strip itself is clipped to
+  // what the camera sees, so a popover there would be cut off).
+  const privatePop = section.querySelector(".private-pop");
+  const privateKeys = [...section.querySelectorAll(".console-key-private")];
+  function closePrivate() {
+    privateKeys.forEach((key) => { key.open = false; });
+    if (privatePop) privatePop.hidden = true;
+  }
+  privateKeys.forEach((key) => key.addEventListener("toggle", () => {
+    if (!privatePop) return;
+    if (key.open) {
+      privateKeys.forEach((other) => { if (other !== key) other.open = false; });
+      privatePop.textContent = key.querySelector(".private-why").textContent;
+      privatePop.hidden = false;
+    } else if (!privateKeys.some((other) => other.open)) privatePop.hidden = true;
+  }));
+
   // ---------- the tour: a bubble pointing at one thing at a time, from the room view ----------
   const tour = section.querySelector(".tour");
   const tourRing = tour?.querySelector(".tour-ring");
@@ -1945,14 +1964,16 @@ async function start() {
       target: () => (dskyCorners.length ? projectedBox(dskyCorners) : null) },
     { title: "Getting around",
       text: () => (touch
-        ? "Drag to look around and pinch to move closer; Reset view brings you back. All projects, at the top, lists everything plainly."
-        : "Drag to look around and scroll to move closer; Reset view brings you back. All projects, at the top, lists everything plainly."),
-      target: () => null },
+        ? "Drag to look around and pinch to move closer; Reset view, here, brings you back. All projects, at the top, lists everything plainly."
+        : "Drag to look around and scroll to move closer; Reset view, here, brings you back. All projects, at the top, lists everything plainly."),
+      reset: true, target: () => elementBox(resetButton) },
   ];
   const dots = tour?.querySelector(".tour-dots");
   function showStep() {
     const step = TOUR[tourStep];
     tourFocus = (typeof step.focus === "function" ? step.focus() : step.focus) || null;
+    // Reset view hides at the home view; the step about it shows it so there's something to point at.
+    resetButton.hidden = step.reset ? false : isHome();
     tour.querySelector(".tour-count").textContent = `${tourStep + 1} of ${TOUR.length}`;
     tour.querySelector(".tour-title").textContent = step.title;
     tour.querySelector(".tour-text").textContent = step.text();
@@ -1976,6 +1997,7 @@ async function start() {
     tourStep = -1;
     tourFocus = null;
     tour.hidden = true;
+    resetButton.hidden = isHome();
     paintHighlights();
     requestRender();
   }

@@ -871,3 +871,20 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
   .tour-text { font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-ring, .tour-bubble { transition: none; } }
+/* Now, leading the zoomed-in right résumé screen. */
+.wall-now-list { list-style: none; margin: 0 0 .7em; padding: 0; display: grid; gap: .45em; font: 500 1.05em/1.35 var(--silk); color: #ffd27a; }
+.wall-resume-more .wall-contact { margin: 0 0 .4em; font-size: 1.15em; }
+
+/* "Private source": opens why. On a console the reason shows in a panel above the bottom bar; in the list, in place. */
+.console-key-private { padding: 0 !important; }
+.console-key-private summary { list-style: none; padding: .45em .9em .4em; cursor: pointer; }
+.console-key-private summary::-webkit-details-marker { display: none; }
+.console-key-private summary::after { content: " \24D8"; font-weight: 500; }
+.console-key-private .private-why { display: none; }
+.private-pop { position: absolute; left: 50%; bottom: 3.6rem; transform: translateX(-50%); z-index: 6; width: min(30rem, calc(100% - 1.5rem));
+  box-sizing: border-box; margin: 0; padding: .7rem .9rem; font-size: .95rem; line-height: 1.5; color: var(--paper-soft);
+  background: rgba(23, 27, 31, .96); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.private-pop[hidden] { display: none; }
+.catalog-private summary { cursor: pointer; color: var(--dim); }
+.catalog-private summary:hover { color: var(--paper-soft); }
+.catalog-private .private-why { display: block; margin-top: .4rem; font: 400 .9rem/1.5 var(--serif); color: var(--paper-soft); white-space: normal; }
