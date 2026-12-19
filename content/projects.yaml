@@ -40,7 +40,9 @@
   pitch: An open-source, self-hosted sheet music library for performers.
   shots:
     - file: openclef-library
-      alt: "The OpenClef library in grid view: a search bar, filters for composer, key and difficulty, and one piece so far, shown by its first page."
+      alt: "The OpenClef library in grid view: a search bar, filters by instrument, composer and key, and eight public-domain pieces by Bach, Schubert, Chopin and Debussy, each shown by its first page."
+    - file: openclef-player
+      alt: "The OpenClef setlist player: a four-piece recital list beside Schubert's Heidenröslein, open on its first page."
   summary: >-
     It started when my sister and I were getting ready to play a piece together for the
     millionth time. We were sending music back and forth and hunting for a copy of something

@@ -141,7 +141,7 @@ async function start() {
   let mode = "projects";
   const inRoom = () => mode === "projects" || mode === "title";   // the room view: drag to look, consoles to open
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power", stencil: true });   // stencil: the hover halo
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(COLOR.backdrop);
   mount.appendChild(renderer.domElement);
@@ -159,11 +159,11 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.05, 60);
 
   // ---------- textures drawn on canvases ----------
-  function canvasTexture(width, height, draw) {
+  function canvasTexture(width, height, draw, contextOptions = {}) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    draw(canvas.getContext("2d"), width, height);
+    draw(canvas.getContext("2d", contextOptions), width, height);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
@@ -265,38 +265,67 @@ async function start() {
   // starts at 02:27 GMT, day 104. One video feeds one canvas; the right wall screen and every console tuned to the
   // TV channel show that canvas, so they are always on the same frame, like the room's closed-circuit TV.
   const BROADCAST = { getStart: 55 * 3600 + 14 * 60, gmtStart: 104 * 86400 + 2 * 3600 + 27 * 60 };
-  const tvVideo = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "none" });
-  tvVideo.src = "/static/apollo/apollo13-tv.mp4";
-  const tvFeed = canvasTexture(320, 240, (ctx, w, h) => { ctx.fillStyle = "#050607"; ctx.fillRect(0, 0, w, h); });
-  const tvPoster = new Image();
-  function drawFeed(source) {
-    const ctx = tvFeed.image.getContext("2d");
-    const { width: w, height: h } = tvFeed.image;
-    ctx.drawImage(source, 0, 0, w, h);
-    ctx.fillStyle = "rgba(0, 0, 0, .18)";
-    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
-    tvFeed.needsUpdate = true;
+  // A looping, muted video drawn into one canvas texture that any number of screens share, so they all show the
+  // same frame. The poster stands in until the video plays (or if autoplay is refused). With mono, a second,
+  // black-and-white texture follows the same frame, for the console tubes.
+  function videoFeed(src, poster, width, height, { mono = false } = {}) {
+    const video = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "none" });
+    video.src = src;
+    const texture = canvasTexture(width, height, (ctx, w, h) => { ctx.fillStyle = "#050607"; ctx.fillRect(0, 0, w, h); });
+    const monoTexture = mono ? canvasTexture(width, height, (ctx, w, h) => { ctx.fillStyle = "#050607"; ctx.fillRect(0, 0, w, h); }, { willReadFrequently: true }) : null;
+    const draw = (source) => {
+      const ctx = texture.image.getContext("2d");
+      const { width: w, height: h } = texture.image;
+      ctx.drawImage(source, 0, 0, w, h);
+      ctx.fillStyle = "rgba(0, 0, 0, .18)";
+      for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+      texture.needsUpdate = true;
+      if (monoTexture) {
+        // Luma by hand (canvas filters are missing in older Safari); 320x240 is cheap at the feed's frame rate.
+        const monoCtx = monoTexture.image.getContext("2d", { willReadFrequently: true });
+        monoCtx.drawImage(texture.image, 0, 0);
+        const frame = monoCtx.getImageData(0, 0, w, h);
+        const px = frame.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const luma = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          px[i] = px[i + 1] = px[i + 2] = luma;
+        }
+        monoCtx.putImageData(frame, 0, 0);
+        monoTexture.needsUpdate = true;
+      }
+    };
+    const still = new Image();
+    still.addEventListener("load", () => { if (video.paused) { draw(still); requestRender(); } });
+    still.src = poster;
+    let running = false;
+    const onFrame = () => {
+      if (!running) return;
+      draw(video);
+      requestRender();
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
+      else setTimeout(onFrame, 42);
+    };
+    const set = (on) => {
+      if (on && !running) {
+        running = true;
+        video.play().then(() => { if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame); else onFrame(); })
+          .catch(() => { running = false; });   // autoplay refused: the poster frame stays up
+      } else if (!on && running) {
+        running = false;
+        video.pause();
+      }
+    };
+    return { video, texture, monoTexture, set };
   }
-  tvPoster.addEventListener("load", () => { if (tvVideo.paused) { drawFeed(tvPoster); requestRender(); } });
-  tvPoster.src = "/static/apollo/apollo13-tv-poster.webp";
-  let feedRunning = false;
-  function onFrame() {
-    if (!feedRunning) return;
-    drawFeed(tvVideo);
-    requestRender();
-    if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(onFrame);
-    else setTimeout(onFrame, 83);
-  }
-  function setBroadcast(on) {
-    if (on && !feedRunning) {
-      feedRunning = true;
-      tvVideo.play().then(() => { if (tvVideo.requestVideoFrameCallback) tvVideo.requestVideoFrameCallback(onFrame); else onFrame(); })
-        .catch(() => { feedRunning = false; });   // autoplay refused: the poster frame stays up
-    } else if (!on && feedRunning) {
-      feedRunning = false;
-      tvVideo.pause();
-    }
-  }
+  // Apollo 13 sent color TV, but the console monitors were black-and-white sets on the room's closed-circuit system.
+  const broadcast = videoFeed("/static/apollo/apollo13-tv.mp4", "/static/apollo/apollo13-tv-poster.webp", 320, 240, { mono: true });
+  const tvVideo = broadcast.video;
+  const tvFeed = broadcast.texture;
+  const setBroadcast = broadcast.set;
+  // The Personal set's feed: 3D printing timelapses from the printer's own camera (static/feed/), on the screen
+  // beside the center one and on one tube of a few consoles that hold no project, never two side by side.
+  const prints = videoFeed("/static/feed/prints-tv.mp4", "/static/feed/prints-tv-poster.webp", 320, 240);
+  const PRINTS_ON = new Set(["BOOSTER", "GNC", "CONTROL", "AFLIGHT", "DFO", "DOD"]);
   const broadcastSeconds = () => Math.floor(tvVideo.currentTime || 0);
   // Continents for the world map: Natural Earth 110m land (public domain), as [lon, lat] rings, drawn in once loaded.
   const worldMap = { drawInto: null };
@@ -419,6 +448,24 @@ async function start() {
         ctx.strokeStyle = "rgba(150, 210, 220, .5)"; ctx.strokeRect(map.left + 0.5, map.top + 0.5, mapWidth - 1, map.bottom - map.top - 1);
         ctx.fillStyle = "rgba(200, 230, 235, .7)"; ctx.font = `500 10px ${SANS}`; ctx.textBaseline = "middle";
         [60, 30, 0, -30, -60].forEach((lat) => ctx.fillText(String(Math.abs(lat)), 6, latToY(lat)));
+        // Acquisition circles: where each station could see a spacecraft in the parking orbit (about 100 n mi up)
+        // above its horizon, an arc of acos(R / (R + h)) from the station, about 13.6 degrees. Each circle is
+        // walked on the sphere and projected, so it stretches toward the poles as the real ones did.
+        const REACH = Math.acos(6378 / (6378 + 185));
+        ctx.strokeStyle = "rgba(190, 235, 240, .5)"; ctx.lineWidth = 1;
+        tiled(() => STATIONS.forEach(([, lat, lon]) => {
+          const phi = lat * Math.PI / 180;
+          ctx.beginPath();
+          for (let step = 0; step <= 72; step += 1) {
+            const bearing = (step / 72) * 2 * Math.PI;
+            const pointLat = Math.asin(Math.sin(phi) * Math.cos(REACH) + Math.cos(phi) * Math.sin(REACH) * Math.cos(bearing));
+            const pointLon = lon + Math.atan2(Math.sin(bearing) * Math.sin(REACH) * Math.cos(phi),
+              Math.cos(REACH) - Math.sin(phi) * Math.sin(pointLat)) * 180 / Math.PI;   // unwrapped: the map is tiled
+            const x = lonToX(pointLon); const y = latToY(pointLat * 180 / Math.PI);
+            if (step) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          }
+          ctx.stroke();
+        }));
         // Ground tracks, warm white with a glow, as on the screen in the photo.
         tiled(() => glowLine("#ffe2bd", 1.4, 8, () => {
           ctx.beginPath();
@@ -450,7 +497,7 @@ async function start() {
     apolloTextures.main.needsUpdate = true;
     requestRender();
   }).catch(() => { /* no map file: the grid and plot stay */ });
-  const mineTextures = { main: darkGlass(1024, 512), side: darkGlass(512, 512), wingL1: darkGlass(512, 512), wingL2: darkGlass(512, 512), wingA: darkGlass(512, 512) };
+  const mineTextures = { main: darkGlass(1024, 512), side: prints.texture, wingL1: darkGlass(512, 512), wingL2: darkGlass(512, 512), wingA: darkGlass(512, 512) };
 
   // The clock strip above the screens. GET 055:54:53 is when Apollo 13 reported "we've had a problem".
   function drawClock(ctx, w, h, label, value, units) {
@@ -532,6 +579,39 @@ async function start() {
   const box = (w, h, d, material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   const plane = (w, h, material) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
   const flat = (color, map = null) => new THREE.MeshLambertMaterial({ color, map });
+  // The hover halo: a glow that follows a console's outline. The console's shape (a few boxes) is first drawn
+  // invisibly into the stencil buffer, then three slightly larger copies are drawn only where the stencil is still
+  // clear, fading outward. All of it ignores depth, so the ring shows whole even across the neighbours in
+  // a bank, and it keeps the console's shape from any angle.
+  const HALO_COLOR = 0xa6f25c;
+  const haloMask = new THREE.MeshBasicMaterial({
+    colorWrite: false, depthWrite: false, depthTest: false,
+    stencilWrite: true, stencilRef: 4, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+  });
+  const haloLayers = [[3, 0.03, 0.5], [2, 0.07, 0.24], [1, 0.13, 0.1]].map(([ref, grow, opacity]) => ({
+    grow,
+    material: new THREE.MeshBasicMaterial({
+      color: HALO_COLOR, transparent: true, opacity, depthWrite: false, depthTest: false, toneMapped: false,
+      // Draws where nothing nearer the console has (stencil below ref), then claims the pixel.
+      stencilWrite: true, stencilRef: ref, stencilFunc: THREE.GreaterStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+    }),
+  }));
+  const haloBox = new THREE.BoxGeometry(1, 1, 1);
+  // boxes: [width, height, depth, x, y, z] in the parent's coordinates.
+  const halo = (boxes) => {
+    const ring = new THREE.Group();
+    const add = (material, grow, order) => boxes.forEach(([w, h, d, x, y, z]) => {
+      const mesh = new THREE.Mesh(haloBox, material);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(w + grow * 2, h + grow * 2, d + grow * 2);
+      mesh.renderOrder = order;
+      ring.add(mesh);
+    });
+    add(haloMask, 0, 20);
+    haloLayers.forEach((layer, index) => add(layer.material, layer.grow, 21 + index));
+    ring.visible = false;
+    return ring;
+  };
   const glow = (map) => new THREE.MeshBasicMaterial({ map, toneMapped: false });
   const at = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
 
@@ -540,6 +620,7 @@ async function start() {
     riser: flat(COLOR.riser),
     wall: flat(COLOR.wall),
     black: flat(COLOR.black),
+    screenFrame: flat(0x50565a),   // the brushed-metal trim around each wall screen
     sage: flat(COLOR.sage),
     sageDark: flat(COLOR.sageDark),
     grille: flat(0xffffff, grilleTexture),
@@ -601,6 +682,7 @@ async function start() {
   const screenMaterials = new Map();   // each named wall screen's material, whose map the screen set switches
   const clockCorners = new Map();
   const screenMeshes = [];   // the wall screens, for clicking one in the room view
+  const screenVariants = new Map();   // name -> {apollo, mine}: screens drawn wider in the Personal set
   // Front: a flat center section and two angled wings, as on the floor plan. Grey panels below, screens, clocks above.
   function wallSection(x1, z1, x2, z2, screens, clocks) {
     const length = Math.hypot(x2 - x1, z2 - z1);
@@ -614,18 +696,36 @@ async function start() {
     group.add(at(box(length, SCREEN.height + 0.3, 0.08, materials.black), 0, screenMid, 0.04));
     let x = -(screens.reduce((sum, [width]) => sum + width, 0) + 0.1 * (screens.length - 1)) / 2;
     group.updateMatrixWorld(true);
-    screens.forEach(([width, name]) => {
+    // A screen may have a wider Personal version (mineWidth), centred where the real one is: the right wing's single
+    // 10x10 leaves half its black band empty, so in the Personal set the screen fills the band. Apollo keeps the
+    // real one. Both share one material; applyScreens shows the one for the current set.
+    screens.forEach(([width, name, mineWidth]) => {
       const material = glow(mineTextures[name]);
       screenMaterials.set(name, material);
-      const mesh = at(plane(width, SCREEN.height, material), x + width / 2, screenMid, 0.085);
-      mesh.userData.screen = name;
-      screenMeshes.push(mesh);
-      group.add(mesh);
-      {
+      const center = x + width / 2;
+      const build = (w) => {
+        const left = center - w / 2;
+        const parts = new THREE.Group();
+        const mesh = at(plane(w, SCREEN.height, material), center, screenMid, 0.085);
+        mesh.userData.screen = name;
+        screenMeshes.push(mesh);
+        parts.add(mesh);
+        // A frame around each screen, filling half of the gap on each side, so two screens side by side read as
+        // two (the 10x20 plotting display and the 10x10 beside it, dark during the Apollo broadcast, especially).
+        const FRAME = 0.05;
+        [[w + 2 * FRAME, FRAME, center, SCREEN.bottom + SCREEN.height + FRAME / 2],
+          [w + 2 * FRAME, FRAME, center, SCREEN.bottom - FRAME / 2],
+          [FRAME, SCREEN.height, left - FRAME / 2, screenMid], [FRAME, SCREEN.height, left + w + FRAME / 2, screenMid]]
+          .forEach(([fw, fh, fx, fy]) => parts.add(at(plane(fw, fh, materials.screenFrame), fx, fy, 0.086)));
+        group.add(parts);
         const top = SCREEN.bottom + SCREEN.height;
-        screenCorners.set(name, [[x, top], [x + width, top], [x + width, SCREEN.bottom], [x, SCREEN.bottom]]
-          .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
-      }
+        const corners = [[left, top], [left + w, top], [left + w, SCREEN.bottom], [left, SCREEN.bottom]]
+          .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09)));
+        return { parts, corners };
+      };
+      const real = build(width);
+      screenCorners.set(name, real.corners);
+      if (mineWidth) screenVariants.set(name, { apollo: real, mine: build(Math.min(mineWidth, length - 0.3)) });
       x += width + 0.1;
     });
     group.add(at(box(length, CLOCK.height + 0.2, 0.08, materials.black), 0, CLOCK.y, 0.04));
@@ -646,7 +746,7 @@ async function start() {
   wallSection(ROOM.left, ROOM.wingLeft, centerLeft, ROOM.front, [[W, "wingL1"], [W, "wingL2"]], [[-1.55, "gmt"], [1.55, "clock2"]]);
   wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[2 * W, "main"], [W, "side"]],
     [[-4.0, "clock3"], [-2.0, "pods"], [0, "clock5"], [2.0, "mrs"], [4.0, "clock7"]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA"]], [[-1.0, "build"], [1.0, "clock9"]]);
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA", Infinity]], [[-1.0, "build"], [1.0, "clock9"]]);
   drawClocks();
 
   // Back: the glass-fronted viewing room, raised behind the last row.
@@ -709,7 +809,7 @@ async function start() {
     if (displayCache.has(key)) return displayCache.get(key);
     let texture;
     if (monitor.kind === "tv") {
-      texture = tvFeed;
+      texture = broadcast.monoTexture;
     } else if (monitor.kind === "idle") {
       texture = IDLE;
     } else if (monitor.kind === "guide") {
@@ -768,23 +868,66 @@ async function start() {
   const dskyPoint = new THREE.Vector3();   // where the DSKY sits, in world space
   const dskyCorners = [];
   let dskyUnit = null;
+  let dskyHalo = null;
   // Its face: gray case, the lamp panel at the left, the green display at the right, the keypad below.
-  const dskyTexture = canvasTexture(240, 272, (ctx, w, h) => {
-    ctx.fillStyle = "#8d9394"; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#2a2d2e"; ctx.fillRect(10, 10, w - 20, 130);
-    for (let row = 0; row < 7; row += 1) {
-      for (let column = 0; column < 2; column += 1) {
-        ctx.fillStyle = (row + column) % 3 === 0 ? "#e8d9a8" : "#d9dcd2";
-        ctx.fillRect(18 + column * 52, 16 + row * 17, 46, 12);
-      }
-    }
-    ctx.fillStyle = "#0d1a0d"; ctx.fillRect(126, 16, 98, 118);
-    ctx.fillStyle = "#a6f25c";
-    for (let line = 0; line < 5; line += 1) ctx.fillRect(134, 24 + line * 22, line < 2 ? 36 : 82, 12);
-    ctx.fillStyle = "#c9ccc6";
-    for (let row = 0; row < 3; row += 1) {
-      for (let column = 0; column < 7; column += 1) ctx.fillRect(14 + column * 31, 152 + row * 38, 26, 30);
-    }
+  // The DSKY as it rests on the desk: the same face as the working one (static/dsky.js) laid over it when opened,
+  // lamps, the green electroluminescent registers and the keypad, so opening it doesn't jump from a sketch.
+  function drawDsky(ctx, w, h) {
+    const round = (x, y, rw, rh, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, rw, rh, r); ctx.fill(); };
+    const text = (value, x, y, size, color, weight = 600) => {
+      ctx.fillStyle = color; ctx.font = `${weight} ${size}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(value, x, y);
+    };
+    ctx.fillStyle = "#8f9496"; ctx.fillRect(0, 0, w, h);
+    round(6, 6, w - 12, h - 12, 8, "#9ca1a3");
+    // Status lamps, two columns.
+    const top = { x: 20, y: 20, w: 208, h: 228 };
+    round(top.x, top.y, top.w, top.h, 6, "#55595c");
+    const LAMPS = [["UPLINK ACTY", "TEMP"], ["NO ATT", "GIMBAL LOCK"], ["STBY", "PROG"], ["KEY REL", "RESTART"], ["OPR ERR", "TRACKER"], ["", "ALT"], ["", "VEL"]];
+    LAMPS.forEach((row, rowIndex) => row.forEach((label, column) => {
+      const amber = ["TEMP", "GIMBAL LOCK", "PROG", "TRACKER"].includes(label);   // lit as the working face starts
+      const x = top.x + 9 + column * 99; const y = top.y + 9 + rowIndex * 31;
+      round(x, y, 91, 25, 3, amber ? "#dccb92" : label ? "#d6d7d0" : "#bdbdb6");
+      if (label) text(label, x + 45.5, y + 13, 11, "#4a4d4b");
+    }));
+    // The registers.
+    const el = { x: 240, y: 20, w: 220, h: 228 };
+    round(el.x, el.y, el.w, el.h, 6, "#2a2e2c");
+    round(el.x + 5, el.y + 5, el.w - 10, el.h - 10, 4, "#0b120c");
+    const GREEN = "#a6f25c";
+    const label = (value, x, y, lw) => { round(x, y, lw, 16, 2, GREEN); text(value, x + lw / 2, y + 8.5, 11, "#0b120c", 700); };
+    label("PROG", el.x + 120, el.y + 14, 88);
+    text("00", el.x + 178, el.y + 52, 34, GREEN, 500);
+    label("VERB", el.x + 14, el.y + 78, 88); label("NOUN", el.x + 120, el.y + 78, 88);
+    text("06", el.x + 58, el.y + 116, 34, GREEN, 500); text("01", el.x + 178, el.y + 116, 34, GREEN, 500);
+    ["+00144", "+00045", "+01193"].forEach((value, index) => {
+      const y = el.y + 140 + index * 28;
+      ctx.fillStyle = "rgba(166, 242, 92, .55)"; ctx.fillRect(el.x + 14, y - 2, el.w - 28, 1.5);
+      text(value, el.x + 128, y + 13, 28, GREEN, 500);
+    });
+    // The keypad.
+    const pad = { x: 20, y: 262, w: w - 40, h: h - 282 };
+    round(pad.x, pad.y, pad.w, pad.h, 6, "#55595c");
+    const key = (value, x, y, kw, kh) => {
+      round(x, y + 3, kw, kh, 5, "#9a9b95");
+      round(x, y, kw, kh, 5, "#e6e5dd");
+      const lines = value.split(" ");
+      lines.forEach((line, index) => text(line, x + kw / 2, y + kh / 2 + (index - (lines.length - 1) / 2) * 16, lines.length > 1 ? 15 : 19, "#353836"));
+    };
+    const cell = { w: 54, h: 70, gap: 8 };
+    const col = (index) => pad.x + 12 + index * (cell.w + cell.gap);
+    const rowY = (index) => pad.y + 14 + index * (cell.h + cell.gap);
+    key("VERB", col(0), rowY(0) + 36, cell.w, cell.h); key("NOUN", col(0), rowY(1) + 36, cell.w, cell.h);
+    [["+", "-", "0"], ["7", "4", "1"], ["8", "5", "2"], ["9", "6", "3"], ["CLR", "PRO", "KEY REL"]].forEach((column, index) =>
+      column.forEach((value, row) => key(value, col(index + 1), rowY(row), cell.w, cell.h)));
+    key("ENTR", col(6), rowY(0) + 36, cell.w, cell.h); key("RSET", col(6), rowY(1) + 36, cell.w, cell.h);
+  }
+  const dskyTexture = canvasTexture(480, 544, drawDsky);
+  // Redrawn once the condensed face is loaded, so the labels aren't in a fallback font.
+  document.fonts?.ready.then(() => {
+    drawDsky(dskyTexture.image.getContext("2d"), dskyTexture.image.width, dskyTexture.image.height);
+    dskyTexture.needsUpdate = true;
+    requestRender();
   });
   const pickable = [];
 
@@ -799,22 +942,26 @@ async function start() {
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
 
-  // A screenshot on a console CRT, tinted and scanlined to sit with the room's 1969 displays. The generated page
-  // shows until the image arrives, and stays if it never does.
+  // A screenshot on a console CRT, lightly tinted and scanlined to sit with the room's 1969 displays. The full-size
+  // shot is fitted whole into the 4:3 tube (dark bars above and below a 16:10 page) rather than cropped. The
+  // generated page shows until the image arrives, and stays if it never does.
   function screenshotMaterial(url, generated) {
     const material = glow(generated.map);
     const image = new Image();
     image.addEventListener("load", () => {
-      const loaded = canvasTexture(256, 192, (ctx, w, h) => {
-        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+      const loaded = canvasTexture(640, 480, (ctx, w, h) => {
+        ctx.fillStyle = "#0b0f14"; ctx.fillRect(0, 0, w, h);
+        const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
         const drawnWidth = image.naturalWidth * scale;
-        ctx.drawImage(image, (w - drawnWidth) / 2, 0, drawnWidth, image.naturalHeight * scale);
+        const drawnHeight = image.naturalHeight * scale;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(image, (w - drawnWidth) / 2, (h - drawnHeight) / 2, drawnWidth, drawnHeight);
         ctx.globalCompositeOperation = "multiply";
-        ctx.fillStyle = "#c6dcf2";
+        ctx.fillStyle = "#e2ecf7";
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "rgba(12, 28, 52, 0.22)";
-        for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+        ctx.fillStyle = "rgba(12, 28, 52, 0.12)";
+        for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
         const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.72);
         vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
         vignette.addColorStop(1, "rgba(0, 0, 0, 0.4)");
@@ -869,9 +1016,10 @@ async function start() {
         // One material per CRT, its map swapped by the screen set: the project (or a generated page) in mine, the
         // position's real display format in Apollo.
         const material = mineMaterial === generated ? glow(generated.map) : mineMaterial;
-        const crt = { material, generatedMap: generated.map, apollo: apolloDisplay(call, screenIndex) };
+        const mineFeed = !interactive && PRINTS_ON.has(call) && screenIndex === 1;
+        const crt = { material, generatedMap: mineFeed ? prints.texture : generated.map, apollo: apolloDisplay(call, screenIndex) };
         crts.push(crt);
-        material.map = screenSet === "apollo" ? crt.apollo : generated.map;
+        material.map = screenSet === "apollo" ? crt.apollo : crt.generatedMap;
         group.add(at(plane(0.37, 0.28, material), x + offset, 1.06, -0.278));
       });
       group.add(at(plane(0.26, 0.4, materials.columns[index % 3]), x, 1.06, -0.308));
@@ -897,6 +1045,8 @@ async function start() {
         group.updateMatrixWorld(true);
         dskyPoint.copy(unit.getWorldPosition(new THREE.Vector3()));
         dskyUnit = unit;
+        dskyHalo = halo([[0.3, 0.05, 0.34, x + 0.5, 0.765, 0.2]]);
+        group.add(dskyHalo);
         // The face, as the operator sees it from the chair: top edge toward the console.
         dskyCorners.push(...[[-0.15, 0.17], [0.15, 0.17], [0.15, -0.17], [-0.15, -0.17]]
           .map(([cx, cy]) => unit.localToWorld(new THREE.Vector3(cx, cy, 0.026))));
@@ -915,6 +1065,9 @@ async function start() {
         const colors = LAMP[panels.get(id).dataset.status] || LAMP["in-progress"];
         const lamp = new THREE.MeshBasicMaterial({ color: colors.idle, toneMapped: false });
         group.add(at(box(SEAT - 0.5, 0.022, 0.02, lamp), x, 1.465, -0.345));
+        // This seat's slice of the bank: pedestal and desk, the upright face and its top, and the name plate.
+        const stationHalo = halo([[SEAT, 0.74, 0.88, x, 0.37, -0.05], [SEAT, 0.8, 0.44, x, 1.06, -0.55], [0.52, 0.13, 0.04, x, 1.555, -0.36]]);
+        group.add(stationHalo);
         const target = at(box(SEAT, 1.6, 1.4, materials.hidden), x, 0.8, -0.15);
         target.userData.station = id;
         group.add(target);
@@ -923,7 +1076,7 @@ async function start() {
         const corners = (cx, cy, w, h, z, tilt = 0) => [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]]
           .map(([dx, dy]) => group.localToWorld(new THREE.Vector3(cx + dx, cy + dy * Math.cos(tilt), z - dy * Math.sin(tilt))));
         stations.set(id, {
-          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors,
+          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors, halo: stationHalo,
           parts: {
             left: corners(x - 0.42, 1.06, 0.37, 0.28, -0.276),
             right: corners(x + 0.42, 1.06, 0.37, 0.28, -0.276),
@@ -1061,9 +1214,10 @@ async function start() {
   // sits in perspective on angled screens too. Returns false when any corner is behind the camera.
   const BASE = new WeakMap();   // element -> { width, height }
   function sizeFor(element, points, baseHeight) {
-    if (!BASE.has(element)) {
-      const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
-      BASE.set(element, { width: baseHeight * ratio, height: baseHeight });
+    // Re-measured when the shape changes: the right-wing screen is wider in the Personal set.
+    const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
+    if (!BASE.has(element) || Math.abs(BASE.get(element).ratio - ratio) > 0.001) {
+      BASE.set(element, { width: baseHeight * ratio, height: baseHeight, ratio });
       element.style.width = `${(baseHeight * ratio).toFixed(1)}px`;
       element.style.height = `${baseHeight}px`;
       element.style.setProperty("--h", `${baseHeight}px`);
@@ -1188,12 +1342,25 @@ async function start() {
   let current = null;
   let hovered = null;
 
+  // The caption at the bottom left: the look-around hint, or what the pointed-at station holds.
+  const hint = section.querySelector(".mocr-hint");
+  const hintText = hint?.innerHTML;
+  function caption(id) {
+    if (id === "dsky") return "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
+    const tip = tags.get(id)?.querySelector(`.mocr-tag-tip [data-set="${screenSet}"]`);
+    return tip ? tip.innerHTML : hintText;
+  }
   function paintHighlights() {
     stations.forEach((station, id) => {
       station.lamp.color.setHex(id === current || id === hovered ? station.colors.hot : station.colors.idle);
+      station.halo.visible = id === hovered && !current;
       tags.get(id).classList.toggle("hot", id === hovered);
     });
-    dskyUnit?.material.color.setHex(hovered === "dsky" ? 0xd6ffae : 0xffffff);
+    if (dskyHalo) dskyHalo.visible = hovered === "dsky" && !dskyOpen;
+    if (hint) {
+      hint.innerHTML = hovered && !current ? caption(hovered) : hintText;
+      hint.classList.toggle("pointing", Boolean(hovered && !current));
+    }
     requestRender();
   }
 
@@ -1367,7 +1534,7 @@ async function start() {
     const bounds = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes], false);
+    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes.filter((mesh) => mesh.parent.visible)], false);
     if (hits.some((hit) => hit.object.userData.dsky)) return "dsky";
     if (!hits[0]) return null;
     return hits[0].object.userData.station || `screen:${hits[0].object.userData.screen}`;
@@ -1470,17 +1637,31 @@ async function start() {
   // The screen set: "mine" lays the HTML screens over the glass; "apollo" puts the Apollo 11 set on the glass. The
   // screens the camera is pushed into (About, Homelab) always show mine.
   const FOCUSED = { about: ["main", "side"], homelab: ["wingA"], resume: ["wingL1", "wingL2"] };
+  // Each feed plays only while its set is up and the room is on screen.
+  function setFeeds() {
+    const live = roomActive && !document.hidden;
+    setBroadcast(screenSet === "apollo" && live);
+    prints.set(screenSet === "mine" && live);
+  }
   function applyScreens() {
     const focused = FOCUSED[mode] || [];
     stage.dataset.screens = screenSet;
     screenMaterials.forEach((material, name) => {
       const mine = screenSet === "mine" || focused.includes(name);
       material.map = mine ? mineTextures[name] : apolloTextures[name];
-      wallScreens.get(name)?.classList.toggle("off", !mine);
+      // In the room view the side screen plays the prints feed; the portrait is laid over it only for About.
+      const html = mine && (name !== "side" || focused.includes("side"));
+      const variants = screenVariants.get(name);
+      if (variants) {
+        variants.apollo.parts.visible = !mine;
+        variants.mine.parts.visible = mine;
+        screenCorners.set(name, (mine ? variants.mine : variants.apollo).corners);
+      }
+      wallScreens.get(name)?.classList.toggle("off", !html);
     });
     setButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.set === screenSet)));
     plates.forEach((plate) => { plate.material.map = plate[screenSet]; });
-    setBroadcast(screenSet === "apollo" && roomActive && !document.hidden);
+    setFeeds();
     dimForBroadcast();
     crts.forEach((crt) => {
       crt.material.map = screenSet === "apollo" ? crt.apollo : crt.material.userData.mineMap || crt.generatedMap;
@@ -1566,7 +1747,7 @@ async function start() {
     const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station;
     if (next === "projects" && station) open(station, { focus: false });
   });
-  document.addEventListener("visibilitychange", () => setBroadcast(screenSet === "apollo" && roomActive && !document.hidden));
+  document.addEventListener("visibilitychange", () => setFeeds());
   setInterval(() => {
     if (!roomActive || document.hidden) return;
     drawClocks();
@@ -1635,6 +1816,7 @@ async function start() {
       window.scrollTo(0, 0);
       requestRender();
     }
+    setFeeds();
   }
 
   // ---------- go ----------

@@ -426,13 +426,16 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .mocr-tags { position: absolute; inset: 0; pointer-events: none; }
 .mocr-tag { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; pointer-events: auto; }
 .mocr-tag.offscreen, .docked .mocr-tag { visibility: hidden; }
-.mocr-tag.hot, .mocr-tag:hover, .mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot), 0 0 14px var(--line-hot); }
+/* Pointing at a console rings it with a halo in the 3D scene and shows its description in the caption at the
+   bottom left (static/mocr.js); the tag itself stays invisible except as a keyboard focus ring. */
+.mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot); }
 .mocr-tag:focus-visible { outline: none; }
+.mocr-hint { max-width: min(34rem, calc(100vw - 20rem)); line-height: 1.25 !important; }
+.mocr-hint.pointing strong { color: var(--line-hot); font-weight: 600; margin-right: .3em; }
 .mocr-tag-tip { position: absolute; left: 50%; top: calc(100% + .45rem); transform: translateX(-50%); width: max-content; max-width: 16rem;
   padding: .4rem .6rem .45rem; font: 500 .95rem/1.25 var(--silk); letter-spacing: .01em; color: var(--paper-soft); text-align: left;
   background: rgba(23, 27, 31, .9); border: 1px solid var(--line); border-radius: 4px; visibility: hidden; pointer-events: none; }
 .mocr-tag-tip strong { display: block; color: var(--line-hot); font-weight: 600; }
-.mocr-tag.hot .mocr-tag-tip, .mocr-tag:hover .mocr-tag-tip, .mocr-tag:focus-visible .mocr-tag-tip { visibility: visible; }
 .mocr-stage[data-screens="mine"] .mocr-tag-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-tag-tip [data-set="mine"] { display: none; }
 
 /* The open console: one project, floating at the right below the masthead, with an "i" for its position. */
@@ -553,28 +556,47 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-wing-a .wall-view, .wall-wing-l1 .wall-view, .wall-wing-l2 .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .07) calc(var(--h) * .09);
   background: linear-gradient(rgba(8, 20, 24, .96), rgba(8, 20, 24, .98)); color: #d8f3ec; text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .5); }
 .wall-homelab { outline: none; }
-.wall-homelab h2 { margin: 0; font: 600 calc(var(--h) * .1)/1 var(--silk); color: #f4fbf8; }
-.wall-homelab-lede { margin: .5em 0 0; font: 400 calc(var(--h) * .045)/1.4 var(--serif); }
-.wall-scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; margin-top: 1.1em; font-size: calc(var(--h) * .04); }
-.wall-scale dl { margin: 0; }
-.wall-scale dt { font: 600 1em/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: #8fd8cc; margin-bottom: .3em; }
-.wall-scale dd { margin: 0 0 .25em; font: 500 1em/1.25 var(--silk); color: #d8f3ec; }
-.wall-scale dd span { font-weight: 600; color: #ffd27a; }
+/* Personal set: the screen fills the right wing's band (about 1.76:1). Title and figures on the left, the year's
+   commits as a 4x3 calendar on the right. */
+.wall-homelab { display: grid !important; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: calc(var(--h) * .07);
+  align-items: center; padding: calc(var(--h) * .07) calc(var(--h) * .08) !important; }
+.wall-homelab-main { min-width: 0; }
+.wall-homelab-head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 1em; }
+.wall-homelab h2 { margin: 0; font: 600 calc(var(--h) * .09)/1 var(--silk); color: #f4fbf8; }
+.wall-homelab-head .wall-tour { margin: 0; justify-self: end; text-align: right; font-size: calc(var(--h) * .03); }
+.wall-homelab-head .wall-homelab-lede { grid-column: 1 / -1; }
+.wall-homelab-lede { margin: .4em 0 0; font: 400 calc(var(--h) * .038)/1.35 var(--serif); }
+/* Four big figures to a row, one row per group, its label down the left edge. */
+.wall-figures { display: grid; gap: calc(var(--h) * .016); margin-top: calc(var(--h) * .04); }
+.wall-figure-row { display: grid; grid-template-columns: calc(var(--h) * .04) repeat(4, minmax(0, 1fr)); gap: calc(var(--h) * .018); margin: 0;
+  padding-top: calc(var(--h) * .02); border-top: 1px solid rgba(143, 216, 204, .25); }
+.wall-figure-row dt { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 calc(var(--h) * .026)/1 var(--silk); letter-spacing: .12em;
+  text-transform: uppercase; color: #8fd8cc; text-align: right; }
+.wall-figure-row dd { margin: 0; display: flex; flex-direction: column; gap: .2em; }
+.wall-figure { font: 600 calc(var(--h) * .07)/1 var(--silk); color: #ffd27a; text-shadow: 0 0 calc(var(--h) * .02) rgba(255, 210, 122, .35); }
+.wall-figure-label { font: 500 calc(var(--h) * .027)/1.2 var(--silk); color: #cde9e3; }
+.wall-commits { min-width: 0; }
+.wall-homelab .wall-commits-title { margin: 0 0 .6em; font: 600 calc(var(--h) * .048)/1.15 var(--silk); color: #f4fbf8; }
+.wall-commits-title span { display: block; margin: .25em 0 0 !important; }
+.wall-commits-title span { margin-left: .5em; font-weight: 500; font-size: .7em; color: #8fd8cc; }
 .wall-tour { margin: 1.1em 0 0; font: 600 calc(var(--h) * .045)/1.2 var(--silk); letter-spacing: .02em; }
 .wall-tour a { color: #ffd27a; }
 .wall-commits-title { margin: 0 0 .6em; font: 600 calc(var(--h) * .07)/1.1 var(--silk); color: #f4fbf8; }
 .wall-commit-map { overflow: hidden; }
 .wall-commit-map svg { display: block; width: 100%; height: auto; }
+.wall-commit-map .commit-calendar text { font: 600 13px var(--silk); fill: #8fd8cc; letter-spacing: .04em; }
 .wall-commit-map text { font: 500 11px var(--silk); fill: #8fd8cc; }
 .wall-commit-map .c0 { fill: #13302f; } .wall-commit-map .c1 { fill: #1f5a52; } .wall-commit-map .c2 { fill: #2f8f80; }
 .wall-commit-map .c3 { fill: #5fe0d0; } .wall-commit-map .c4 { fill: #d8fff6; }
-.wall-commits-note { margin: .7em 0 0; font: 500 calc(var(--h) * .04)/1.3 var(--silk); color: #8fd8cc; }
 
 /* The DSKY: a tag over the unit on the FLIGHT desk in the consoles view, and a panel at the right when open. */
 .dsky-tag { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; background: none; opacity: 0; }
 .dsky-tag:focus-visible { opacity: 1; left: .9rem; top: 5.5rem; width: auto; height: auto; padding: .3rem .6rem; color: #0d1a0d; background: #a6f25c; border-radius: 3px; }
 .dsky-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; container-type: inline-size; display: flex; align-items: center; justify-content: center; }
 .dsky-face[hidden], .dsky-face.behind { display: none; }
+/* Fades in over the DSKY's own texture, which draws the same face, so opening it doesn't jump. */
+.dsky-face:not([hidden]) { animation: dsky-face-in .45s ease backwards; }
+@keyframes dsky-face-in { from { opacity: 0; } to { opacity: 1; } }
 .dsky-face .dsky { width: 100%; }
 .dsky-panel { position: absolute; left: .75rem; bottom: .75rem; width: min(24rem, 34%); max-height: calc(100% - 6.5rem); overflow-y: auto; padding: .9rem 1.1rem 1rem; z-index: 4;
   background: rgba(31, 36, 41, .92); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }
@@ -708,8 +730,7 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 
 /* The homelab screen holds the figures and the commit map together. */
 .wall-homelab { justify-content: flex-start !important; overflow: hidden; }
-.wall-homelab .wall-commits-title { margin-top: 1em; font-size: calc(var(--h) * .05); }
-.wall-homelab .wall-tour { margin-top: .8em; }
+
 .wall-clock[data-blank="true"] { display: none; }
 
 /* An open console in each screen set. */
@@ -727,6 +748,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .console-view button[aria-pressed="true"] { color: var(--bg-deep); background: var(--accent); }
 .mocr-panel.waiting .console-view { visibility: visible; }
 .mocr-panel.bare .crt, .mocr-panel.bare .console-keys { visibility: hidden; }
-.console-view-back { color: var(--accent) !important; }
+.console-view-back { color: var(--accent) !important; margin-right: .4rem; }   /* first, set apart from the two views */
 .console-view-back::before { content: "\2039\00a0"; }
 .crt-crew { font: 600 1.05em/1.3 var(--silk); color: #f2f7ff; }
