@@ -777,3 +777,4 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .screen-about .screen-source { font: 500 .78em/1.35 var(--silk); color: #8fb8e6; }
 .screen-panel.bare .screen-about { visibility: hidden; }
 .mocr[data-screens="apollo"] .wall-screen { cursor: default; }
+.mocr[data-screens="mine"] .dsky-panel [data-set="apollo"], .mocr[data-screens="apollo"] .dsky-panel [data-set="mine"] { display: none; }

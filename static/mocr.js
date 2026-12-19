@@ -542,16 +542,19 @@ async function start() {
   const two = (n) => String(n).padStart(2, "0");
   const hourClock = (seconds) => `${String(Math.floor(seconds / 3600)).padStart(3, "0")}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
   const dayClock = (seconds) => `${String(Math.floor(seconds / 86400)).padStart(3, "0")}:${two(Math.floor(seconds / 3600) % 24)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+  // Apollo 13's planned events from the broadcast, counted down from the ground elapsed time on the GET clock.
+  const getNow = () => BROADCAST.getStart + broadcastSeconds();
+  const toGo = (target) => hourClock(Math.max(0, target - getNow()));
   const CLOCK_FACES = {
     gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", dayClock(BROADCAST.gmtStart + broadcastSeconds()), "DAY  HR  MIN  SEC"] },
     pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", hourClock(BROADCAST.getStart + broadcastSeconds()), "HR  MIN  SEC"] },
-    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => null },
-    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => null },
-    clock2: { mine: () => [localZone(), localNow(), "HR  MIN  SEC  SALT LAKE CITY"], apollo: () => null },
-    clock3: { mine: () => ["COMMITS", section.dataset.commits || "", "SINCE JANUARY 2026"], apollo: () => null },
-    clock5: { mine: () => ["HTTPS", section.dataset.services || "", "SERVICES IN THE CLUSTER"], apollo: () => null },
-    clock7: { mine: () => ["TICKETS", section.dataset.tickets || "", "COMPLETED"], apollo: () => null },
-    clock9: { mine: () => ["CORES", section.dataset.cores || "", "IN THE PROXMOX CLUSTER"], apollo: () => null },
+    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => ["MCC-4", toGo(72 * 3600 + 25 * 60), "HR  MIN  SEC TO MIDCOURSE 4"] },
+    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => ["EVENT", "000:00:00", "HR  MIN  SEC"] },
+    clock2: { mine: () => [localZone(), localNow(), "HR  MIN  SEC  SALT LAKE CITY"], apollo: () => ["REST", toGo(61 * 3600), "HR  MIN  SEC TO CREW REST"] },
+    clock3: { mine: () => ["COMMITS", section.dataset.commits || "", "SINCE JANUARY 2026"], apollo: () => ["LOI", toGo(77 * 3600 + 25 * 60), "HR  MIN  SEC TO LUNAR ORBIT"] },
+    clock5: { mine: () => ["HTTPS", section.dataset.services || "", "SERVICES IN THE CLUSTER"], apollo: () => ["LOI GET", "077:25:00", "PLANNED"] },
+    clock7: { mine: () => ["TICKETS", section.dataset.tickets || "", "COMPLETED"], apollo: () => ["SPLASH", "241:04:00", "PLANNED GET"] },
+    clock9: { mine: () => ["CORES", section.dataset.cores || "", "IN THE PROXMOX CLUSTER"], apollo: () => ["TIG", "000:00:00", "HR  MIN  SEC TO IGNITION"] },
   };
   const clockTextures = new Map();
   function drawClocks() {
@@ -1497,7 +1500,9 @@ async function start() {
   const hint = section.querySelector(".mocr-hint");
   const hintText = hint?.innerHTML;
   function caption(id) {
-    if (id === "dsky") return "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
+    if (id === "dsky") return screenSet === "apollo"
+      ? "<strong>DSKY</strong> The spacecraft computer's keyboard. Not in the real room: added here to try it."
+      : "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
     const tip = tags.get(id)?.querySelector(`.mocr-tag-tip [data-set="${screenSet}"]`);
     return tip ? tip.innerHTML : hintText;
   }
