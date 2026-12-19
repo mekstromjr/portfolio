@@ -605,6 +605,7 @@ async function start() {
       mesh.position.set(x, y, z);
       mesh.scale.set(w + grow * 2, h + grow * 2, d + grow * 2);
       mesh.renderOrder = order;
+      mesh.userData.halo = true;   // never blocks the wall screens
       ring.add(mesh);
     });
     add(haloMask, 0, 20);
@@ -977,12 +978,56 @@ async function start() {
     return material;
   }
 
+  // The wall screens are HTML laid over the scene, so nothing in the room can cover them by itself. Each frame,
+  // rays from the camera to points along every screen find where the consoles stand in front of it, and the HTML is
+  // clipped to the part left visible (consoles block from below, so each column needs only the height they reach).
+  const occluders = [];   // the console banks: chairs, desks, uprights
+  const occlusionRay = new THREE.Raycaster();
+  const rayTarget = new THREE.Vector3();
+  const blocks = (hit) => hit.object.visible && hit.object.material?.visible !== false && !hit.object.userData.halo
+    && hit.object.parent?.visible !== false;
+  function hidden(point) {
+    rayTarget.copy(point).sub(camera.position);
+    const distance = rayTarget.length();
+    occlusionRay.set(camera.position, rayTarget.divideScalar(distance));
+    occlusionRay.far = distance - 0.05;
+    return occlusionRay.intersectObjects(occluders, true).some(blocks);
+  }
+  const COLUMNS = 14;
+  const columnBottom = new THREE.Vector3();
+  const columnTop = new THREE.Vector3();
+  const probe = new THREE.Vector3();
+  // A clip-path for a screen with corners [top-left, top-right, bottom-right, bottom-left], or "" when nothing covers it.
+  function visiblePart([topLeft, topRight, bottomRight, bottomLeft]) {
+    const cuts = [];
+    let covered = false;
+    for (let column = 0; column <= COLUMNS; column += 1) {
+      const u = column / COLUMNS;
+      columnBottom.lerpVectors(bottomLeft, bottomRight, u);
+      columnTop.lerpVectors(topLeft, topRight, u);
+      if (!hidden(columnBottom)) { cuts.push(0); continue; }
+      covered = true;
+      if (hidden(columnTop)) { cuts.push(1); continue; }
+      let low = 0;
+      let high = 1;
+      for (let step = 0; step < 6; step += 1) {
+        const middle = (low + high) / 2;
+        if (hidden(probe.lerpVectors(columnBottom, columnTop, middle))) low = middle; else high = middle;
+      }
+      cuts.push(high);
+    }
+    if (!covered) return "";
+    const edge = cuts.map((cut, column) => `${((column / COLUMNS) * 100).toFixed(2)}% ${((1 - cut) * 100).toFixed(2)}%`).reverse();
+    return `polygon(0% 0%, 100% 0%, ${edge.join(", ")})`;
+  }
+
   function bank(row, startX, calls, variant, turn = 0) {
     const width = calls.length * SEAT;
     const group = new THREE.Group();
     group.position.set(startX + width / 2, row.floor, row.z);
     group.rotation.y = turn;
     scene.add(group);
+    occluders.push(group);
 
     group.add(at(box(width, 0.7, 0.75, materials.sage), 0, 0.35, -0.12));
     group.add(at(box(width, 0.04, 0.62, materials.desk), 0, 0.72, 0.17));
@@ -1267,7 +1312,12 @@ async function start() {
     return true;
   }
   function placeWalls() {
-    wallScreens.forEach((element, name) => { element.classList.toggle("behind", !layOver(element, screenCorners.get(name), 600)); });
+    wallScreens.forEach((element, name) => {
+      const corners = screenCorners.get(name);
+      const onScreen = layOver(element, corners, 600);
+      element.classList.toggle("behind", !onScreen);
+      if (onScreen && !element.classList.contains("off")) element.style.clipPath = visiblePart(corners);
+    });
     clockSpots.forEach((element, id) => {
       const visible = !current && element.dataset.blank !== "true" && boxOver(element, clockCorners.get(id));
       if (element.hidden === visible) element.hidden = !visible;
@@ -1646,6 +1696,7 @@ async function start() {
   function applyScreens() {
     const focused = FOCUSED[mode] || [];
     stage.dataset.screens = screenSet;
+    section.dataset.screens = screenSet;   // the console panels sit outside the stage
     screenMaterials.forEach((material, name) => {
       const mine = screenSet === "mine" || focused.includes(name);
       material.map = mine ? mineTextures[name] : apolloTextures[name];

@@ -683,7 +683,8 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .console-keys .console-next { background: #f0b23a; border-color: #b8862a; }
 .crt.behind, .console-keys.behind { visibility: hidden; }
 /* HTML can't be hidden behind 3D objects, so the wall screens' text goes away while a console fills the view. */
-.docked .wall-screen, .docked .wall-clock { visibility: hidden; }
+/* The wall screens stay up while docked: static/mocr.js clips them to what the console leaves visible. */
+.docked .wall-clock { visibility: hidden; }
 /* Scanlines stay on the title only: over body text they alias into a gray haze once the screen is scaled. */
 .wall-main .wall-about::after { display: none; }
 
@@ -734,7 +735,7 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .wall-clock[data-blank="true"] { display: none; }
 
 /* An open console in each screen set. */
-.mocr-stage[data-screens="mine"] .mocr-panel [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-panel [data-set="mine"] { display: none; }
+.mocr[data-screens="mine"] .mocr-panel [data-set="apollo"], .mocr[data-screens="apollo"] .mocr-panel [data-set="mine"] { display: none; }
 .crt-call { margin: 0; font: 600 2.4em/1 var(--silk); letter-spacing: .04em; color: #f2f7ff; }
 .crt-title { margin: .25em 0 .6em; font: 600 1.15em/1.2 var(--silk); color: #9cc9ff; }
 .crt-note { font-size: .85em; color: #8fb3d9; }
