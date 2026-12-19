@@ -136,6 +136,12 @@ async function start() {
   const listToggle = document.querySelector(".list-toggle");
   const drawerClose = drawer?.querySelector(".catalog-close");
   const resetButton = section.querySelector(".mocr-reset");
+  // Safari's Tab skips buttons and links unless "Press Tab to highlight each item" is on, but always stops where a
+  // tabindex is set. The room is nearly all buttons, so its own controls say so explicitly (the rest of the site
+  // keeps Safari's usual behaviour).
+  section.querySelectorAll("button, a[href], summary").forEach((element) => {
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
+  });
   const tags = new Map([...section.querySelectorAll(".mocr-tag[data-station]")].map((tag) => [tag.dataset.station, tag]));
   // The front screens' keyboard buttons, one per group (the pointer picks the screens through the canvas).
   const screenTags = [...section.querySelectorAll(".screen-tag")];
@@ -1690,13 +1696,21 @@ async function start() {
     // than to the page. The screen buttons show again once the room is drawn, so focus waits for its opener a moment.
     // Lost: on the page, in something now hidden, or still on a view's own container (tabindex -1).
     const lost = () => { const active = document.activeElement; return !active || active === document.body || Boolean(active.closest("[hidden]")) || active.matches('[tabindex="-1"]'); };
-    if (lost()) mount.focus({ preventScroll: true });
-    if (!opener) return;
+    if (opener) focusWhenShown(opener);
+    else if (lost()) mount.focus({ preventScroll: true });
+  }
+  // Focus back onto a room button once the camera has stopped and the button is drawn again; the room holds it until
+  // then. Safari focuses a visibility:hidden element where Chrome refuses, and a button focused mid-flight made the
+  // follow-focus turn (below) aim from the wrong place.
+  let focusWait = 0;
+  function focusWhenShown(element) {
+    const token = ++focusWait;
+    mount.focus({ preventScroll: true });
     let frames = 0;
     const settle = () => {
-      if (document.activeElement !== mount) return;   // the visitor has moved on
-      if (opener.checkVisibility()) opener.focus({ preventScroll: true });
-      else if (++frames < 90) requestAnimationFrame(settle);
+      if (token !== focusWait || document.activeElement !== mount) return;   // superseded, or the visitor moved on
+      if (!tween && element.checkVisibility({ visibilityProperty: true })) element.focus({ preventScroll: true });
+      else if (++frames < 240) requestAnimationFrame(settle);
     };
     requestAnimationFrame(settle);
   }
@@ -1714,7 +1728,7 @@ async function start() {
     history.replaceState(null, "", window.location.pathname + window.location.search);
     paintHighlights();
     flyTo(orbitPose());
-    tags.get(previous).focus({ preventScroll: true });
+    focusWhenShown(tags.get(previous));
   }
 
   tags.forEach((tag, id) => {
@@ -1923,7 +1937,7 @@ async function start() {
   }
   section.addEventListener("focusin", (event) => {
     const element = event.target;
-    if (!inRoom() || current || !element.matches(":focus-visible")) return;
+    if (!inRoom() || current || !element.matches(":focus-visible") || !element.checkVisibility({ visibilityProperty: true })) return;
     const host = element.closest(".wall-screen, .wall-clock, .screen-tag, .mocr-tag[data-station]");
     if (!host) return;
     const corners = host.matches(".wall-clock") ? clockCorners.get(host.dataset.clock)
