@@ -187,6 +187,8 @@
   shots:
     - file: mekchess-board
       alt: "A chess board showing perft test position 2, one of the six standard positions the engine's FEN parser reads and writes exactly."
+    - file: mekchess-tests
+      alt: "Terminal output of cargo test for the FEN module: fifteen tests, from castling rights to the rank flip in the starting position, all passing."
   summary: >-
     Partly an excuse to learn Rust, and partly because I'm bad at chess. It's really fun to
     build a program that's far better at one thing than you, or almost anyone else, will ever
@@ -221,6 +223,11 @@
   public: false
   since: 2026
   pitch: A self-hosted stand-in for paid data broker removal, for the whole household.
+  shots:
+    - file: unlisted-overview
+      alt: "The Unlisted overview for a sample member: twenty removal letters written and paused until they press Start sending, five things that need them, and counters for letters sent and broker replies."
+    - file: unlisted-requests
+      alt: "The Unlisted requests table: people-search companies such as BeenVerified, Intelius and CheckPeople, each with a letter written and not yet sent, and one form to fill in by hand."
   summary: >-
     Each family member signs in, runs a short setup, and the cluster sends, reads and chases
     removal requests from an address of its own. People-search sites go first. The steps only
