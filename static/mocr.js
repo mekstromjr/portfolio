@@ -904,22 +904,26 @@ async function start() {
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
 
-  // A screenshot on a console CRT, tinted and scanlined to sit with the room's 1969 displays. The generated page
-  // shows until the image arrives, and stays if it never does.
+  // A screenshot on a console CRT, lightly tinted and scanlined to sit with the room's 1969 displays. The full-size
+  // shot is fitted whole into the 4:3 tube (dark bars above and below a 16:10 page) rather than cropped. The
+  // generated page shows until the image arrives, and stays if it never does.
   function screenshotMaterial(url, generated) {
     const material = glow(generated.map);
     const image = new Image();
     image.addEventListener("load", () => {
-      const loaded = canvasTexture(256, 192, (ctx, w, h) => {
-        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+      const loaded = canvasTexture(640, 480, (ctx, w, h) => {
+        ctx.fillStyle = "#0b0f14"; ctx.fillRect(0, 0, w, h);
+        const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
         const drawnWidth = image.naturalWidth * scale;
-        ctx.drawImage(image, (w - drawnWidth) / 2, 0, drawnWidth, image.naturalHeight * scale);
+        const drawnHeight = image.naturalHeight * scale;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(image, (w - drawnWidth) / 2, (h - drawnHeight) / 2, drawnWidth, drawnHeight);
         ctx.globalCompositeOperation = "multiply";
-        ctx.fillStyle = "#c6dcf2";
+        ctx.fillStyle = "#e2ecf7";
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "rgba(12, 28, 52, 0.22)";
-        for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+        ctx.fillStyle = "rgba(12, 28, 52, 0.12)";
+        for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
         const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.72);
         vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
         vignette.addColorStop(1, "rgba(0, 0, 0, 0.4)");

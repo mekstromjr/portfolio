@@ -159,7 +159,7 @@
     {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
        highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
     {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].thumb }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].thumb }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].src }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].src }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
       <div class="crt crt-left" data-part="left">
         <div data-set="apollo">
           {% set desk = console_displays[s.call] %}
