@@ -605,6 +605,7 @@ async function start() {
       mesh.position.set(x, y, z);
       mesh.scale.set(w + grow * 2, h + grow * 2, d + grow * 2);
       mesh.renderOrder = order;
+      mesh.userData.halo = true;   // never blocks the wall screens
       ring.add(mesh);
     });
     add(haloMask, 0, 20);
@@ -942,6 +943,66 @@ async function start() {
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
 
+  // A project's own page for a console tube it has no screenshot for, drawn from its panel: "title" (name, status,
+  // pitch), "details" (pitch, highlights and stack) or "highlights" (the same without the pitch, beside a title page). Styled like the fitted screenshots, and redrawn once fonts load.
+  function projectPage(panel, kind) {
+    const mine = (selector) => panel.querySelector(`[data-set="mine"] ${selector}`);
+    const text = (element) => (element?.textContent || "").replace(/\s+/g, " ").trim();
+    const wrap = (ctx, value, x, y, width, lineHeight, maxLines) => {
+      const words = value.split(" ");
+      let line = "";
+      let lines = 0;
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (ctx.measureText(next).width > width && line) {
+          if (lines === maxLines - 1) { ctx.fillText(`${line}…`, x, y + lines * lineHeight); return lines + 1; }
+          ctx.fillText(line, x, y + lines * lineHeight);
+          line = word;
+          lines += 1;
+        } else line = next;
+      }
+      if (line) { ctx.fillText(line, x, y + lines * lineHeight); lines += 1; }
+      return lines;
+    };
+    const draw = (ctx, w, h) => {
+      ctx.fillStyle = "#07111c"; ctx.fillRect(0, 0, w, h);
+      ctx.textBaseline = "top";
+      const left = 44;
+      const width = w - 88;
+      if (kind === "title") {
+        ctx.fillStyle = "#ffd27a"; ctx.font = `600 22px ${SANS}`;
+        ctx.fillText(`${text(mine(".stamp")).toUpperCase()}   ${text(mine(".since")).toUpperCase()}`, left, 70);
+        ctx.fillStyle = "#f2f7ff"; ctx.font = `600 56px ${SANS}`;
+        const titleLines = wrap(ctx, text(panel.querySelector("h2")), left, 108, width, 60, 2);
+        ctx.fillStyle = "#cfe0f2"; ctx.font = `500 28px ${SANS}`;
+        wrap(ctx, text(mine(".mocr-pitch")), left, 128 + titleLines * 60, width, 36, 5);
+      } else {
+        ctx.fillStyle = "#8fb8e6"; ctx.font = `600 22px ${SANS}`;
+        ctx.fillText(text(panel.querySelector("h2")).toUpperCase(), left, 46);
+        let y = 92;
+        if (kind === "details") {   // "highlights" sits beside the title page, which already has the pitch
+          ctx.fillStyle = "#f2f7ff"; ctx.font = `600 30px ${SANS}`;
+          y = 84 + wrap(ctx, text(mine(".mocr-pitch")), left, 84, width, 36, 3) * 36 + 18;
+          ctx.fillStyle = "rgba(143, 184, 230, .35)"; ctx.fillRect(left, y - 10, width, 1.5);
+        }
+        ctx.font = `500 25px ${SANS}`;
+        panel.querySelectorAll('.crt-right [data-set="mine"] .ticks li').forEach((item) => {
+          if (y > h - 110) return;
+          ctx.fillStyle = "#ffd27a"; ctx.fillRect(left, y + 11, 8, 8);
+          ctx.fillStyle = "#e6eef8";
+          y += wrap(ctx, text(item), left + 22, y, width - 22, 31, 3) * 31 + 14;
+        });
+        const stack = text(mine(".stack"));
+        if (stack) { ctx.fillStyle = "#8fb8e6"; ctx.font = `500 21px ${SANS}`; wrap(ctx, stack, left, h - 74, width, 26, 2); }
+      }
+      ctx.fillStyle = "rgba(12, 28, 52, 0.12)";
+      for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    };
+    const texture = canvasTexture(640, 480, draw);
+    document.fonts?.ready.then(() => { draw(texture.image.getContext("2d"), 640, 480); texture.needsUpdate = true; requestRender(); });
+    return texture;
+  }
+
   // A screenshot on a console CRT, lightly tinted and scanlined to sit with the room's 1969 displays. The full-size
   // shot is fitted whole into the 4:3 tube (dark bars above and below a 16:10 page) rather than cropped. The
   // generated page shows until the image arrives, and stays if it never does.
@@ -977,12 +1038,58 @@ async function start() {
     return material;
   }
 
+  // The wall screens are HTML laid over the scene, so nothing in the room can cover them by itself. Each frame,
+  // rays from the camera to points along every screen find where the consoles stand in front of it, and the HTML is
+  // clipped to the part left visible (consoles block from below, so each column needs only the height they reach).
+  const occluders = [];   // the console banks: chairs, desks, uprights
+  const occlusionRay = new THREE.Raycaster();
+  const rayTarget = new THREE.Vector3();
+  const blocks = (hit) => hit.object.visible && hit.object.material?.visible !== false && !hit.object.userData.halo
+    && hit.object.parent?.visible !== false;
+  const within = (object, group) => { for (let node = object; node; node = node.parent) if (node === group) return true; return false; };
+  function hidden(point, own = null) {
+    rayTarget.copy(point).sub(camera.position);
+    const distance = rayTarget.length();
+    occlusionRay.set(camera.position, rayTarget.divideScalar(distance));
+    occlusionRay.far = distance - 0.05;
+    return occlusionRay.intersectObjects(occluders, true).some((hit) => blocks(hit) && !(own && within(hit.object, own)));
+  }
+  const COLUMNS = 14;
+  const columnBottom = new THREE.Vector3();
+  const columnTop = new THREE.Vector3();
+  const probe = new THREE.Vector3();
+  // A clip-path for a screen with corners [top-left, top-right, bottom-right, bottom-left], or "" when nothing covers it.
+  // own: a console bank to leave out, for overlays on that console's own face (the button strip dips into its desk).
+  function visiblePart([topLeft, topRight, bottomRight, bottomLeft], own = null) {
+    const cuts = [];
+    let covered = false;
+    for (let column = 0; column <= COLUMNS; column += 1) {
+      const u = column / COLUMNS;
+      columnBottom.lerpVectors(bottomLeft, bottomRight, u);
+      columnTop.lerpVectors(topLeft, topRight, u);
+      if (!hidden(columnBottom, own)) { cuts.push(0); continue; }
+      covered = true;
+      if (hidden(columnTop, own)) { cuts.push(1); continue; }
+      let low = 0;
+      let high = 1;
+      for (let step = 0; step < 6; step += 1) {
+        const middle = (low + high) / 2;
+        if (hidden(probe.lerpVectors(columnBottom, columnTop, middle), own)) low = middle; else high = middle;
+      }
+      cuts.push(high);
+    }
+    if (!covered) return "";
+    const edge = cuts.map((cut, column) => `${((column / COLUMNS) * 100).toFixed(2)}% ${((1 - cut) * 100).toFixed(2)}%`).reverse();
+    return `polygon(0% 0%, 100% 0%, ${edge.join(", ")})`;
+  }
+
   function bank(row, startX, calls, variant, turn = 0) {
     const width = calls.length * SEAT;
     const group = new THREE.Group();
     group.position.set(startX + width / 2, row.floor, row.z);
     group.rotation.y = turn;
     scene.add(group);
+    occluders.push(group);
 
     group.add(at(box(width, 0.7, 0.75, materials.sage), 0, 0.35, -0.12));
     group.add(at(box(width, 0.04, 0.62, materials.desk), 0, 0.72, 0.17));
@@ -1011,7 +1118,10 @@ async function start() {
       const screens = interactive ? [panels.get(id).dataset.screen, panels.get(id).dataset.screenSecond] : [];
       [-0.42, 0.42].forEach((offset, screenIndex) => {
         group.add(at(box(0.46, 0.36, 0.04, materials.bezel), x + offset, 1.06, -0.3));
-        const generated = materials.crt[Math.floor(random() * 4)];
+        const filler = materials.crt[Math.floor(random() * 4)];
+        // A project console with fewer shots than tubes shows its own page there, not a filler display.
+        const generated = interactive && !screens[screenIndex]
+          ? { map: projectPage(panels.get(id), screens[0] ? "details" : ["title", "highlights"][screenIndex]) } : filler;
         const mineMaterial = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
         // One material per CRT, its map swapped by the screen set: the project (or a generated page) in mine, the
         // position's real display format in Apollo.
@@ -1076,7 +1186,7 @@ async function start() {
         const corners = (cx, cy, w, h, z, tilt = 0) => [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]]
           .map(([dx, dy]) => group.localToWorld(new THREE.Vector3(cx + dx, cy + dy * Math.cos(tilt), z - dy * Math.sin(tilt))));
         stations.set(id, {
-          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors, halo: stationHalo,
+          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors, halo: stationHalo, bank: group,
           parts: {
             left: corners(x - 0.42, 1.06, 0.37, 0.28, -0.276),
             right: corners(x + 0.42, 1.06, 0.37, 0.28, -0.276),
@@ -1267,7 +1377,12 @@ async function start() {
     return true;
   }
   function placeWalls() {
-    wallScreens.forEach((element, name) => { element.classList.toggle("behind", !layOver(element, screenCorners.get(name), 600)); });
+    wallScreens.forEach((element, name) => {
+      const corners = screenCorners.get(name);
+      const onScreen = layOver(element, corners, 600);
+      element.classList.toggle("behind", !onScreen);
+      if (onScreen && !element.classList.contains("off")) element.style.clipPath = visiblePart(corners);
+    });
     clockSpots.forEach((element, id) => {
       const visible = !current && element.dataset.blank !== "true" && boxOver(element, clockCorners.get(id));
       if (element.hidden === visible) element.hidden = !visible;
@@ -1275,9 +1390,13 @@ async function start() {
     // Every console panel on screen (two while flying from one console to the next).
     panels.forEach((panel, id) => {
       if (panel.hidden) return;
-      const { parts } = stations.get(id);
+      const { parts, bank: ownBank } = stations.get(id);
       panel.querySelectorAll("[data-part]").forEach((element) => {
-        element.classList.toggle("behind", !layOver(element, parts[element.dataset.part], element.dataset.part === "keys" ? 130 : 300));
+        const corners = parts[element.dataset.part];
+        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 300);
+        element.classList.toggle("behind", !onScreen);
+        // Flying in from across the room, the consoles in between cover these too.
+        if (onScreen) element.style.clipPath = visiblePart(corners, ownBank);
       });
     });
     // The plate buttons: their on-screen box, only in the room view.
@@ -1285,7 +1404,11 @@ async function start() {
       const visible = inRoom() && !current && !dskyOpen && boxOver(tag, stations.get(id).parts.plate);
       tag.classList.toggle("offscreen", !visible);
     });
-    if (dskyOpen) dskyFace.classList.toggle("behind", !layOver(dskyFace, dskyCorners, 520));
+    if (dskyOpen) {
+      const onScreen = layOver(dskyFace, dskyCorners, 520);
+      dskyFace.classList.toggle("behind", !onScreen);
+      if (onScreen) dskyFace.style.clipPath = visiblePart(dskyCorners, dskyUnit?.parent);
+    }
   }
 
   new ResizeObserver(() => {
@@ -1646,6 +1769,7 @@ async function start() {
   function applyScreens() {
     const focused = FOCUSED[mode] || [];
     stage.dataset.screens = screenSet;
+    section.dataset.screens = screenSet;   // the console panels sit outside the stage
     screenMaterials.forEach((material, name) => {
       const mine = screenSet === "mine" || focused.includes(name);
       material.map = mine ? mineTextures[name] : apolloTextures[name];
