@@ -322,55 +322,121 @@ async function start() {
       ["LANDING SITE", "FRA MAURO", ""],
     ], [0, 190, 0]),
     // CENTER, as in NASA photo S70-35139 during this broadcast: the "EARTH MOON TRANSIT" plot across the top (a long
-    // thin loop from Earth out toward the Moon, in thousands of nautical miles) over a Mercator world map with the
-    // tracks in orange. Continents come from static/apollo/world.json when it is there.
+    // thin loop from Earth out toward the Moon, in thousands of nautical miles) over a world map carrying the
+    // parking-orbit ground tracks and the tracking stations. Continents come from static/apollo/world.json.
     main: canvasTexture(1024, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#04080c"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#050b10"; ctx.fillRect(0, 0, w, h);
+      const glowLine = (color, width, blur, path) => {
+        ctx.save();
+        ctx.strokeStyle = color; ctx.shadowColor = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        [[width * 3.2, blur, 0.25], [width, blur / 2, 1]].forEach(([lineWidth, shadow, alpha]) => {
+          ctx.globalAlpha = alpha; ctx.lineWidth = lineWidth; ctx.shadowBlur = shadow; path(); ctx.stroke();
+        });
+        ctx.restore();
+      };
       // Transit plot: X from -20 to 200 thousand n mi, Y from -30 to 30.
-      const plot = { left: 60, right: w - 30, top: 28, bottom: 168 };
+      const plot = { left: 70, right: w - 40, top: 30, bottom: 160 };
       const px = (x) => plot.left + ((x + 20) / 220) * (plot.right - plot.left);
       const py = (y) => plot.top + ((30 - y) / 60) * (plot.bottom - plot.top);
-      ctx.strokeStyle = "rgba(95, 200, 190, .3)"; ctx.lineWidth = 1;
-      for (let x = -20; x <= 200; x += 20) { ctx.beginPath(); ctx.moveTo(px(x), plot.top); ctx.lineTo(px(x), plot.bottom); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(110, 190, 200, .22)"; ctx.lineWidth = 1;
+      for (let x = -20; x <= 200; x += 10) { ctx.beginPath(); ctx.moveTo(px(x), plot.top); ctx.lineTo(px(x), plot.bottom); ctx.stroke(); }
       for (let y = -30; y <= 30; y += 10) { ctx.beginPath(); ctx.moveTo(plot.left, py(y)); ctx.lineTo(plot.right, py(y)); ctx.stroke(); }
-      ctx.fillStyle = "#bfe7e0"; ctx.font = `500 12px ${SANS}`; ctx.textBaseline = "top";
-      ctx.fillText("EARTH MOON TRANSIT", px(70), plot.top - 18);
-      ctx.fillText("X KNM", plot.right - 40, plot.bottom + 3);
-      [0, 50, 100, 150, 200].forEach((x) => ctx.fillText(String(x), px(x) - 8, plot.bottom + 3));
-      ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.ellipse(px(95), py(2), (px(195) - px(-5)) / 2, (py(-8) - py(12)) / 2, 0, Math.PI * 0.08, Math.PI * 1.92); ctx.stroke();
-      // The spacecraft, about two-thirds of the way out on the evening of the broadcast.
-      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px(160), py(-6.6), 4, 0, Math.PI * 2); ctx.fill();
-      // World map grid: Mercator band from 60N to 60S, longitudes in 20 degree steps.
-      const map = { left: 20, right: w - 20, top: 196, bottom: h - 26 };
-      ctx.strokeStyle = "rgba(95, 200, 190, .32)";
-      for (let x = map.left; x <= map.right; x += (map.right - map.left) / 18) { ctx.beginPath(); ctx.moveTo(x, map.top); ctx.lineTo(x, map.bottom); ctx.stroke(); }
-      for (let y = map.top; y <= map.bottom; y += (map.bottom - map.top) / 6) { ctx.beginPath(); ctx.moveTo(map.left, y); ctx.lineTo(map.right, y); ctx.stroke(); }
-      worldMap.drawInto = (land) => {
-        ctx.fillStyle = "#2fb7a6";
-        const lonToX = (lon) => map.left + (((lon + 180 + 60) % 360) / 360) * (map.right - map.left);   // Americas near the middle, as in the photo
-        const latToY = (lat) => {
-          const clamp = Math.max(-60, Math.min(60, lat)) * Math.PI / 180;
-          const merc = Math.log(Math.tan(Math.PI / 4 + clamp / 2));
-          const max = Math.log(Math.tan(Math.PI / 4 + (60 * Math.PI / 180) / 2));
-          return map.top + ((max - merc) / (2 * max)) * (map.bottom - map.top);
-        };
-        land.forEach((ring) => {
-          ctx.beginPath();
-          let previous = null;
-          ring.forEach(([lon, lat], index) => {
-            const x = lonToX(lon);
-            const y = latToY(lat);
-            if (index === 0 || (previous !== null && Math.abs(x - previous) > (map.right - map.left) / 2)) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-            previous = x;
-          });
-          ctx.fill();
-        });
-        // The tracks in orange, as on the photo: the spacecraft's sub-point line near the equator.
-        ctx.strokeStyle = "#ff9a3c"; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(map.left, latToY(-4)); ctx.lineTo(map.right, latToY(-6)); ctx.stroke();
+      ctx.fillStyle = "rgba(200, 230, 235, .75)"; ctx.font = `500 11px ${SANS}`; ctx.textBaseline = "top";
+      ctx.fillText("EARTH MOON TRANSIT", px(80), plot.top - 18);
+      ctx.fillText("X KNM", px(184), plot.bottom + 4);
+      [0, 50, 100, 150, 200].forEach((x) => ctx.fillText(String(x), px(x) - 8, plot.bottom + 4));
+      [30, 0, -30].forEach((y) => ctx.fillText(String(y), plot.left - 26, py(y) - 6));
+      // The coast out: a long thin loop leaving Earth at the left and swinging round toward the Moon's distance.
+      const loop = { x: px(96), y: py(1.5), rx: (px(196) - px(-4)) / 2, ry: (py(-5) - py(8)) / 2 };
+      glowLine("#f4f1e6", 1.6, 10, () => {
+        ctx.beginPath();
+        ctx.ellipse(loop.x, loop.y, loop.rx, loop.ry, 0, Math.PI * 0.06, Math.PI * 1.94);
+      });
+      // The spacecraft on the outbound leg, about 175,000 n mi out on the evening of the broadcast.
+      const along = Math.acos((px(175) - loop.x) / loop.rx);
+      ctx.fillStyle = "#ffffff"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(loop.x + loop.rx * Math.cos(along), loop.y + loop.ry * Math.sin(along), 3.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+
+      // World map: equirectangular-ish Mercator band from 70N to 70S, centered on 25W as in the photo.
+      const map = { left: 28, right: w - 28, top: 186, bottom: h - 22 };
+      const mapWidth = map.right - map.left;
+      const CENTER_LON = -25;
+      const MAX_LAT = 70;
+      const lonToX = (lon) => map.left + ((lon - CENTER_LON + 180) / 360) * mapWidth;   // unwrapped; drawn tiled
+      const mercator = (lat) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-MAX_LAT, Math.min(MAX_LAT, lat)) * Math.PI / 180) / 2));
+      const latToY = (lat) => map.top + ((mercator(MAX_LAT) - mercator(lat)) / (2 * mercator(MAX_LAT))) * (map.bottom - map.top);
+      // Draw anything in longitude several times, a map width apart, clipped to the map: no seam to cut at.
+      // The ground track runs on eastward past 180, so it asks for copies further to the left.
+      const tiled = (draw, copies = [-1, 0, 1]) => {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(map.left, map.top, mapWidth, map.bottom - map.top); ctx.clip();
+        copies.forEach((copy) => { ctx.save(); ctx.translate(copy * mapWidth, 0); draw(); ctx.restore(); });
+        ctx.restore();
       };
+
+      // Three revolutions from launch, since the photo shows several passes (Apollo 13 itself left Earth orbit after
+      // about one and a half). Its parking orbit: inclined 32.5 degrees, about 88 minutes a revolution, from the Cape (28.5N 80.6W)
+      // heading northeast. The Earth turns 0.25 degrees a minute beneath it, so each pass lies about 22 degrees west.
+      const INCLINATION = 32.5 * Math.PI / 180;
+      const PERIOD = 88.2;
+      const startU = Math.asin(Math.sin(28.5 * Math.PI / 180) / Math.sin(INCLINATION));
+      const startNode = -80.6 - Math.atan2(Math.cos(INCLINATION) * Math.sin(startU), Math.cos(startU)) * 180 / Math.PI;
+      const track = [];
+      for (let minute = 0; minute <= PERIOD * 3; minute += 1) {
+        const u = startU + (2 * Math.PI * minute) / PERIOD;
+        const lat = Math.asin(Math.sin(INCLINATION) * Math.sin(u)) * 180 / Math.PI;
+        const lon = startNode + Math.atan2(Math.cos(INCLINATION) * Math.sin(u), Math.cos(u)) * 180 / Math.PI + 2 * Math.PI * Math.floor((u + Math.PI) / (2 * Math.PI)) * 180 / Math.PI - 0.25 * minute;
+        track.push([lon, lat]);
+      }
+      // Manned Space Flight Network stations for Apollo, by their call letters.
+      const STATIONS = [
+        ["MIL", 28.5, -80.7], ["BDA", 32.4, -64.7], ["CYI", 27.8, -15.6], ["MAD", 40.4, -4.2], ["ACN", -7.9, -14.4],
+        ["CRO", -24.9, 113.7], ["HSK", -35.6, 149.0], ["GWM", 13.3, 144.7], ["HAW", 22.1, -159.7],
+        ["GDS", 35.4, -116.9], ["GYM", 27.9, -110.7], ["TEX", 27.7, -97.4],
+      ];
+
+      const drawMap = (land) => {
+        ctx.fillStyle = "#06121a"; ctx.fillRect(map.left, map.top, mapWidth, map.bottom - map.top);
+        if (land) {
+          tiled(() => land.forEach((ring) => {
+            ctx.beginPath();
+            ring.forEach(([lon, lat], index) => (index ? ctx.lineTo : ctx.moveTo).call(ctx, lonToX(lon), latToY(lat)));
+            ctx.closePath();
+            ctx.fillStyle = "rgba(92, 150, 158, .55)"; ctx.fill();
+            ctx.strokeStyle = "rgba(170, 215, 220, .55)"; ctx.lineWidth = 1; ctx.stroke();
+          }));
+        }
+        // Grid every 10 degrees of longitude and latitude, the 30s a little brighter.
+        ctx.lineWidth = 1;
+        for (let lon = -180; lon < 180; lon += 10) {
+          ctx.strokeStyle = lon % 30 ? "rgba(110, 190, 200, .16)" : "rgba(110, 190, 200, .32)";
+          tiled(() => { ctx.beginPath(); ctx.moveTo(lonToX(lon), map.top); ctx.lineTo(lonToX(lon), map.bottom); ctx.stroke(); });
+        }
+        for (let lat = -70; lat <= 70; lat += 10) {
+          ctx.strokeStyle = lat % 30 ? "rgba(110, 190, 200, .16)" : "rgba(110, 190, 200, .32)";
+          ctx.beginPath(); ctx.moveTo(map.left, latToY(lat)); ctx.lineTo(map.right, latToY(lat)); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(150, 210, 220, .5)"; ctx.strokeRect(map.left + 0.5, map.top + 0.5, mapWidth - 1, map.bottom - map.top - 1);
+        ctx.fillStyle = "rgba(200, 230, 235, .7)"; ctx.font = `500 10px ${SANS}`; ctx.textBaseline = "middle";
+        [60, 30, 0, -30, -60].forEach((lat) => ctx.fillText(String(Math.abs(lat)), 6, latToY(lat)));
+        // Ground tracks, warm white with a glow, as on the screen in the photo.
+        tiled(() => glowLine("#ffe2bd", 1.4, 8, () => {
+          ctx.beginPath();
+          track.forEach(([lon, lat], index) => (index ? ctx.lineTo : ctx.moveTo).call(ctx, lonToX(lon), latToY(lat)));
+        }), [-4, -3, -2, -1, 0, 1]);
+        // Stations: small squares with their call letters.
+        ctx.font = `500 9px ${SANS}`; ctx.textBaseline = "top";
+        tiled(() => STATIONS.forEach(([name, lat, lon]) => {
+          const x = lonToX(lon); const y = latToY(lat);
+          ctx.fillStyle = "#ffb15c"; ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
+          ctx.fillStyle = "rgba(255, 220, 180, .85)";
+          ctx.textAlign = x > map.right - 30 ? "right" : "left";
+          ctx.fillText(name, x + (x > map.right - 30 ? -4 : 4), y + 2);
+          ctx.textAlign = "left";
+        }));
+      };
+      drawMap(null);
+      worldMap.drawInto = drawMap;
     }),
     // CR: dark during this broadcast (S70-35139).
     side: canvasTexture(512, 512, (ctx, w, h) => { ctx.fillStyle = "#050708"; ctx.fillRect(0, 0, w, h); }),

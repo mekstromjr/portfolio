@@ -14,7 +14,7 @@ NASA photographs S71-41357, S68-56007, S69-26301, S69-59525, S69-39593 and S69-3
 |---|---|---|
 | apollo13-tv.mp4 | Apollo 13's third TV transmission, from the lunar module Aquarius: GET 055:14 to 055:46:30, 02:27 GMT on day 104 (14 April 1970). 32 min 4 s, re-encoded to 320x238, 12 fps, no audio. The source's opening slate ("APOLLO 13 LM TOUR GMT 104:02:27") and closing black are trimmed. | Internet Archive item Apollo-13_TV-Transmission-LM-Tour, uploaded by NASA JSC (Apollo 13 Resource Reel, 2020) |
 | apollo13-tv-poster.webp | A frame from the same file, shown until the video plays. | as above |
-| world.json | Land outlines for the center screen's world map: Natural Earth 1:110m land, split at 120E (the map's seam) and without Antarctica, as [lon, lat] rings. Not a NASA source; lakes and inland seas are not cut out. | Natural Earth, ne_110m_land (public domain), https://www.naturalearthdata.com |
+| world.json | Land outlines for the center screen's world map: Natural Earth 1:110m land without Antarctica, as [lon, lat] rings. The ground tracks under it are computed from Apollo 13's parking orbit (32.5 degrees, about 88 minutes) and the station marks are MSFN sites by call letters. Not a NASA source; lakes and inland seas are not cut out. | Natural Earth, ne_110m_land (public domain), https://www.naturalearthdata.com |
 
 Times: NASA SP-4029, Apollo 13 timeline: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm
 The room during this broadcast: NASA photo S70-35139.
