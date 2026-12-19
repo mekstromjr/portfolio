@@ -761,3 +761,19 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .wall-resume .wall-resume-actions { font-size: calc(var(--h) * .04); }
 /* Zoomed in, the download leads its screen, so it shows before any scrolling. */
 .wall-resume-actions-top { margin: 0 0 1.1em !important; }
+
+/* A front screen's own view in the Apollo set: its text laid over the screen (static/mocr.js), the switch to show
+   the screen alone, and the same bar at the bottom as a console's. */
+.screen-panel { position: absolute; inset: 0; pointer-events: none; }
+.screen-panel[hidden], .screen-about.behind { display: none; }
+.screen-panel:focus { outline: none; }
+.screen-panel .console-view { pointer-events: auto; }
+.screen-about { position: absolute; left: 0; top: 0; box-sizing: border-box; transform-origin: 0 0; overflow: hidden; pointer-events: auto;
+  padding: calc(var(--h) * .07) calc(var(--h) * .08); font-size: calc(var(--h) * .042);
+  background: rgba(8, 18, 28, .9); color: #d5e6f5; text-shadow: 0 0 calc(var(--h) * .015) rgba(150, 200, 255, .45); }
+.screen-about p { margin: 0 0 .6em; line-height: 1.45; font-family: var(--serif); }
+.screen-about .crt-call { font: 600 1em/1.2 var(--silk); letter-spacing: .12em; text-transform: uppercase; color: #8fb8e6; }
+.screen-about .crt-title { font: 600 1.9em/1.1 var(--silk); color: #f2f7ff; margin-bottom: .5em; }
+.screen-about .screen-source { font: 500 .78em/1.35 var(--silk); color: #8fb8e6; }
+.screen-panel.bare .screen-about { visibility: hidden; }
+.mocr[data-screens="apollo"] .wall-screen { cursor: default; }

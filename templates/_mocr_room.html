@@ -246,6 +246,22 @@
       </div>
     </section>
     {% endfor %}
+    {# The front screens in the Apollo set: picked, the camera goes to the screen and this text is laid over it; the
+       switch hides it to show the screen alone. static/mocr.js places .screen-about every frame. #}
+    {% for sc in apollo_screens %}
+    <section class="screen-panel" id="screen-{{ sc.id }}" data-screen="{{ sc.id }}" aria-label="{{ sc.title }}" tabindex="-1" hidden>
+      <div class="screen-about">
+        <p class="crt-call">{{ sc.kicker }}</p>
+        <p class="crt-title">{{ sc.title }}</p>
+        {% for para in sc.body %}<p>{{ para }}</p>{% endfor %}
+      </div>
+      <div class="console-view" role="group" aria-label="Show this screen as">
+        <button type="button" class="screen-back console-view-back">Back to the room</button>
+        <button type="button" data-screen-view="about" aria-pressed="true">About this screen</button>
+        <button type="button" data-screen-view="screen" aria-pressed="false">The screen</button>
+      </div>
+    </section>
+    {% endfor %}
   </div>
 </section>
 

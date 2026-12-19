@@ -129,6 +129,10 @@ async function start() {
   const resetButton = section.querySelector(".mocr-reset");
   const tags = new Map([...section.querySelectorAll(".mocr-tag")].map((tag) => [tag.dataset.station, tag]));
   const panels = new Map([...section.querySelectorAll(".mocr-panel")].map((panel) => [panel.dataset.station, panel]));
+  // The front screens' own views, in the Apollo set only: what each shows during the broadcast.
+  const screenPanels = new Map([...section.querySelectorAll(".screen-panel")].map((panel) => [panel.dataset.screen, panel]));
+  let screenOpen = null;   // the name of the front screen the camera is at, in the Apollo set
+  let screenView = "about";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wallScreens = new Map([...section.querySelectorAll(".wall-screen")].map((element) => [element.dataset.screen, element]));
   const clockSpots = new Map([...section.querySelectorAll(".wall-clock")].map((element) => [element.dataset.clock, element]));
@@ -1404,9 +1408,16 @@ async function start() {
     });
     // The plate buttons: their on-screen box, only in the room view.
     tags.forEach((tag, id) => {
-      const visible = inRoom() && !current && !dskyOpen && boxOver(tag, stations.get(id).parts.plate);
+      const visible = inRoom() && !current && !dskyOpen && !screenOpen && boxOver(tag, stations.get(id).parts.plate);
       tag.classList.toggle("offscreen", !visible);
     });
+    if (screenOpen) {
+      const about = screenPanels.get(screenOpen).querySelector(".screen-about");
+      const corners = screenCorners.get(screenOpen);
+      const onScreen = layOver(about, corners, 600);
+      about.classList.toggle("behind", !onScreen);
+      if (onScreen) about.style.clipPath = visiblePart(corners);
+    }
     if (dskyOpen) {
       const onScreen = layOver(dskyFace, dskyCorners, 520);
       dskyFace.classList.toggle("behind", !onScreen);
@@ -1524,6 +1535,43 @@ async function start() {
     if (focus) arriving.focus({ preventScroll: true });
   }
 
+  // ---------- the front screens in the Apollo set ----------
+  function applyScreenView() {
+    screenPanels.forEach((panel) => {
+      panel.classList.toggle("bare", screenView === "screen");
+      panel.querySelectorAll("[data-screen-view]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.screenView === screenView));
+      });
+    });
+    requestRender();
+  }
+  function openScreen(name, { instant = false } = {}) {
+    if (screenSet !== "apollo" || !screenPanels.has(name)) return;
+    closeDsky({ returnFocus: false, fly: false });
+    screenOpen = name;
+    stage.classList.add("docked");
+    screenPanels.forEach((panel, key) => { panel.hidden = key !== name; });
+    applyScreenView();
+    history.replaceState(null, "", `#screen-${name}`);
+    paintHighlights();
+    flyTo(wallPose([name], name === "main" ? 0.86 : 0.62, 0.72, 0.1, 0.08), instant);
+    screenPanels.get(name).focus({ preventScroll: true });
+  }
+  function closeScreen({ fly = true } = {}) {
+    if (!screenOpen) return;
+    screenOpen = null;
+    screenPanels.forEach((panel) => { panel.hidden = true; });
+    stage.classList.remove("docked");
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    paintHighlights();
+    if (fly) flyTo(orbitPose());
+  }
+  section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => closeScreen()));
+  section.querySelectorAll("[data-screen-view]").forEach((button) => button.addEventListener("click", () => {
+    screenView = button.dataset.screenView;
+    applyScreenView();
+  }));
+
   function close() {
     if (!current) return;
     const previous = current;
@@ -1581,6 +1629,7 @@ async function start() {
     if (roomCard && !roomCard.hidden) hideIntro();
     else if (dskyPanel && !dskyPanel.hidden) closeDsky();
     else if (drawer?.classList.contains("open")) closeDrawer();
+    else if (screenOpen) closeScreen();
     else if (current) close();
     else if (mode === "about" || mode === "homelab" || mode === "resume") setMode("title", { push: true });
   });
@@ -1679,7 +1728,7 @@ async function start() {
   });
   canvas.addEventListener("pointermove", (event) => {
     if (press) {
-      if (!press.dragging && !current && !dskyOpen && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
+      if (!press.dragging && !current && !dskyOpen && !screenOpen && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
         press.dragging = true;
         canvas.classList.add("dragging");
         if (!inRoom()) unlock();
@@ -1692,7 +1741,7 @@ async function start() {
       }
     }
     const under = stationUnder(event);
-    const live = inRoom() && !current && !dskyOpen;
+    const live = inRoom() && !current && !dskyOpen && !screenOpen;
     canvas.classList.toggle("pointing", Boolean(under) && live);
     const id = live && under && !under.startsWith("screen:") && (under === "dsky" || openable(under)) ? under : null;
     canvas.classList.toggle("pointing", Boolean(id || under?.startsWith("screen:")) && live);
@@ -1706,11 +1755,13 @@ async function start() {
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
       const SCREEN_VIEWS = { main: "about", side: "about", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
-      if (dskyOpen) return;
+      if (dskyOpen || screenOpen) return;
       if (id === "dsky") {
         if (inRoom() && !current) openDsky();
       } else if (id?.startsWith("screen:")) {
-        if (inRoom() && !current) setMode(SCREEN_VIEWS[id.slice(7)], { push: true });
+        // The Apollo set has the screens' own views; the Personal set goes to the page each screen carries.
+        if (inRoom() && !current && screenSet === "apollo") openScreen(id.slice(7));
+        else if (inRoom() && !current) setMode(SCREEN_VIEWS[id.slice(7)], { push: true });
       } else if (id && id !== current && openable(id)) {
         if (mode !== "projects") setMode("projects", { push: true });
         open(id);
@@ -1808,6 +1859,7 @@ async function start() {
     try { localStorage.setItem(SET_KEY, screenSet); } catch { /* storage blocked: this visit only */ }
     applyScreens();
     // Seated at a position that doesn't open in this set: back to the room. Otherwise the link follows the set.
+    if (screenOpen && screenSet !== "apollo") closeScreen();
     if (current && !openable(current)) close();
     else if (current) history.replaceState(null, "", `#${screenSet === "apollo" ? current : panels.get(current).dataset.project}`);
     paintHighlights();
@@ -1855,6 +1907,7 @@ async function start() {
     }
     if (next !== "projects" && drawer?.classList.contains("open")) closeDrawer({ returnFocus: false });
     closeDsky({ returnFocus: false });
+    closeScreen({ fly: false });
     mode = next;
     stage.dataset.mode = next;
     showViews();
@@ -1972,7 +2025,10 @@ async function start() {
     || (panels.has(hash) && !panels.get(hash).dataset.project ? hash : null)   // a position: open in the Apollo set
     || (hash.startsWith("station-") ? hash.slice(8) : null);
   if (linked && !panels.get(linked)?.dataset.project && screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
-  if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
+  if (hash.startsWith("screen-") && screenPanels.has(hash.slice(7))) {
+    if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
+    openScreen(hash.slice(7), { instant: true });
+  } else if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
   else paintHighlights();
   return { setActive };
 }

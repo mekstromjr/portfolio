@@ -97,6 +97,22 @@ ROOM_ORDER = ["BOOSTER", "RETRO", "FDO", "GUIDO", "SURGEON", "CAPCOM", "EECOM", 
               "INCO", "O&P", "AFLIGHT", "FLIGHT", "FAO", "NETWORK", "PAO", "DFO", "HQ", "DOD"]
 
 
+# The front wall in the Apollo set: what each screen shows during the broadcast, for its "About this screen" view.
+# Facts and sources: static/apollo/SOURCES.md.
+APOLLO_SCREENS = [
+    {"id": "wingL1", "kicker": "Left wing", "title": "Mission events",
+     "body": ["Apollo 13's events so far, in ground elapsed time and GMT: liftoff, translunar injection, docking with the lunar module, and the midcourse correction onto a hybrid trajectory."]},
+    {"id": "wingL2", "kicker": "Left wing", "title": "Crew and spacecraft",
+     "body": ["The crew and the spacecraft for this flight: Lovell, Swigert and Haise, the command module Odyssey, the lunar module Aquarius, and the Fra Mauro landing site."]},
+    {"id": "main", "kicker": "Center", "title": "The plotting display",
+     "body": ["Above, the Earth Moon transit plot: the spacecraft's path from Earth toward the Moon, in thousands of nautical miles. Below, a world map with the ground tracks of the Earth orbits and the reach of each tracking station."]},
+    {"id": "side", "kicker": "Center", "title": "Dark this evening",
+     "body": ["This screen was dark in the photograph taken during the broadcast."]},
+    {"id": "wingA", "kicker": "Right wing", "title": "The television broadcast",
+     "body": ["The crew's third broadcast, from inside the lunar module, as the room saw it live."]},
+]
+
+
 def apollo_next() -> dict:
     """Station id -> the next position in the room, {id, call}."""
     by_call = {s["call"]: s for s in STATIONS + APOLLO_ONLY}
@@ -322,6 +338,7 @@ def load() -> dict:
         "stations": STATIONS,
         "apollo_only": APOLLO_ONLY,
         "apollo_next": apollo_next(),
+        "apollo_screens": APOLLO_SCREENS,
         "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),
