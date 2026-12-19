@@ -703,7 +703,12 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .wall-skills { margin: 0; display: grid; gap: .4em; font: 400 1em/1.35 var(--serif); }
 .wall-skills dt { font: 600 1em/1.2 var(--silk); letter-spacing: .06em; text-transform: uppercase; color: #8fd8cc; }
 .wall-skills dd { margin: 0; }
-.wall-resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8em 1.2em; margin: 1.2em 0 0; font: 600 1.2em/1.2 var(--silk); }
+/* Pinned in a band across the top of the left résumé screen, the same in the room view and zoomed in; both views
+   start below it, and the long Experience list scrolls under its solid background. */
+.wall-resume-actions { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .9em; margin: 0;
+  padding: calc(var(--h) * .05) calc(var(--h) * .09) calc(var(--h) * .03); font: 600 calc(var(--h) * .036)/1.2 var(--silk);
+  background: linear-gradient(rgb(8, 20, 24) 75%, rgba(8, 20, 24, 0)); pointer-events: auto; }
+.wall-wing-l1 .wall-view { padding-top: calc(var(--h) * .17) !important; }
 .wall-resume-actions a { color: #ffd27a; }
 .wall-button { padding: .5em .9em .45em; color: #0b1a1f !important; background: #ffd27a; border-radius: 3px; }
 .wall-button:hover { text-decoration: none; background: #fff0c4; }
@@ -757,10 +762,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .mocr[data-screens="apollo"] .mocr-key { display: none; }
 .mocr[data-screens="mine"] .mocr-tag[data-apollo-only] { display: none; }
 /* The résumé download works straight from the room view too (the rest of a wall screen passes clicks to the room). */
-.wall-resume .wall-resume-actions a { pointer-events: auto; }
-.wall-resume .wall-resume-actions { font-size: calc(var(--h) * .04); }
-/* Zoomed in, the download leads its screen, so it shows before any scrolling. */
-.wall-resume-actions-top { margin: 0 0 1.1em !important; }
 
 /* A front screen's own view in the Apollo set: its text laid over the screen (static/mocr.js), the switch to show
    the screen alone, and the same bar at the bottom as a console's. */

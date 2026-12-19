@@ -45,6 +45,8 @@
     {# The inner right-wing screen carries the prints feed in the Personal set (a 3D texture, no HTML of its own). #}
     <div class="wall-screen wall-side" data-screen="side"></div>
     <div class="wall-screen wall-wing-l1" data-screen="wingL1">
+      {# One download for both views of this screen, in the same corner, so it doesn't move when you zoom in. #}
+      <p class="wall-resume-actions"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">The full résumé</a></p>
       <div class="wall-view wall-resume-full" data-view="resume" tabindex="-1" hidden>
         <p class="wall-screen-title">Experience</p>
         {% for job in site.experience %}
@@ -60,12 +62,10 @@
           {% for job in site.experience %}<li><span class="wall-role">{{ job.role }}</span> <span class="wall-org">{{ job.org }}</span> <span class="wall-when">{{ job.when }}</span></li>{% endfor %}
           <li><span class="wall-role">{{ site.education.degree }}</span> <span class="wall-org">{{ site.education.school }}</span> <span class="wall-when">{{ site.education.when }}</span></li>
         </ul>
-        <p class="wall-resume-actions"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">The full résumé</a></p>
       </div>
     </div>
     <div class="wall-screen wall-wing-l2" data-screen="wingL2">
       <div class="wall-view wall-resume-more" data-view="resume" tabindex="-1" hidden>
-        <p class="wall-resume-actions wall-resume-actions-top"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">Printable page</a></p>
         <p class="wall-screen-title">Education</p>
         <p class="wall-resume-line"><span class="wall-role">{{ site.education.degree }}</span>, {{ site.education.school }} <span class="wall-when">{{ site.education.when }}</span></p>
         <p class="wall-screen-title wall-screen-title-next">Skills</p>
