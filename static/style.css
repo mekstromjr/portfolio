@@ -888,3 +888,5 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 
 /* The Now screen's links work straight from the room view (the rest of a wall screen passes clicks to the room). */
 .wall-now .wall-contact a { pointer-events: auto; }
+.screen-about .screen-source a { color: #b9d4f2; text-decoration: underline; text-decoration-color: rgba(185, 212, 242, .45); text-underline-offset: 2px; }
+.screen-about .screen-source a:hover { color: #ffffff; text-decoration-color: currentColor; }

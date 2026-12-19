@@ -285,7 +285,7 @@
         <p class="crt-call">{{ sc.kicker }}</p>
         <p class="crt-title">{{ sc.title }}</p>
         {% for para in sc.body %}<p>{{ para }}</p>{% endfor %}
-        {% if sc.source %}<p class="screen-source">Sources: {{ sc.source }}</p>{% endif %}
+        {% if sc.sources %}<p class="screen-source">Sources: {% for key in sc.sources %}{% set label, url = source_links[key] %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
       </div>
       {% endfor %}
       <div class="console-view" role="group" aria-label="Show these screens as">
