@@ -871,9 +871,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
   .tour-text { font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-ring, .tour-bubble { transition: none; } }
-/* Now, leading the zoomed-in right résumé screen. */
-.wall-now-list { list-style: none; margin: 0 0 .7em; padding: 0; display: grid; gap: .45em; font: 500 1.05em/1.35 var(--silk); color: #ffd27a; }
-.wall-resume-more .wall-contact { margin: 0 0 .4em; font-size: 1.15em; }
 
 /* "Private source": opens why. On a console the reason shows in a panel above the bottom bar; in the list, in place. */
 .console-key-private { padding: 0 !important; }
@@ -888,3 +885,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .catalog-private summary { cursor: pointer; color: var(--dim); }
 .catalog-private summary:hover { color: var(--paper-soft); }
 .catalog-private .private-why { display: block; margin-top: .4rem; font: 400 .9rem/1.5 var(--serif); color: var(--paper-soft); white-space: normal; }
+
+/* The Now screen's links work straight from the room view (the rest of a wall screen passes clicks to the room). */
+.wall-now .wall-contact a { pointer-events: auto; }

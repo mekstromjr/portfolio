@@ -1239,7 +1239,7 @@ async function start() {
   const ORBIT_TARGET = new THREE.Vector3(0.4, 1.4, -2.2);   // the home orbit point
   const orbitTarget = ORBIT_TARGET.clone();   // where the camera orbits now: panning moves it, Reset view brings it home
   const ORBIT_HOME = { azimuth: -0.55, elevation: 0.34, radius: 13.5 };   // back-left corner, like the 1968 photo
-  const ORBIT_LIMITS = { elevation: [0.2, 1.2], radius: [4, 15] };
+  const ORBIT_LIMITS = { elevation: [0.2, 1.2], radius: [1.5, 15] };   // close enough to read a wall screen
   const INSIDE = {
     min: new THREE.Vector3(ROOM.left + 0.35, 0.4, Math.max(ROOM.wingLeft, ROOM.wingRight) + 0.4),
     max: new THREE.Vector3(ROOM.right - 0.35, ROOM.ceiling - 0.3, VIEWING.back - 0.5),   // the viewing room is open to the camera
@@ -1729,16 +1729,17 @@ async function start() {
     orbit.radius = Math.min(ORBIT_LIMITS.radius[1], Math.max(ORBIT_LIMITS.radius[0], orbit.radius + (change.radius || 0)));
     applyOrbit();
   }
-  // The orbit point stays inside the room, at its own height, a little clear of the walls.
+  // The orbit point stays inside the room, a little clear of the walls, between desk height and the clock band.
   function clampTarget() {
     orbitTarget.x = Math.min(INSIDE.max.x - 1.2, Math.max(INSIDE.min.x + 1.2, orbitTarget.x));
     orbitTarget.z = Math.min(INSIDE.max.z - 1.2, Math.max(INSIDE.min.z + 1.2, orbitTarget.z));
-    orbitTarget.y = ORBIT_TARGET.y;
+    orbitTarget.y = Math.min(ROOM.ceiling - 0.8, Math.max(0.6, orbitTarget.y));
   }
   const flatForward = new THREE.Vector3();
   const flatRight = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0);
-  // Pan: slide the orbit point across the floor, relative to where the camera faces. dx, dy in screen pixels.
+  // Pan: move the orbit point with the picture, sideways along the floor and up or down, so dragging up shows more of
+  // what's above (the top of a screen, the clocks). Forward and back is the zoom. dx, dy in screen pixels.
   function panBy(dx, dy) {
     if (current || !inRoom()) return;
     camera.getWorldDirection(flatForward);
@@ -1746,8 +1747,8 @@ async function start() {
     if (flatForward.lengthSq() < 1e-6) return;
     flatForward.normalize();
     flatRight.crossVectors(flatForward, UP);
-    const scale = Math.max(orbit.radius, 4) * 0.0016;
-    orbitTarget.addScaledVector(flatRight, -dx * scale).addScaledVector(flatForward, dy * scale);
+    const scale = Math.max(orbit.radius, 2) * 0.0016;
+    orbitTarget.addScaledVector(flatRight, -dx * scale).addScaledVector(UP, dy * scale);
     clampTarget();
     applyOrbit();
   }
@@ -1769,8 +1770,7 @@ async function start() {
     const before = orbit.radius;
     const after = Math.min(ORBIT_LIMITS.radius[1], Math.max(ORBIT_LIMITS.radius[0], before * Math.exp(amount)));
     if (point && amount < 0) {
-      zoomGoal.copy(point);
-      zoomGoal.y = ORBIT_TARGET.y;
+      zoomGoal.copy(point);   // toward the point itself, height included, so zooming at a screen's top goes there
       const share = after < before ? 1 - after / before : Math.min(0.12, -amount * 0.8);   // at the closest, step forward
       orbitTarget.lerp(zoomGoal, share);
       clampTarget();
