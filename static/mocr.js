@@ -1361,6 +1361,7 @@ async function start() {
     else camera.clearViewOffset();
     renderer.render(scene, camera);
     placeWalls();
+    placeTour();
   }
 
   const corner = new THREE.Vector3();
@@ -1535,10 +1536,10 @@ async function start() {
     stations.forEach((station, id) => {
       const colors = station.colors[screenSet];
       station.lamp.color.setHex(id === current || id === hovered ? colors.hot : colors.idle);
-      station.halo.visible = id === hovered && !current;
+      station.halo.visible = (id === hovered || id === tourFocus) && !current;
       tags.get(id).classList.toggle("hot", id === hovered);
     });
-    if (dskyHalo) dskyHalo.visible = hovered === "dsky" && !dskyOpen;
+    if (dskyHalo) dskyHalo.visible = (hovered === "dsky" || tourFocus === "dsky") && !dskyOpen;
     if (hint) {
       hint.innerHTML = hovered && !current ? caption(hovered) : hintText;
       hint.classList.toggle("pointing", Boolean(hovered && !current));
@@ -1674,7 +1675,8 @@ async function start() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (roomCard && !roomCard.hidden) hideIntro();
+    if (tourStep >= 0) endTour();
+    else if (roomCard && !roomCard.hidden) hideIntro();
     else if (dskyPanel && !dskyPanel.hidden) closeDsky();
     else if (drawer?.classList.contains("open")) closeDrawer();
     else if (screenOpen) closeScreen();
@@ -1870,15 +1872,16 @@ async function start() {
       views.forEach((view) => { view.hidden = view !== chosen; });
     });
   }
-  // The title card: on a first visit, and from "What is this room?", a caption over the room says where you are.
+  // The title card: on a first visit, and from "Take the tour", it says where you are and offers the tour.
   const INTRO_KEY = "meklab-room-intro";
   const roomCard = section.querySelector(".room-card");
   let introTimer = null;
-  function showIntro(ms) {
+  // The card waits for a choice: start the tour, or skip it (a click into the room skips it too).
+  function showIntro() {
     if (!roomCard) return;
+    endTour();
     roomCard.hidden = false;
     clearTimeout(introTimer);
-    introTimer = setTimeout(hideIntro, ms);
     try { localStorage.setItem(INTRO_KEY, "seen"); } catch { /* storage blocked */ }
   }
   function hideIntro() {
@@ -1887,7 +1890,131 @@ async function start() {
   }
   roomCard?.querySelector(".room-card-close")?.addEventListener("click", hideIntro);
   canvas.addEventListener("pointerdown", hideIntro);
-  section.querySelector(".room-intro")?.addEventListener("click", () => showIntro(15000));
+  section.querySelector(".room-intro")?.addEventListener("click", () => showIntro());
+  roomCard?.querySelector(".room-card-tour")?.addEventListener("click", () => startTour());
+
+  // ---------- the tour: a bubble pointing at one thing at a time, from the room view ----------
+  const tour = section.querySelector(".tour");
+  const tourRing = tour?.querySelector(".tour-ring");
+  const tourBubble = tour?.querySelector(".tour-bubble");
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const tapOrClick = touch ? "Tap" : "Click";
+  let tourStep = -1;   // -1: no tour
+  let tourFocus = null;   // the station (or "dsky") whose halo the current step lights
+  const tourBox = { left: 0, top: 0, right: 0, bottom: 0 };
+  // The on-screen box around some points in the room, or null when any is behind the camera.
+  function projectedBox(points) {
+    let left = Infinity; let right = -Infinity; let top = Infinity; let bottom = -Infinity;
+    for (const point of points) {
+      corner.copy(point).project(camera);
+      if (corner.z > 1) return null;
+      const x = (corner.x * 0.5 + 0.5) * size.width;
+      const y = (-corner.y * 0.5 + 0.5) * size.height;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    return Object.assign(tourBox, { left, top, right, bottom });
+  }
+  function elementBox(element) {
+    const outer = stage.getBoundingClientRect();
+    const inner = element.getBoundingClientRect();
+    return Object.assign(tourBox, { left: inner.left - outer.left, top: inner.top - outer.top, right: inner.right - outer.left, bottom: inner.bottom - outer.top });
+  }
+  // The console the first step points at: OpenClef from the usual corner shot; on a tall window, whose opening shot
+  // looks straight down the room, Long Odds near the middle.
+  const tourConsole = () => (stage.clientWidth < stage.clientHeight ? "pao" : "op");
+  const TOUR = [
+    { title: "The consoles", focus: tourConsole,
+      text: () => (screenSet === "apollo"
+        ? `Every console is a real flight controller's position, with who sat there during Apollo 13's broadcast and what was on its screens. ${tapOrClick} one to take its seat.`
+        : `Each lit console holds one of my projects. ${tapOrClick} one to take its seat: its screens tell you about it, and "The console" shows them as they are.`),
+      target: () => projectedBox(Object.values(stations.get(tourConsole()).parts).flat()) },
+    { title: "The big screens",
+      text: () => (screenSet === "apollo"
+        ? `The front wall as it was that evening: the plotting display in the center, mission pages on the left wing, the broadcast on the right. ${tapOrClick} one to read about it.`
+        : `About me is on the center screen, the résumé on the left wing and the homelab on the right. ${tapOrClick} one to zoom in.`),
+      target: () => projectedBox(screenCorners.get("main")) },
+    { title: "The clocks", text: () => `${touch ? "Tap" : "Point at"} a clock to see what it counts.`,
+      target: () => projectedBox([...clockCorners.values()].flat()) },
+    { title: "Personal or Apollo",
+      text: () => (screenSet === "apollo"
+        ? "Switch back to Personal for my projects on the same consoles and screens."
+        : "Switch to Apollo to see the room as it was on 13 April 1970, during Apollo 13's fourth TV broadcast: every station, screen and clock as close to the record as I could get it."),
+      target: () => elementBox(section.querySelector(".screen-toggle")) },
+    { title: "The DSKY", focus: "dsky",
+      text: () => `The Apollo Guidance Computer's display and keyboard, on the GUIDO desk. ${tapOrClick} it to try it: crews keyed a verb and a noun, then ENTR.`,
+      target: () => (dskyCorners.length ? projectedBox(dskyCorners) : null) },
+    { title: "Getting around",
+      text: () => (touch
+        ? "Drag to look around and pinch to move closer; Reset view brings you back. All projects, at the top, lists everything plainly."
+        : "Drag to look around and scroll to move closer; Reset view brings you back. All projects, at the top, lists everything plainly."),
+      target: () => null },
+  ];
+  const dots = tour?.querySelector(".tour-dots");
+  function showStep() {
+    const step = TOUR[tourStep];
+    tourFocus = (typeof step.focus === "function" ? step.focus() : step.focus) || null;
+    tour.querySelector(".tour-count").textContent = `${tourStep + 1} of ${TOUR.length}`;
+    tour.querySelector(".tour-title").textContent = step.title;
+    tour.querySelector(".tour-text").textContent = step.text();
+    tour.querySelector(".tour-back").hidden = tourStep === 0;
+    tour.querySelector(".tour-next").textContent = tourStep === TOUR.length - 1 ? "Done" : "Next";
+    if (dots) dots.innerHTML = TOUR.map((_, index) => `<i${index === tourStep ? ' class="on"' : ""}></i>`).join("");
+    paintHighlights();
+    requestRender();
+  }
+  function startTour() {
+    if (!tour) return;
+    hideIntro();
+    if (!inRoom() || current || screenOpen || dskyOpen) return;
+    tourStep = 0;
+    tour.hidden = false;
+    showStep();
+    tourBubble.focus({ preventScroll: true });
+  }
+  function endTour() {
+    if (!tour || tourStep < 0) return;
+    tourStep = -1;
+    tourFocus = null;
+    tour.hidden = true;
+    paintHighlights();
+    requestRender();
+  }
+  tour?.querySelector(".tour-skip").addEventListener("click", () => endTour());
+  tour?.querySelector(".tour-back").addEventListener("click", () => { if (tourStep > 0) { tourStep -= 1; showStep(); } });
+  tour?.querySelector(".tour-next").addEventListener("click", () => {
+    if (tourStep >= TOUR.length - 1) endTour();
+    else { tourStep += 1; showStep(); }
+  });
+  tourBubble?.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") tour.querySelector(".tour-next").click();
+    if (event.key === "ArrowLeft" && tourStep > 0) tour.querySelector(".tour-back").click();
+  });
+  // Each frame: the ring around the step's target and the bubble beside it (a sheet at the bottom on narrow screens).
+  const narrow = window.matchMedia("(max-width: 46rem)");
+  function placeTour() {
+    if (tourStep < 0) return;
+    if (current || screenOpen || dskyOpen || !inRoom()) { endTour(); return; }   // they went exploring
+    const target = TOUR[tourStep].target();
+    const pad = 8;
+    tourRing.hidden = !target || Boolean(TOUR[tourStep].focus);   // a halo already marks a console or the DSKY
+    tour.classList.toggle("free", !target);
+    if (target) {
+      tourRing.style.transform = `translate(${(target.left - pad).toFixed(1)}px, ${(target.top - pad).toFixed(1)}px)`;
+      tourRing.style.width = `${(target.right - target.left + pad * 2).toFixed(1)}px`;
+      tourRing.style.height = `${(target.bottom - target.top + pad * 2).toFixed(1)}px`;
+    }
+    if (narrow.matches || !target) { tourBubble.style.transform = ""; tourBubble.dataset.side = ""; return; }
+    const bubbleWidth = tourBubble.offsetWidth;
+    const bubbleHeight = tourBubble.offsetHeight;
+    const gap = 18;
+    const below = target.bottom + pad + gap + bubbleHeight < size.height - 60;
+    const top = below ? target.bottom + pad + gap : Math.max(size.top + 8, target.top - pad - gap - bubbleHeight);
+    const center = (target.left + target.right) / 2;
+    const left = Math.min(Math.max(12, center - bubbleWidth / 2), size.width - bubbleWidth - 12);
+    tourBubble.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    tourBubble.dataset.side = below ? "below" : "above";
+    tourBubble.style.setProperty("--arrow-x", `${Math.min(Math.max(18, center - left), bubbleWidth - 18).toFixed(1)}px`);
+  }
   // The screen set: "mine" lays the HTML screens over the glass; "apollo" puts the Apollo 11 set on the glass. The
   // screens the camera is pushed into (About, Homelab) always show mine.
   const FOCUSED = { about: ["main"], homelab: ["wingA"], resume: ["wingL1", "wingL2"] };
@@ -2098,7 +2225,7 @@ async function start() {
   setMode(modeFromLocation(), { instant: true });
   let firstVisit = false;
   try { firstVisit = !localStorage.getItem(INTRO_KEY); } catch { /* storage blocked: no card */ }
-  if (firstVisit && mode === "title") showIntro(15000);
+  if (firstVisit && mode === "title") showIntro();
   lightsOn();
   document.documentElement.classList.remove("mocr-booting");
   // /projects/#scribe opens scribe's console; #station-capcom links from before still work.

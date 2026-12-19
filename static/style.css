@@ -727,9 +727,13 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .room-card-eyebrow { margin: 0; font: 500 1rem/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: var(--console); }
 .room-card-title { margin: .35rem 0 .7rem; font: 600 1.9rem/1.1 var(--silk); color: var(--paper); }
 .room-card p:not([class]) { margin: 0; font-size: 1.02rem; line-height: 1.55; color: var(--paper-soft); }
-.room-card-close { margin-top: 1.1rem; padding: .5rem 1rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--silk); letter-spacing: .03em;
+.room-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1.1rem 0 0; }
+.room-card-tour { padding: .5rem 1rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--silk); letter-spacing: .03em;
   color: var(--bg-deep); background: var(--accent); border: 0; border-radius: 4px; }
-.room-card-close:hover { background: var(--accent-hi); }
+.room-card-tour:hover { background: var(--accent-hi); }
+.room-card-close { padding: .5rem .2rem .45rem; cursor: pointer; font: 500 1rem/1 var(--silk); letter-spacing: .02em;
+  color: var(--paper-soft); background: none; border: 0; }
+.room-card-close:hover { color: var(--paper); }
 @keyframes card-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
 @media (prefers-reduced-motion: reduce) { .room-card { animation: none; } }
 .mocr-booting .room-card { visibility: hidden; }
@@ -829,3 +833,41 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .room-turn-close { flex: none; width: 1.9rem; height: 1.9rem; padding: 0; cursor: pointer; font: 500 1.3rem/1 var(--silk); color: var(--paper-soft);
   background: none; border: 0; border-radius: 4px; }
 .room-turn-close:hover { color: var(--paper); background: rgba(255, 255, 255, .08); }
+
+/* The tour (static/mocr.js): a ring around the step's target and a bubble beside it, pointing at it. Steps with no
+   target (Getting around) center the bubble; narrow screens keep it as a strip at the bottom. */
+.tour { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.tour[hidden], .tour-ring[hidden] { display: none; }
+.tour-ring { position: absolute; left: 0; top: 0; border: 2px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(8, 10, 12, .35), 0 0 18px rgba(240, 178, 58, .6); transition: transform .3s ease, width .3s ease, height .3s ease; }
+.tour.free .tour-ring { display: none; }
+.tour-bubble { position: absolute; left: 0; top: 0; width: min(23rem, calc(100% - 24px)); box-sizing: border-box; pointer-events: auto;
+  padding: .85rem 1rem .8rem; color: var(--paper); background: rgba(23, 27, 31, .97); border: 1px solid rgba(240, 178, 58, .55);
+  border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transition: transform .3s ease; }
+.tour-bubble:focus { outline: none; }
+.tour-bubble::before { content: ""; position: absolute; left: var(--arrow-x, 50%); width: 14px; height: 14px; margin-left: -7px;
+  background: inherit; border: inherit; border-width: 1px 0 0 1px; transform: rotate(45deg); display: none; }
+.tour-bubble[data-side="below"]::before { display: block; top: -8px; }
+.tour-bubble[data-side="above"]::before { display: block; bottom: -8px; transform: rotate(225deg); }
+.tour.free .tour-bubble { left: 50%; top: 50%; transform: translate(-50%, -50%) !important; }
+.tour-count { margin: 0; font: 500 .8rem/1.2 var(--silk); letter-spacing: .08em; text-transform: uppercase; color: var(--console); }
+.tour-title { margin: .2rem 0 .35rem; font: 600 1.3rem/1.15 var(--silk); color: var(--paper); }
+.tour-text { margin: 0; font-size: .95rem; line-height: 1.5; color: var(--paper-soft); }
+.tour-actions { display: flex; align-items: center; gap: .6rem; margin: .85rem 0 0; }
+.tour-actions button { cursor: pointer; font: 500 .95rem/1 var(--silk); letter-spacing: .02em; border-radius: 4px; }
+.tour-skip { margin-right: auto; padding: .4rem .1rem; color: var(--dim); background: none; border: 0; }
+.tour-skip:hover { color: var(--paper); }
+.tour-back { padding: .42rem .75rem .38rem; color: var(--paper-soft); background: none; border: 1px solid var(--rule); }
+.tour-back[hidden] { display: none; }
+.tour-next { padding: .44rem .9rem .4rem; font-weight: 600 !important; color: var(--bg-deep); background: var(--accent); border: 0; }
+.tour-next:hover { background: var(--accent-hi); }
+.tour-dots { display: flex; gap: 4px; margin-right: .3rem; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(220, 225, 228, .25); }
+.tour-dots i.on { background: var(--accent); }
+@media (max-width: 46rem) {
+  .tour-bubble { left: .6rem; right: .6rem; top: auto; bottom: .6rem; width: auto; transform: none !important; }
+  .tour.free .tour-bubble { left: .6rem; top: auto; }
+  .tour-bubble::before { display: none !important; }
+  .tour-text { font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-ring, .tour-bubble { transition: none; } }
