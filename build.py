@@ -413,6 +413,8 @@ def build_site(ctx: dict) -> None:
         target = DIST / out
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(e.get_template(tpl).render(**ctx, page=out))
+    # Not in PAGES, so it stays out of the sitemap. Cloudflare Pages serves it, with a 404, for any unknown path.
+    (DIST / "404.html").write_text(e.get_template("404.html").render(**ctx, page="404.html"))
     shutil.copytree(ROOT / "static", DIST / "static")
     (DIST / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://meklab.net/sitemap.xml\n")
     urls = "".join(f"<url><loc>https://meklab.net/{o.removesuffix('index.html')}</loc></url>" for o in PAGES.values())
