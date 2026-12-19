@@ -136,7 +136,9 @@ async function start() {
   const listToggle = document.querySelector(".list-toggle");
   const drawerClose = drawer?.querySelector(".catalog-close");
   const resetButton = section.querySelector(".mocr-reset");
-  const tags = new Map([...section.querySelectorAll(".mocr-tag")].map((tag) => [tag.dataset.station, tag]));
+  const tags = new Map([...section.querySelectorAll(".mocr-tag[data-station]")].map((tag) => [tag.dataset.station, tag]));
+  // The front screens' keyboard buttons, one per group (the pointer picks the screens through the canvas).
+  const screenTags = [...section.querySelectorAll(".screen-tag")];
   const panels = new Map([...section.querySelectorAll(".mocr-panel")].map((panel) => [panel.dataset.station, panel]));
   // The front screens' own views, in the Apollo set only: what each shows during the broadcast.
   // Three spots on the front wall, the same in both sets: the left wing's pair, the center screen, the right wing's pair.
@@ -1462,6 +1464,12 @@ async function start() {
       const visible = inRoom() && !current && !dskyOpen && !screenOpen && boxOver(tag, stations.get(id).parts.plate);
       tag.classList.toggle("offscreen", !visible);
     });
+    screenTags.forEach((button) => {
+      const points = Object.keys(SCREEN_GROUP).filter((name) => SCREEN_GROUP[name] === button.dataset.screenGroup)
+        .flatMap((name) => screenCorners.get(name) || []);
+      const visible = inRoom() && !current && !dskyOpen && !screenOpen && points.length > 0 && boxOver(button, points);
+      button.classList.toggle("offscreen", !visible);
+    });
     if (screenOpen) {
       screenPanels.get(screenOpen).querySelectorAll(".screen-about").forEach((about) => {
         const corners = screenCorners.get(about.dataset.screen);
@@ -1662,6 +1670,9 @@ async function start() {
     resetButton.hidden = isHome() && !focused();
   }
   function backToRoom() {
+    // Where focus goes afterwards: the button that opened this view.
+    const opener = screenOpener || (current && tags.get(current)) || (dskyOpen && dskyTag) || null;
+    screenOpener = null;
     const snap = roomSnapshot;
     roomSnapshot = null;
     closeDsky({ returnFocus: false, fly: false });
@@ -1675,6 +1686,19 @@ async function start() {
     }
     updateBack();
     requestRender();
+    // Escape or Back from a screen, the DSKY or a wall view: focus goes back to what opened it (or the room) rather
+    // than to the page. The screen buttons show again once the room is drawn, so focus waits for its opener a moment.
+    // Lost: on the page, in something now hidden, or still on a view's own container (tabindex -1).
+    const lost = () => { const active = document.activeElement; return !active || active === document.body || Boolean(active.closest("[hidden]")) || active.matches('[tabindex="-1"]'); };
+    if (lost()) mount.focus({ preventScroll: true });
+    if (!opener) return;
+    let frames = 0;
+    const settle = () => {
+      if (document.activeElement !== mount) return;   // the visitor has moved on
+      if (opener.checkVisibility()) opener.focus({ preventScroll: true });
+      else if (++frames < 90) requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
   }
   backButton?.addEventListener("click", () => backToRoom());
 
@@ -1703,6 +1727,20 @@ async function start() {
     tag.addEventListener("pointerleave", () => { hovered = null; paintHighlights(); });
     tag.addEventListener("focus", () => { hovered = id; paintHighlights(); });
     tag.addEventListener("blur", () => { hovered = null; paintHighlights(); });
+  });
+  // A front screen from the keyboard: what clicking it does. Focus lights it and shows its caption, like hovering.
+  let screenOpener = null;   // the screen button a keyboard user opened a screen from; focus returns there
+  function pickScreen(name, opener = null) {
+    if (!inRoom() || current || dskyOpen || screenOpen) return;
+    screenOpener = opener;
+    if (screenSet === "apollo") openScreen(SCREEN_GROUP[name]);
+    else setMode(SCREEN_VIEWS[name], { push: true });
+  }
+  screenTags.forEach((button) => {
+    const id = `screen:${button.dataset.screen}`;
+    button.addEventListener("click", () => pickScreen(button.dataset.screen, button));
+    button.addEventListener("focus", () => { hovered = id; paintHighlights(); });
+    button.addEventListener("blur", () => { if (hovered === id) { hovered = null; paintHighlights(); } });
   });
   section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () =>
     open(screenSet === "apollo" ? button.dataset.nextApollo : button.dataset.nextMine)));
@@ -1872,6 +1910,35 @@ async function start() {
     }
   });
 
+  // Tabbing onto a console, a screen, wall text or a clock the camera can't see turns the camera to face it, so
+  // focus is never off screen. Keyboard focus only (a click lands on something already in view).
+  const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+  function faceToward(point) {
+    const away = orbitTarget.clone().sub(point);
+    away.y = 0;
+    if (away.lengthSq() < 1e-6) return;
+    orbit.azimuth += wrapAngle(Math.atan2(away.x, away.z) - orbit.azimuth);
+    flyTo(orbitPose());
+    resetButton.hidden = isHome() && !focused();
+  }
+  section.addEventListener("focusin", (event) => {
+    const element = event.target;
+    if (!inRoom() || current || !element.matches(":focus-visible")) return;
+    const host = element.closest(".wall-screen, .wall-clock, .screen-tag, .mocr-tag[data-station]");
+    if (!host) return;
+    const corners = host.matches(".wall-clock") ? clockCorners.get(host.dataset.clock)
+      : host.matches(".mocr-tag[data-station]") ? stations.get(host.dataset.station)?.parts.plate
+      : host.matches(".screen-tag") ? Object.keys(SCREEN_GROUP).filter((name) => SCREEN_GROUP[name] === host.dataset.screenGroup).flatMap((name) => screenCorners.get(name) || [])
+        : screenCorners.get(host.dataset.screen);
+    if (!corners?.length) return;
+    stage.scrollTo(0, 0);   // the browser may have scrolled the stage to the off-screen element
+    const box = element.getBoundingClientRect();
+    const bounds = stage.getBoundingClientRect();
+    const inView = box.left >= bounds.left + 8 && box.right <= bounds.right - 8
+      && box.top >= bounds.top + size.top && box.bottom <= bounds.bottom - 8;
+    if (!inView) faceToward(corners.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(corners.length));
+  });
+
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const canvas = renderer.domElement;
@@ -1957,7 +2024,6 @@ async function start() {
     canvas.classList.remove("dragging");
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
-      const SCREEN_VIEWS = { main: "about", side: "homelab", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
       if (dskyOpen || screenOpen) return;
       if (id === "dsky") {
         if (inRoom() && !current) openDsky();
@@ -1971,6 +2037,8 @@ async function start() {
       }
     }
   }
+  // What each front screen carries in the Personal set.
+  const SCREEN_VIEWS = { main: "about", side: "homelab", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());   // right-drag pans
@@ -2258,6 +2326,8 @@ async function start() {
     requestRender();
   }
   dskyTag?.addEventListener("click", () => (dskyOpen ? closeDsky() : openDsky()));
+  dskyTag?.addEventListener("focus", () => { hovered = "dsky"; paintHighlights(); });
+  dskyTag?.addEventListener("blur", () => { if (hovered === "dsky") { hovered = null; paintHighlights(); } });
   // Letting go of the camera from a wall view: the room view, without changing the address.
   function unlock() {
     setMode("projects");
