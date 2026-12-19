@@ -986,33 +986,35 @@ async function start() {
   const rayTarget = new THREE.Vector3();
   const blocks = (hit) => hit.object.visible && hit.object.material?.visible !== false && !hit.object.userData.halo
     && hit.object.parent?.visible !== false;
-  function hidden(point) {
+  const within = (object, group) => { for (let node = object; node; node = node.parent) if (node === group) return true; return false; };
+  function hidden(point, own = null) {
     rayTarget.copy(point).sub(camera.position);
     const distance = rayTarget.length();
     occlusionRay.set(camera.position, rayTarget.divideScalar(distance));
     occlusionRay.far = distance - 0.05;
-    return occlusionRay.intersectObjects(occluders, true).some(blocks);
+    return occlusionRay.intersectObjects(occluders, true).some((hit) => blocks(hit) && !(own && within(hit.object, own)));
   }
   const COLUMNS = 14;
   const columnBottom = new THREE.Vector3();
   const columnTop = new THREE.Vector3();
   const probe = new THREE.Vector3();
   // A clip-path for a screen with corners [top-left, top-right, bottom-right, bottom-left], or "" when nothing covers it.
-  function visiblePart([topLeft, topRight, bottomRight, bottomLeft]) {
+  // own: a console bank to leave out, for overlays on that console's own face (the button strip dips into its desk).
+  function visiblePart([topLeft, topRight, bottomRight, bottomLeft], own = null) {
     const cuts = [];
     let covered = false;
     for (let column = 0; column <= COLUMNS; column += 1) {
       const u = column / COLUMNS;
       columnBottom.lerpVectors(bottomLeft, bottomRight, u);
       columnTop.lerpVectors(topLeft, topRight, u);
-      if (!hidden(columnBottom)) { cuts.push(0); continue; }
+      if (!hidden(columnBottom, own)) { cuts.push(0); continue; }
       covered = true;
-      if (hidden(columnTop)) { cuts.push(1); continue; }
+      if (hidden(columnTop, own)) { cuts.push(1); continue; }
       let low = 0;
       let high = 1;
       for (let step = 0; step < 6; step += 1) {
         const middle = (low + high) / 2;
-        if (hidden(probe.lerpVectors(columnBottom, columnTop, middle))) low = middle; else high = middle;
+        if (hidden(probe.lerpVectors(columnBottom, columnTop, middle), own)) low = middle; else high = middle;
       }
       cuts.push(high);
     }
@@ -1121,7 +1123,7 @@ async function start() {
         const corners = (cx, cy, w, h, z, tilt = 0) => [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]]
           .map(([dx, dy]) => group.localToWorld(new THREE.Vector3(cx + dx, cy + dy * Math.cos(tilt), z - dy * Math.sin(tilt))));
         stations.set(id, {
-          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors, halo: stationHalo,
+          seat: new THREE.Vector3(group.position.x + x, row.floor, row.z), lamp, colors, halo: stationHalo, bank: group,
           parts: {
             left: corners(x - 0.42, 1.06, 0.37, 0.28, -0.276),
             right: corners(x + 0.42, 1.06, 0.37, 0.28, -0.276),
@@ -1325,9 +1327,13 @@ async function start() {
     // Every console panel on screen (two while flying from one console to the next).
     panels.forEach((panel, id) => {
       if (panel.hidden) return;
-      const { parts } = stations.get(id);
+      const { parts, bank: ownBank } = stations.get(id);
       panel.querySelectorAll("[data-part]").forEach((element) => {
-        element.classList.toggle("behind", !layOver(element, parts[element.dataset.part], element.dataset.part === "keys" ? 130 : 300));
+        const corners = parts[element.dataset.part];
+        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 300);
+        element.classList.toggle("behind", !onScreen);
+        // Flying in from across the room, the consoles in between cover these too.
+        if (onScreen) element.style.clipPath = visiblePart(corners, ownBank);
       });
     });
     // The plate buttons: their on-screen box, only in the room view.
@@ -1335,7 +1341,11 @@ async function start() {
       const visible = inRoom() && !current && !dskyOpen && boxOver(tag, stations.get(id).parts.plate);
       tag.classList.toggle("offscreen", !visible);
     });
-    if (dskyOpen) dskyFace.classList.toggle("behind", !layOver(dskyFace, dskyCorners, 520));
+    if (dskyOpen) {
+      const onScreen = layOver(dskyFace, dskyCorners, 520);
+      dskyFace.classList.toggle("behind", !onScreen);
+      if (onScreen) dskyFace.style.clipPath = visiblePart(dskyCorners, dskyUnit?.parent);
+    }
   }
 
   new ResizeObserver(() => {
