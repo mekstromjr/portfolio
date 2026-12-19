@@ -1137,6 +1137,21 @@ async function start() {
   });
   section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", close));
   section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () => open(button.dataset.next)));
+  // An open console: "About this station" lays the description over its screens; "The console" takes the overlays
+  // away so the console itself shows, its CRTs carrying what the screen set puts on them. The choice carries over.
+  let consoleView = "about";
+  function applyConsoleView() {
+    panels.forEach((panel) => {
+      panel.classList.toggle("bare", consoleView === "console");
+      panel.querySelectorAll("[data-console-view]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.consoleView === consoleView));
+      });
+    });
+  }
+  section.querySelectorAll("[data-console-view]").forEach((button) => button.addEventListener("click", () => {
+    consoleView = button.dataset.consoleView;
+    applyConsoleView();
+  }));
   // The "i" beside a console's name: what that position did in the real room, and why this project sits there.
   section.querySelectorAll(".mocr-info").forEach((button) => {
     const about = section.querySelector(`#${button.getAttribute("aria-controls")}`);

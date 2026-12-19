@@ -718,3 +718,14 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .crt-title { margin: .25em 0 .6em; font: 600 1.15em/1.2 var(--silk); color: #9cc9ff; }
 .crt-note { font-size: .85em; color: #8fb3d9; }
 .mocr-stage[data-screens="apollo"] .mocr-key { display: none; }
+
+/* The console view switch: below the masthead at the center, outside the console, so it stays put in either view. */
+.console-view { position: fixed; left: 50%; bottom: .8rem; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; z-index: 5; pointer-events: auto;
+  background: rgba(23, 27, 31, .86); border: 1px solid rgba(240, 178, 58, .45); border-radius: 5px; }
+.console-view button { padding: .4rem .75rem .35rem; cursor: pointer; font: 500 .95rem/1 var(--silk); letter-spacing: .02em; color: var(--paper-soft);
+  background: none; border: 0; border-radius: 3px; }
+.console-view button[aria-pressed="true"] { color: var(--bg-deep); background: var(--accent); }
+.mocr-panel.waiting .console-view { visibility: visible; }
+.mocr-panel.bare .crt, .mocr-panel.bare .console-keys { visibility: hidden; }
+.console-view-back { color: var(--accent) !important; }
+.console-view-back::before { content: "\2039\00a0"; }

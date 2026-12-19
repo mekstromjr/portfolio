@@ -1,12 +1,6 @@
-# Apollo 11 screen images
+# Apollo screen set: sources
 
-Files for the Apollo screen set (static/mocr.js). NASA material, public domain.
-
-| File | NASA ID | What it is | Source |
-|---|---|---|---|
-
-Mission times on the screens and clocks come from NASA SP-4029, Apollo by the Numbers, Apollo 11 timeline:
-https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm
+Files and facts behind the Apollo screen set (static/mocr.js). NASA material is in the public domain.
 
 What the wall and consoles show in the Apollo set follows two research passes (December 2026): the MOCR 2 front wall had five
 screens (two 10x10 ft on the left wing, a 10x20 ft plotting display and a 10x10 ft screen in the center, one 10x10 ft on the

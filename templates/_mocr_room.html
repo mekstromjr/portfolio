@@ -196,6 +196,11 @@
         {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
         </div>
       </div>
+      <div class="console-view" role="group" aria-label="Show this console as">
+        <button type="button" data-console-view="about" aria-pressed="true">About this station</button>
+        <button type="button" data-console-view="console" aria-pressed="false">The console</button>
+        <button type="button" class="mocr-back console-view-back">Back to the room</button>
+      </div>
       <div class="console-keys" data-part="keys">
         <button type="button" class="mocr-back">Back to the room</button>
         {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off" data-set="mine">Private source</span>{% endif %}
