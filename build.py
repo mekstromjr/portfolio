@@ -79,6 +79,8 @@ STATIONS = [
 #         "tv": the spacecraft television (channel 60 that evening, per the number under the wall screen);
 #         "guide": the TV GUIDE, display 1 on channel 40; "idle": a tube on no picture; "sites": NETWORK's site
 #         status; "range": PAO's range readout.
+#   About a third of the consoles carry the feed, as in S69-26301 and S70-35139, and never two side by side in a bank:
+#   no photo shows neighbours both on it.
 #   basis "documented": a source shows it at this moment; "named": a source names this display at this position
 #         on Apollo 13 but not at this moment; "typical": the record is silent, so a display that fits the job then.
 #   dead  the lunar module was powered down, so its pages carried no live data.
@@ -111,7 +113,7 @@ CONSOLE_DISPLAYS = {
         {"kind": "tv", "basis": "typical"}]},
     "CONTROL": {"crew": "L. W. Strimple", "note": "The lunar module was powered down, so its pages carried no live data.", "monitors": [
         {"kind": "format", "number": "1139", "title": "LM GNC SUMMARY 1 PAGE 1", "basis": "typical", "dead": True},
-        {"kind": "tv", "basis": "typical"}]},
+        {"kind": "idle", "basis": "typical"}]},
     "INCO": {"crew": None, "note": "INCO ran the high-gain antenna and the TV link; Goldstone's 210-foot dish received this broadcast.", "monitors": [
         {"kind": "format", "number": "1475", "title": "LM LOOK ANGLE DISPLAY", "basis": "named"},
         {"kind": "tv", "basis": "typical"}]},
@@ -122,17 +124,17 @@ CONSOLE_DISPLAYS = {
     "FLIGHT": {"crew": "Gene Kranz", "note": "In photo S70-35139, taken during this broadcast, Kranz watches the big screen; his own left tube carries a dense table and the right one is idle.", "monitors": [
         {"kind": "table", "basis": "documented"}, {"kind": "idle", "basis": "documented"}]},
     "FAO": {"crew": None, "note": "FAO had just read the pre-sleep checklist changes to the crew.", "monitors": [
-        {"kind": "format", "number": "1597", "title": "SKELETON FLIGHT PLAN TABLE", "basis": "typical"}, {"kind": "tv", "basis": "typical"}]},
+        {"kind": "format", "number": "1597", "title": "SKELETON FLIGHT PLAN TABLE", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
     "NETWORK": {"crew": None, "note": "Site status from Goddard was kept on a display piped to the room by TV.", "monitors": [
         {"kind": "sites", "basis": "named"}, {"kind": "tv", "basis": "typical"}]},
     "PAO": {"crew": None, "note": "The Apollo Control commentary read range and velocity off a digital display: 175,000 nautical miles at 055:21.", "monitors": [
         {"kind": "range", "basis": "named"}, {"kind": "tv", "basis": "typical"}]},
     "DFO": {"crew": None, "note": "Photos of the management seats show desks and phones; whether they had monitors isn't clear.", "monitors": [
-        {"kind": "tv", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+        {"kind": "idle", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
     "HQ": {"crew": None, "note": "Photos of the management seats show desks and phones; whether they had monitors isn't clear.", "monitors": [
         {"kind": "idle", "basis": "typical"}, {"kind": "tv", "basis": "typical"}]},
     "DOD": {"crew": None, "note": "The DOD seat coordinated the recovery forces; its red phone called the Navy at splashdown.", "monitors": [
-        {"kind": "tv", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
+        {"kind": "idle", "basis": "typical"}, {"kind": "idle", "basis": "typical"}]},
 }
 
 BASIS_TEXT = {"documented": "documented at this moment", "named": "named for this position on Apollo 13", "typical": "typical; the record is silent"}
