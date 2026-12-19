@@ -717,6 +717,7 @@ async function start() {
   const screenMaterials = new Map();   // each named wall screen's material, whose map the screen set switches
   const clockCorners = new Map();
   const screenMeshes = [];   // the wall screens, for clicking one in the room view
+  const screenHalos = [];   // { name, ring }: one halo per screen and set, shown for the whole group it opens
   const screenVariants = new Map();   // name -> {apollo, mine}: screens drawn wider in the Personal set
   // Front: a flat center section and two angled wings, as on the floor plan. Grey panels below, screens, clocks above.
   function wallSection(x1, z1, x2, z2, screens, clocks) {
@@ -752,6 +753,10 @@ async function start() {
           [w + 2 * FRAME, FRAME, center, SCREEN.bottom - FRAME / 2],
           [FRAME, SCREEN.height, left - FRAME / 2, screenMid], [FRAME, SCREEN.height, left + w + FRAME / 2, screenMid]]
           .forEach(([fw, fh, fx, fy]) => parts.add(at(plane(fw, fh, materials.screenFrame), fx, fy, 0.086)));
+        // The hover halo, round the screen and its frame; it lives in this set's parts, so it hides with them.
+        const ring = halo([[w + 2 * FRAME, SCREEN.height + 2 * FRAME, 0.02, center, screenMid, 0.085]]);
+        parts.add(ring);
+        screenHalos.push({ name, ring });
         group.add(parts);
         const top = SCREEN.bottom + SCREEN.height;
         const corners = [[left, top], [left + w, top], [left + w, SCREEN.bottom], [left, SCREEN.bottom]]
@@ -967,12 +972,14 @@ async function start() {
   const pickable = [];
 
   function chairAt(group, x) {
+    const before = group.children.length;
     group.add(at(box(0.5, 0.08, 0.48, materials.chair), x, 0.47, 1.0));
     group.add(at(box(0.48, 0.48, 0.07, materials.chair), x, 0.8, 1.24));
     group.add(at(box(0.06, 0.38, 0.06, materials.chrome), x, 0.24, 1.0));
     group.add(at(box(0.62, 0.04, 0.06, materials.chrome), x, 0.03, 1.0));
     group.add(at(box(0.06, 0.04, 0.62, materials.chrome), x, 0.03, 1.0));
     [-0.26, 0.26].forEach((offset) => group.add(at(box(0.05, 0.05, 0.4, materials.chrome), x + offset, 0.66, 1.02)));
+    group.children.slice(before).forEach((part) => { part.userData.chair = true; });   // picking looks past a chair to its console
   }
 
   const stationId = (call) => call.toLowerCase().replace(/[^a-z]/g, "");   // "O&P" -> "op", as in build.py
@@ -1529,13 +1536,24 @@ async function start() {
 
   // The caption at the bottom left: the look-around hint, or what the pointed-at station holds.
   const hint = section.querySelector(".mocr-hint");
-  const hintText = hint?.innerHTML;
+  // What the room hint says with nothing pointed at: what can be picked in this set.
+  const idleHint = () => (screenSet === "apollo"
+    ? "Drag to look around. Pick a console, a front screen or the DSKY for a closer look."
+    : "Drag to look around. Pick a lit console or a front screen for a closer look.");
+  const MINE_SCREEN_NAMES = { left: "Résumé", center: "About me", right: "The homelab" };
   function caption(id) {
+    if (id.startsWith("screen:")) {
+      const name = id.slice(7);
+      const title = screenSet === "apollo"
+        ? section.querySelector(`.screen-about[data-screen="${name}"] .crt-title`)?.textContent
+        : MINE_SCREEN_NAMES[SCREEN_GROUP[name]];
+      return `<strong>${title}</strong> ${tapOrClick} for a closer look.`;
+    }
     if (id === "dsky") return screenSet === "apollo"
       ? "<strong>DSKY</strong> The spacecraft computer's keyboard. Not in the real room: added here to try it."
       : "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
     const tip = tags.get(id)?.querySelector(`.mocr-tag-tip [data-set="${screenSet}"]`);
-    return tip ? tip.innerHTML : hintText;
+    return tip ? tip.innerHTML : idleHint();
   }
   function paintHighlights() {
     if (typeof updateBack === "function") updateBack();
@@ -1546,8 +1564,10 @@ async function start() {
       tags.get(id).classList.toggle("hot", id === hovered);
     });
     if (dskyHalo) dskyHalo.visible = (hovered === "dsky" || tourFocus === "dsky") && !dskyOpen;
+    const hotGroup = hovered?.startsWith("screen:") ? SCREEN_GROUP[hovered.slice(7)] : null;
+    screenHalos.forEach(({ name, ring }) => { ring.visible = Boolean(hotGroup) && SCREEN_GROUP[name] === hotGroup && !screenOpen; });
     if (hint) {
-      hint.innerHTML = hovered && !current ? caption(hovered) : hintText;
+      hint.innerHTML = hovered && !current ? caption(hovered) : idleHint();
       hint.classList.toggle("pointing", Boolean(hovered && !current));
     }
     requestRender();
@@ -1860,7 +1880,14 @@ async function start() {
     const bounds = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes.filter((mesh) => mesh.parent.visible)], false);
+    // Only what you can see counts: a console or screen behind something solid (your own desk, when seated, or a
+    // console between you and a screen) can't be picked through it.
+    const solid = raycaster.intersectObjects(scene.children, true)
+      .find((h) => h.object.visible && h.object.material?.visible !== false && !h.object.userData.halo && !h.object.userData.chair
+        && h.object.parent?.visible !== false);
+    const reach = solid ? solid.distance + 0.05 : Infinity;
+    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes.filter((mesh) => mesh.parent.visible)], false)
+      .filter((hit) => hit.distance <= reach);
     if (hits.some((hit) => hit.object.userData.dsky)) return "dsky";
     if (!hits[0]) return null;
     return hits[0].object.userData.station || `screen:${hits[0].object.userData.screen}`;
@@ -1919,9 +1946,8 @@ async function start() {
     }
     const under = stationUnder(event);
     const live = inRoom() && !current && !dskyOpen && !screenOpen;
-    canvas.classList.toggle("pointing", Boolean(under) && live);
-    const id = live && under && !under.startsWith("screen:") && (under === "dsky" || openable(under)) ? under : null;
-    canvas.classList.toggle("pointing", Boolean(id || under?.startsWith("screen:")) && live);
+    const id = live && under && (under.startsWith("screen:") || under === "dsky" || openable(under)) ? under : null;
+    canvas.classList.toggle("pointing", Boolean(id));
     if (id !== hovered) { hovered = id; paintHighlights(); }
   });
   function release(event) {
