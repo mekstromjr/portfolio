@@ -109,6 +109,8 @@ const COLOR = {
 const LAMP = {
   live: { idle: 0x86b85a, hot: 0xc6ee98 },
   "in-progress": { idle: 0xd99a2b, hot: 0xffd27a },
+  apollo: { idle: 0xc9c2a0, hot: 0xfff1c4 },   // the Apollo set: every position alike, no project statuses
+  off: { idle: 0x2a2d2e, hot: 0x2a2d2e },      // a position with no project, in the Personal set
 };
 
 const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif';
@@ -127,6 +129,10 @@ async function start() {
   const resetButton = section.querySelector(".mocr-reset");
   const tags = new Map([...section.querySelectorAll(".mocr-tag")].map((tag) => [tag.dataset.station, tag]));
   const panels = new Map([...section.querySelectorAll(".mocr-panel")].map((panel) => [panel.dataset.station, panel]));
+  // The front screens' own views, in the Apollo set only: what each shows during the broadcast.
+  const screenPanels = new Map([...section.querySelectorAll(".screen-panel")].map((panel) => [panel.dataset.screen, panel]));
+  let screenOpen = null;   // the name of the front screen the camera is at, in the Apollo set
+  let screenView = "about";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wallScreens = new Map([...section.querySelectorAll(".wall-screen")].map((element) => [element.dataset.screen, element]));
   const clockSpots = new Map([...section.querySelectorAll(".wall-clock")].map((element) => [element.dataset.clock, element]));
@@ -260,7 +266,7 @@ async function start() {
       }));
     });
   }
-  // The Apollo set is the evening of 13 April 1970 (Houston time): Apollo 13's third TV transmission, from inside
+  // The Apollo set is the evening of 13 April 1970 (Houston time): Apollo 13's fourth TV transmission (NASA's count), from inside
   // the lunar module Aquarius, GET 055:14 to 055:46:30 (NASA SP-4029). The recording (static/apollo/SOURCES.md)
   // starts at 02:27 GMT, day 104. One video feeds one canvas; the right wall screen and every console tuned to the
   // TV channel show that canvas, so they are always on the same frame, like the room's closed-circuit TV.
@@ -517,6 +523,13 @@ async function start() {
     return `${String(Math.floor(minutes / 1440)).padStart(3, "0")}:${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
   }
   // GMT as the real wall clock showed it: day of the year, then hours, minutes and seconds.
+  // Salt Lake City's time, through the browser's own zone data (the label follows daylight saving).
+  const LOCAL = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  function localNow() {
+    return LOCAL.format(new Date());
+  }
+  const ZONE = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", timeZoneName: "short" });
+  const localZone = () => ZONE.formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value || "MT";
   function gmtNow() {
     const now = new Date();
     const dayOfYear = Math.floor((now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86400000);
@@ -529,11 +542,19 @@ async function start() {
   const two = (n) => String(n).padStart(2, "0");
   const hourClock = (seconds) => `${String(Math.floor(seconds / 3600)).padStart(3, "0")}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
   const dayClock = (seconds) => `${String(Math.floor(seconds / 86400)).padStart(3, "0")}:${two(Math.floor(seconds / 3600) % 24)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+  // Apollo 13's planned events from the broadcast, counted down from the ground elapsed time on the GET clock.
+  const getNow = () => BROADCAST.getStart + broadcastSeconds();
+  const toGo = (target) => hourClock(Math.max(0, target - getNow()));
   const CLOCK_FACES = {
     gmt: { mine: () => ["GMT", gmtNow(), "DAY  HR  MIN  SEC"], apollo: () => ["GMT", dayClock(BROADCAST.gmtStart + broadcastSeconds()), "DAY  HR  MIN  SEC"] },
     pods: { mine: () => ["PODS", section.dataset.pods || "", "RUNNING IN THE CLUSTER"], apollo: () => ["GET", hourClock(BROADCAST.getStart + broadcastSeconds()), "HR  MIN  SEC"] },
-    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => null },
-    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => null },
+    mrs: { mine: () => ["MRS", section.dataset.mrs || "", "MERGED"], apollo: () => ["MCC-4", toGo(72 * 3600 + 25 * 60), "HR  MIN  SEC TO MIDCOURSE 4"] },
+    build: { mine: () => ["BUILD", sinceBuild(), "DAY  HR  MIN  SINCE PUBLISHED"], apollo: () => ["EVENT", "000:00:00", "HR  MIN  SEC"] },
+    clock2: { mine: () => [localZone(), localNow(), "HR  MIN  SEC  SALT LAKE CITY"], apollo: () => ["REST", toGo(61 * 3600), "HR  MIN  SEC TO CREW REST"] },
+    clock3: { mine: () => ["COMMITS", section.dataset.commits || "", "SINCE JANUARY 2026"], apollo: () => ["LOI", toGo(77 * 3600 + 25 * 60), "HR  MIN  SEC TO LUNAR ORBIT"] },
+    clock5: { mine: () => ["HTTPS", section.dataset.services || "", "SERVICES IN THE CLUSTER"], apollo: () => ["LOI GET", "077:25:00", "PLANNED"] },
+    clock7: { mine: () => ["TICKETS", section.dataset.tickets || "", "COMPLETED"], apollo: () => ["SPLASH", "241:04:00", "PLANNED GET"] },
+    clock9: { mine: () => ["CORES", section.dataset.cores || "", "IN THE PROXMOX CLUSTER"], apollo: () => ["TIG", "000:00:00", "HR  MIN  SEC TO IGNITION"] },
   };
   const clockTextures = new Map();
   function drawClocks() {
@@ -1111,22 +1132,23 @@ async function start() {
     calls.forEach((call, index) => {
       const x = -width / 2 + SEAT * (index + 0.5);
       const id = stationId(call);
-      const interactive = panels.has(id);
+      const interactive = panels.has(id);   // every position opens in the Apollo set
+      const hasProject = Boolean(panels.get(id)?.dataset.project);   // only these open in the Personal set
 
       // Upright face: two CRTs in black bezels, lamp columns beside and between them. A project's screenshots,
       // where it has them, replace the generated pages on its own console.
-      const screens = interactive ? [panels.get(id).dataset.screen, panels.get(id).dataset.screenSecond] : [];
+      const screens = hasProject ? [panels.get(id).dataset.screen, panels.get(id).dataset.screenSecond] : [];
       [-0.42, 0.42].forEach((offset, screenIndex) => {
         group.add(at(box(0.46, 0.36, 0.04, materials.bezel), x + offset, 1.06, -0.3));
         const filler = materials.crt[Math.floor(random() * 4)];
         // A project console with fewer shots than tubes shows its own page there, not a filler display.
-        const generated = interactive && !screens[screenIndex]
+        const generated = hasProject && !screens[screenIndex]
           ? { map: projectPage(panels.get(id), screens[0] ? "details" : ["title", "highlights"][screenIndex]) } : filler;
         const mineMaterial = screens[screenIndex] ? screenshotMaterial(screens[screenIndex], generated) : generated;
         // One material per CRT, its map swapped by the screen set: the project (or a generated page) in mine, the
         // position's real display format in Apollo.
         const material = mineMaterial === generated ? glow(generated.map) : mineMaterial;
-        const mineFeed = !interactive && PRINTS_ON.has(call) && screenIndex === 1;
+        const mineFeed = !hasProject && PRINTS_ON.has(call) && screenIndex === 1;
         const crt = { material, generatedMap: mineFeed ? prints.texture : generated.map, apollo: apolloDisplay(call, screenIndex) };
         crts.push(crt);
         material.map = screenSet === "apollo" ? crt.apollo : crt.generatedMap;
@@ -1161,10 +1183,10 @@ async function start() {
         dskyCorners.push(...[[-0.15, 0.17], [0.15, 0.17], [0.15, -0.17], [-0.15, -0.17]]
           .map(([cx, cy]) => unit.localToWorld(new THREE.Vector3(cx, cy, 0.026))));
       }
-      // Position name on top, lit amber where a station holds projects.
+      // Position name on top: in the Personal set lit where a station holds a project, in the Apollo set everywhere.
       const plate = {
         apollo: placardTexture(call, interactive),
-        mine: interactive
+        mine: hasProject
           ? placardTexture(panels.get(id).dataset.short, true, STATUS_TEXT[panels.get(id).dataset.status])
           : placardTexture("", false),
       };
@@ -1172,8 +1194,8 @@ async function start() {
       plates.push(plate);
       group.add(at(plane(0.52, 0.13, plate.material), x, 1.555, -0.36));
       if (interactive) {
-        const colors = LAMP[panels.get(id).dataset.status] || LAMP["in-progress"];
-        const lamp = new THREE.MeshBasicMaterial({ color: colors.idle, toneMapped: false });
+        const colors = { mine: hasProject ? LAMP[panels.get(id).dataset.status] || LAMP["in-progress"] : LAMP.off, apollo: LAMP.apollo };
+        const lamp = new THREE.MeshBasicMaterial({ color: colors[screenSet].idle, toneMapped: false });
         group.add(at(box(SEAT - 0.5, 0.022, 0.02, lamp), x, 1.465, -0.345));
         // This seat's slice of the bank: pedestal and desk, the upright face and its top, and the name plate.
         const stationHalo = halo([[SEAT, 0.74, 0.88, x, 0.37, -0.05], [SEAT, 0.8, 0.44, x, 1.06, -0.55], [0.52, 0.13, 0.04, x, 1.555, -0.36]]);
@@ -1401,9 +1423,16 @@ async function start() {
     });
     // The plate buttons: their on-screen box, only in the room view.
     tags.forEach((tag, id) => {
-      const visible = inRoom() && !current && !dskyOpen && boxOver(tag, stations.get(id).parts.plate);
+      const visible = inRoom() && !current && !dskyOpen && !screenOpen && boxOver(tag, stations.get(id).parts.plate);
       tag.classList.toggle("offscreen", !visible);
     });
+    if (screenOpen) {
+      const about = screenPanels.get(screenOpen).querySelector(".screen-about");
+      const corners = screenCorners.get(screenOpen);
+      const onScreen = layOver(about, corners, 600);
+      about.classList.toggle("behind", !onScreen);
+      if (onScreen) about.style.clipPath = visiblePart(corners);
+    }
     if (dskyOpen) {
       const onScreen = layOver(dskyFace, dskyCorners, 520);
       dskyFace.classList.toggle("behind", !onScreen);
@@ -1462,6 +1491,8 @@ async function start() {
   }
 
   // ---------- selection ----------
+  // A position opens in the Apollo set always, in the Personal set only where it holds a project.
+  const openable = (id) => stations.has(id) && (screenSet === "apollo" || Boolean(panels.get(id)?.dataset.project));
   let current = null;
   let hovered = null;
 
@@ -1469,13 +1500,16 @@ async function start() {
   const hint = section.querySelector(".mocr-hint");
   const hintText = hint?.innerHTML;
   function caption(id) {
-    if (id === "dsky") return "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
+    if (id === "dsky") return screenSet === "apollo"
+      ? "<strong>DSKY</strong> The spacecraft computer's keyboard. Not in the real room: added here to try it."
+      : "<strong>DSKY</strong> The Apollo Guidance Computer's display and keyboard. Click to try it.";
     const tip = tags.get(id)?.querySelector(`.mocr-tag-tip [data-set="${screenSet}"]`);
     return tip ? tip.innerHTML : hintText;
   }
   function paintHighlights() {
     stations.forEach((station, id) => {
-      station.lamp.color.setHex(id === current || id === hovered ? station.colors.hot : station.colors.idle);
+      const colors = station.colors[screenSet];
+      station.lamp.color.setHex(id === current || id === hovered ? colors.hot : colors.idle);
       station.halo.visible = id === hovered && !current;
       tags.get(id).classList.toggle("hot", id === hovered);
     });
@@ -1489,14 +1523,15 @@ async function start() {
 
   let swapTimers = [];
   function open(id, { instant = false, focus = true } = {}) {
-    if (!stations.has(id)) return;
+    if (!openable(id)) return;
     closeDsky({ returnFocus: false, fly: false });
     const previous = current;
     current = id;
     swapTimers.forEach(clearTimeout);
     tags.forEach((tag, key) => tag.setAttribute("aria-expanded", String(key === id)));
     stage.classList.add("docked");
-    history.replaceState(null, "", `#${panels.get(id).dataset.project}`);
+    // The link names the project in the Personal set and the position in the Apollo set.
+    history.replaceState(null, "", `#${screenSet === "apollo" ? id : panels.get(id).dataset.project}`);
     paintHighlights();
     const duration = flyTo(consolePose(id), instant);
     const arriving = panels.get(id);
@@ -1516,6 +1551,43 @@ async function start() {
     }
     if (focus) arriving.focus({ preventScroll: true });
   }
+
+  // ---------- the front screens in the Apollo set ----------
+  function applyScreenView() {
+    screenPanels.forEach((panel) => {
+      panel.classList.toggle("bare", screenView === "screen");
+      panel.querySelectorAll("[data-screen-view]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.screenView === screenView));
+      });
+    });
+    requestRender();
+  }
+  function openScreen(name, { instant = false } = {}) {
+    if (screenSet !== "apollo" || !screenPanels.has(name)) return;
+    closeDsky({ returnFocus: false, fly: false });
+    screenOpen = name;
+    stage.classList.add("docked");
+    screenPanels.forEach((panel, key) => { panel.hidden = key !== name; });
+    applyScreenView();
+    history.replaceState(null, "", `#screen-${name}`);
+    paintHighlights();
+    flyTo(wallPose([name], name === "main" ? 0.86 : 0.62, 0.72, 0.1, 0.08), instant);
+    screenPanels.get(name).focus({ preventScroll: true });
+  }
+  function closeScreen({ fly = true } = {}) {
+    if (!screenOpen) return;
+    screenOpen = null;
+    screenPanels.forEach((panel) => { panel.hidden = true; });
+    stage.classList.remove("docked");
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    paintHighlights();
+    if (fly) flyTo(orbitPose());
+  }
+  section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => closeScreen()));
+  section.querySelectorAll("[data-screen-view]").forEach((button) => button.addEventListener("click", () => {
+    screenView = button.dataset.screenView;
+    applyScreenView();
+  }));
 
   function close() {
     if (!current) return;
@@ -1543,7 +1615,8 @@ async function start() {
     tag.addEventListener("blur", () => { hovered = null; paintHighlights(); });
   });
   section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", close));
-  section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () => open(button.dataset.next)));
+  section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () =>
+    open(screenSet === "apollo" ? button.dataset.nextApollo : button.dataset.nextMine)));
   // An open console: "About this station" lays the description over its screens; "The console" takes the overlays
   // away so the console itself shows, its CRTs carrying what the screen set puts on them. The choice carries over.
   let consoleView = "about";
@@ -1573,6 +1646,7 @@ async function start() {
     if (roomCard && !roomCard.hidden) hideIntro();
     else if (dskyPanel && !dskyPanel.hidden) closeDsky();
     else if (drawer?.classList.contains("open")) closeDrawer();
+    else if (screenOpen) closeScreen();
     else if (current) close();
     else if (mode === "about" || mode === "homelab" || mode === "resume") setMode("title", { push: true });
   });
@@ -1671,7 +1745,7 @@ async function start() {
   });
   canvas.addEventListener("pointermove", (event) => {
     if (press) {
-      if (!press.dragging && !current && !dskyOpen && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
+      if (!press.dragging && !current && !dskyOpen && !screenOpen && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
         press.dragging = true;
         canvas.classList.add("dragging");
         if (!inRoom()) unlock();
@@ -1684,9 +1758,10 @@ async function start() {
       }
     }
     const under = stationUnder(event);
-    const live = inRoom() && !current && !dskyOpen;
+    const live = inRoom() && !current && !dskyOpen && !screenOpen;
     canvas.classList.toggle("pointing", Boolean(under) && live);
-    const id = live && under && !under.startsWith("screen:") ? under : null;
+    const id = live && under && !under.startsWith("screen:") && (under === "dsky" || openable(under)) ? under : null;
+    canvas.classList.toggle("pointing", Boolean(id || under?.startsWith("screen:")) && live);
     if (id !== hovered) { hovered = id; paintHighlights(); }
   });
   function release(event) {
@@ -1697,12 +1772,14 @@ async function start() {
     if (event.type === "pointerup" && !wasDrag) {
       const id = stationUnder(event);
       const SCREEN_VIEWS = { main: "about", side: "about", wingA: "homelab", wingL1: "resume", wingL2: "resume" };
-      if (dskyOpen) return;
+      if (dskyOpen || screenOpen) return;
       if (id === "dsky") {
         if (inRoom() && !current) openDsky();
       } else if (id?.startsWith("screen:")) {
-        if (inRoom() && !current) setMode(SCREEN_VIEWS[id.slice(7)], { push: true });
-      } else if (id && id !== current) {
+        // The Apollo set has the screens' own views; the Personal set goes to the page each screen carries.
+        if (inRoom() && !current && screenSet === "apollo") openScreen(id.slice(7));
+        else if (inRoom() && !current) setMode(SCREEN_VIEWS[id.slice(7)], { push: true });
+      } else if (id && id !== current && openable(id)) {
         if (mode !== "projects") setMode("projects", { push: true });
         open(id);
       }
@@ -1798,6 +1875,11 @@ async function start() {
     screenSet = button.dataset.set;
     try { localStorage.setItem(SET_KEY, screenSet); } catch { /* storage blocked: this visit only */ }
     applyScreens();
+    // Seated at a position that doesn't open in this set: back to the room. Otherwise the link follows the set.
+    if (screenOpen && screenSet !== "apollo") closeScreen();
+    if (current && !openable(current)) close();
+    else if (current) history.replaceState(null, "", `#${screenSet === "apollo" ? current : panels.get(current).dataset.project}`);
+    paintHighlights();
   }));
   function openDsky() {
     if (!dskyPanel || !dskyUnit) return;
@@ -1842,6 +1924,7 @@ async function start() {
     }
     if (next !== "projects" && drawer?.classList.contains("open")) closeDrawer({ returnFocus: false });
     closeDsky({ returnFocus: false });
+    closeScreen({ fly: false });
     mode = next;
     stage.dataset.mode = next;
     showViews();
@@ -1868,8 +1951,13 @@ async function start() {
     const next = modeFromLocation();
     setMode(next);
     const slug = decodeURIComponent(window.location.hash.slice(1));
-    const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station;
+    const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station
+      || (panels.has(slug) ? slug : null);
     if (next === "projects" && station) open(station, { focus: false });
+    else if (next === "projects" && slug.startsWith("screen-") && screenPanels.has(slug.slice(7))) {
+      if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
+      openScreen(slug.slice(7));
+    }
   });
   document.addEventListener("visibilitychange", () => setFeeds());
   setInterval(() => {
@@ -1955,8 +2043,13 @@ async function start() {
   // /projects/#scribe opens scribe's console; #station-capcom links from before still work.
   const hash = decodeURIComponent(window.location.hash.slice(1));
   const linked = [...panels.values()].find((panel) => panel.dataset.project === hash)?.dataset.station
+    || (panels.has(hash) && !panels.get(hash).dataset.project ? hash : null)   // a position: open in the Apollo set
     || (hash.startsWith("station-") ? hash.slice(8) : null);
-  if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
+  if (linked && !panels.get(linked)?.dataset.project && screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
+  if (hash.startsWith("screen-") && screenPanels.has(hash.slice(7))) {
+    if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
+    openScreen(hash.slice(7), { instant: true });
+  } else if (linked && stations.has(linked)) open(linked, { instant: true, focus: false });
   else paintHighlights();
   return { setActive };
 }

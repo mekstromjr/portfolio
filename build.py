@@ -71,7 +71,66 @@ STATIONS = [
 ]
 
 
-# The Apollo set is Apollo 13's third TV transmission, GET 055:14 to 055:46:30. What each position's two console
+# The positions that hold no project: in the Personal set their consoles stay dark, in the Apollo set every
+# position in the room can be opened. Titles and jobs as for STATIONS; crew and monitors are in CONSOLE_DISPLAYS.
+APOLLO_ONLY = [
+    {"id": "booster", "call": "BOOSTER", "title": "Booster Systems Engineer",
+     "job": "Watched the Saturn V's three stages from liftoff until the S-IVB had sent the spacecraft toward the Moon."},
+    {"id": "gnc", "call": "GNC", "title": "Guidance, Navigation and Control Systems Engineer",
+     "job": "Watched the command and service module's guidance and control hardware: its gyros, its thrusters and the big service propulsion engine."},
+    {"id": "telmu", "call": "TELMU", "title": "Telemetry, Electrical and EVA Mobility Unit Officer",
+     "job": "Watched the lunar module's electrical and environmental systems, and the spacesuits and backpacks for the Moonwalks."},
+    {"id": "control", "call": "CONTROL", "title": "Lunar Module Control Officer",
+     "job": "Watched the lunar module's guidance, navigation, control and propulsion systems: the engines that would land it and lift it off again."},
+    {"id": "aflight", "call": "AFLIGHT", "title": "Assistant Flight Director",
+     "job": "Backed up FLIGHT, keeping the room's paperwork and coordination moving so the Flight Director could stay on the decisions."},
+    {"id": "dfo", "call": "DFO", "title": "Director of Flight Operations",
+     "job": "The seat for the head of flight operations at the Manned Spacecraft Center, above the flight directors."},
+    {"id": "hq", "call": "HQ", "title": "NASA Headquarters",
+     "job": "A seat for senior management from NASA Headquarters in Washington, who followed the mission from the back row."},
+    {"id": "dod", "call": "DOD", "title": "Department of Defense Representative",
+     "job": "Coordinated the military's support for the mission: tracking help, aircraft, and the recovery ships at splashdown."},
+]
+# The room's positions in order, front row first, left to right, as on the floor plan (static/mocr.js ROWS). In the
+# Apollo set a console's Next goes to the next position here, not the next project.
+ROOM_ORDER = ["BOOSTER", "RETRO", "FDO", "GUIDO", "SURGEON", "CAPCOM", "EECOM", "GNC", "TELMU", "CONTROL",
+              "INCO", "O&P", "AFLIGHT", "FLIGHT", "FAO", "NETWORK", "PAO", "DFO", "HQ", "DOD"]
+
+
+# The front wall in the Apollo set: what each screen shows during the broadcast, for its "About this screen" view.
+# Facts and sources: static/apollo/SOURCES.md.
+APOLLO_SCREENS = [
+    {"id": "wingL1", "kicker": "Left wing", "title": "Mission events",
+     "body": ["Apollo 13's events so far, in ground elapsed time and GMT: liftoff, translunar injection, docking with the lunar module, and the midcourse correction onto a hybrid trajectory.",
+              "The photograph taken during this broadcast doesn't reach the left wing, so what these two screens showed that evening isn't recorded; this page is a plausible one. A group display could carry a computer page, a flight-plan page from an opaque televiewer camera, a reference slide or a TV picture, all through the Display/Control System's video switching matrix."],
+     "source": "Hoover, NASA TN D-7685; SP-4029 Apollo 13 timeline"},
+    {"id": "wingL2", "kicker": "Left wing", "title": "Crew and spacecraft",
+     "body": ["The crew and the spacecraft for this flight: Lovell, Swigert and Haise, the command module Odyssey, the lunar module Aquarius, and the Fra Mauro landing site.",
+              "Like the screen beside it, out of frame in the photograph from this evening, so a plausible page rather than a recorded one. By one account, only the Assistant Flight Director and the Operations and Procedures officer could change what the group displays showed."],
+     "source": "earlyspaceflight.nl (MOCR group displays), citing Philco documentation"},
+    {"id": "main", "kicker": "Center", "title": "The plotting display",
+     "body": ["Seven projectors in the 'Bat Cave' behind the wall drew this screen from the rear. One projected a glass slide carrying both maps; two spotting projectors moved the spacecraft symbols; four scribing projectors drew the tracks live, a diamond stylus cutting through the coating of a glass slide in front of a xenon lamp, steered by the Real Time Computer Complex.",
+              "During the coast to the Moon it showed the mission's progress: the Earth Moon transit plot above, in thousands of nautical miles, and the world map with the ground tracks below. The photograph from this evening shows both. The circles around the tracking stations are this model's addition; they aren't legible in the photograph."],
+     "source": "HAER TX-109-C pp. 16-17; Hoover, NASA TN D-7685; photo S70-35139"},
+    {"id": "side", "kicker": "Center", "title": "Dark this evening",
+     "body": ["Dark in the photograph taken during the broadcast. Every screen could take a picture from either projection system, the plotters or the video projectors; which one this was assigned to that evening, and why it was blank, isn't recorded."],
+     "source": "Photo S70-35139; mannedspaceops.org (display projection rooms)"},
+    {"id": "wingA", "kicker": "Right wing", "title": "The television broadcast",
+     "body": ["The crew's fourth broadcast, as NASA counts them, from inside the lunar module with the command module's color camera, on the room's big screen in color. The photograph from this evening caught Fred Haise on it, about 055:36.",
+              "Goldstone's 210-foot dish took the signal, and it came to Houston by microwave. The camera sent its colors one after another; in Houston, tape machines and disk recorders put the red, green and blue fields back together into ordinary color television, as on the missions before. Video projectors, by NASA's account Eidophors, put it on the screen, while the consoles' own monitors showed it in black and white."],
+     "source": "Coan, NASA TN D-7476; Wood, Apollo Television (ALSJ); Apollo 13 Flight Journal, day 3; NASA MCC restoration"},
+]
+
+
+def apollo_next() -> dict:
+    """Station id -> the next position in the room, {id, call}."""
+    by_call = {s["call"]: s for s in STATIONS + APOLLO_ONLY}
+    order = [by_call[call] for call in ROOM_ORDER]
+    return {s["id"]: {"id": order[(i + 1) % len(order)]["id"], "call": order[(i + 1) % len(order)]["call"]}
+            for i, s in enumerate(order)}
+
+
+# The Apollo set is Apollo 13's fourth TV transmission (as NASA catalogs it), GET 055:14 to 055:46:30. What each position's two console
 # monitors showed, from two research passes (portfolio review section 17; static/apollo/SOURCES.md). Console tubes
 # were monochrome, light on dark (photo S70-35139, taken during this broadcast).
 #   kind  "format": a computer display by number and title (Apollo 13 display format list, earlyspaceflight.nl);
@@ -286,6 +345,9 @@ def load() -> dict:
             for key, (label, blurb) in PROJECT_GROUPS.items()
         ],
         "stations": STATIONS,
+        "apollo_only": APOLLO_ONLY,
+        "apollo_next": apollo_next(),
+        "apollo_screens": APOLLO_SCREENS,
         "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),
