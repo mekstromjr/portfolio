@@ -108,6 +108,8 @@ SOURCE_LINKS = {
     "s70": ("NASA photo S70-35139", "https://images.nasa.gov/details/S70-35139"),
     "restoration": ("NASA, Apollo Mission Control restoration", "https://www.nasa.gov/johnson/history/apollo-mcc-restoration/"),
     "mannedspaceops": ("mannedspaceops.org, Mission Control's support rooms", "https://www.mannedspaceops.org/history/other-support-rooms/"),
+    "goodman": ("Goodman, Apollo 13 Guidance, Navigation, and Control Challenges (AIAA 2009-6455)", "https://ntrs.nasa.gov/citations/20090026451"),
+    "mission_report": ("Apollo 13 Mission Report, MSC-02680", "https://ntrs.nasa.gov/citations/19710003598"),
     "earlyspaceflight": ("earlyspaceflight.nl, MOCR group displays (citing Philco documentation)", "https://www.earlyspaceflight.nl/Mission_Management/JSC/MCC/MOCR/MOCR-page2.html"),
 }
 

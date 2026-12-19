@@ -1182,7 +1182,9 @@ async function start() {
 
       if (call === "GUIDO" && dskyPanel) {
         // The DSKY, lying flat on the desk at the right of the seat, its top edge toward the console.
-        const unit = at(box(0.3, 0.34, 0.05, flat(0xffffff, dskyTexture)), x + 0.5, 0.765, 0.2);
+        // The face only on top (the box's +z side, which faces up once it's laid flat); the rest is a metal case.
+        const caseMetal = flat(0x8a8f92);
+        const unit = at(box(0.3, 0.34, 0.05, [caseMetal, caseMetal, caseMetal, caseMetal, flat(0xffffff, dskyTexture), caseMetal]), x + 0.5, 0.765, 0.2);
         unit.rotation.x = -Math.PI / 2;
         unit.userData.dsky = true;
         group.add(unit);
@@ -1536,6 +1538,7 @@ async function start() {
     return tip ? tip.innerHTML : hintText;
   }
   function paintHighlights() {
+    if (typeof updateBack === "function") updateBack();
     stations.forEach((station, id) => {
       const colors = station.colors[screenSet];
       station.lamp.color.setHex(id === current || id === hovered ? colors.hot : colors.idle);
@@ -1553,6 +1556,7 @@ async function start() {
   let swapTimers = [];
   function open(id, { instant = false, focus = true } = {}) {
     if (!openable(id)) return;
+    rememberRoom();
     closePrivate();
     closeDsky({ returnFocus: false, fly: false });
     const previous = current;
@@ -1597,6 +1601,7 @@ async function start() {
   const MODE_GROUP = { resume: "left", about: "center", homelab: "right" };
   function openScreen(name, { instant = false, fly = true } = {}) {
     if (screenSet !== "apollo" || !screenPanels.has(name)) return;   // name: left, center or right
+    rememberRoom();
     closeDsky({ returnFocus: false, fly: false });
     screenOpen = name;
     stage.classList.add("docked");
@@ -1619,11 +1624,40 @@ async function start() {
     if (MODE_GROUP[mode]) setMode("title", { push: true });
     else flyTo(orbitPose());
   }
-  section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => closeScreen()));
+  section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => backToRoom()));
   section.querySelectorAll("[data-screen-view]").forEach((button) => button.addEventListener("click", () => {
     screenView = button.dataset.screenView;
     applyScreenView();
   }));
+
+  // ---------- Back: the exact room view from before you focused on something ----------
+  let roomSnapshot = null;   // { orbit, target, mode } from the moment of focusing; null if you came straight in
+  const backButton = section.querySelector(".room-back");
+  const focused = () => Boolean(current || screenOpen || dskyOpen || MODE_GROUP[mode]);
+  function rememberRoom() {
+    if (!inRoom() || current || screenOpen || dskyOpen) return;
+    roomSnapshot = { orbit: { ...orbit }, target: orbitTarget.clone(), mode };
+  }
+  function updateBack() {
+    if (backButton) backButton.hidden = !focused();
+    resetButton.hidden = isHome() && !focused();
+  }
+  function backToRoom() {
+    const snap = roomSnapshot;
+    roomSnapshot = null;
+    closeDsky({ returnFocus: false, fly: false });
+    closeScreen({ fly: false });
+    if (current) close();
+    if (MODE_GROUP[mode]) setMode(snap?.mode || "title", { push: true });
+    if (snap) {
+      Object.assign(orbit, snap.orbit);
+      orbitTarget.copy(snap.target);
+      flyTo(orbitPose());
+    }
+    updateBack();
+    requestRender();
+  }
+  backButton?.addEventListener("click", () => backToRoom());
 
   function close() {
     if (!current) return;
@@ -1651,7 +1685,7 @@ async function start() {
     tag.addEventListener("focus", () => { hovered = id; paintHighlights(); });
     tag.addEventListener("blur", () => { hovered = null; paintHighlights(); });
   });
-  section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", close));
+  section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", () => backToRoom()));
   section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () =>
     open(screenSet === "apollo" ? button.dataset.nextApollo : button.dataset.nextMine)));
   // An open console: "About this station" lays the description over its screens; "The console" takes the overlays
@@ -1682,11 +1716,8 @@ async function start() {
     if (event.key !== "Escape") return;
     if (tourStep >= 0) endTour();
     else if (roomCard && !roomCard.hidden) hideIntro();
-    else if (dskyPanel && !dskyPanel.hidden) closeDsky();
     else if (drawer?.classList.contains("open")) closeDrawer();
-    else if (screenOpen) closeScreen();
-    else if (current) close();
-    else if (mode === "about" || mode === "homelab" || mode === "resume") setMode("title", { push: true });
+    else if (focused()) backToRoom();
   });
 
   // ---------- "All projects": the list as a drawer at the left ----------
@@ -1784,11 +1815,17 @@ async function start() {
     view.position.copy(pose.position);
     view.target.copy(pose.target);
     view.shift = 0;
-    resetButton.hidden = isHome();
+    resetButton.hidden = isHome() && !focused();
     requestRender();
   }
 
   resetButton.addEventListener("click", () => {
+    // While focused on something, Reset view goes straight back to the room's home view.
+    if (focused()) {
+      roomSnapshot = { orbit: { ...homeOrbit() }, target: ORBIT_TARGET.clone(), mode: MODE_GROUP[mode] ? "title" : mode };
+      backToRoom();
+      return;
+    }
     Object.assign(orbit, homeOrbit());
     orbitTarget.copy(ORBIT_TARGET);
     resetButton.hidden = true;
@@ -2050,7 +2087,7 @@ async function start() {
     const step = TOUR[tourStep];
     tourFocus = (typeof step.focus === "function" ? step.focus() : step.focus) || null;
     // Reset view hides at the home view; the step about it shows it so there's something to point at.
-    resetButton.hidden = step.reset ? false : isHome();
+    resetButton.hidden = step.reset ? false : isHome() && !focused();
     tour.querySelector(".tour-count").textContent = `${tourStep + 1} of ${TOUR.length}`;
     tour.querySelector(".tour-title").textContent = step.title;
     tour.querySelector(".tour-text").textContent = step.text();
@@ -2074,7 +2111,7 @@ async function start() {
     tourStep = -1;
     tourFocus = null;
     tour.hidden = true;
-    resetButton.hidden = isHome();
+    resetButton.hidden = isHome() && !focused();
     paintHighlights();
     requestRender();
   }
@@ -2170,6 +2207,7 @@ async function start() {
   }));
   function openDsky() {
     if (!dskyPanel || !dskyUnit) return;
+    rememberRoom();
     dskyOpen = true;
     hovered = null;
     paintHighlights();
@@ -2200,8 +2238,9 @@ async function start() {
   function unlock() {
     setMode("projects");
   }
-  dskyPanel?.querySelector(".dsky-close").addEventListener("click", () => closeDsky());
+  dskyPanel?.querySelector(".dsky-close").addEventListener("click", () => backToRoom());
   function setMode(next, { instant = false, push = false } = {}) {
+    if (MODE_GROUP[next] && !MODE_GROUP[mode]) rememberRoom();   // into About, Homelab or the résumé from the room
     if (next !== "projects" && current) {
       current = null;
       panels.forEach((panel) => { panel.hidden = true; });
@@ -2225,6 +2264,7 @@ async function start() {
     applyScreens();
     flyTo(poseForMode(next), instant);
     if (!instant) section.querySelector({ about: ".wall-about", homelab: ".wall-homelab", resume: ".wall-resume-full" }[next] || "none")?.focus({ preventScroll: true });
+    updateBack();
   }
   document.querySelectorAll(".masthead a").forEach((link) => link.addEventListener("click", (event) => {
     const next = modeForLink(link);
