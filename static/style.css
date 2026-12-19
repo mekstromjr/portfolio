@@ -426,13 +426,16 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .mocr-tags { position: absolute; inset: 0; pointer-events: none; }
 .mocr-tag { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; pointer-events: auto; }
 .mocr-tag.offscreen, .docked .mocr-tag { visibility: hidden; }
-.mocr-tag.hot, .mocr-tag:hover, .mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot), 0 0 14px var(--line-hot); }
+/* Pointing at a console rings it with a halo in the 3D scene and shows its description in the caption at the
+   bottom left (static/mocr.js); the tag itself stays invisible except as a keyboard focus ring. */
+.mocr-tag:focus-visible { z-index: 2; box-shadow: 0 0 0 2px var(--line-hot); }
 .mocr-tag:focus-visible { outline: none; }
+.mocr-hint { max-width: min(34rem, calc(100vw - 20rem)); line-height: 1.25 !important; }
+.mocr-hint.pointing strong { color: var(--line-hot); font-weight: 600; margin-right: .3em; }
 .mocr-tag-tip { position: absolute; left: 50%; top: calc(100% + .45rem); transform: translateX(-50%); width: max-content; max-width: 16rem;
   padding: .4rem .6rem .45rem; font: 500 .95rem/1.25 var(--silk); letter-spacing: .01em; color: var(--paper-soft); text-align: left;
   background: rgba(23, 27, 31, .9); border: 1px solid var(--line); border-radius: 4px; visibility: hidden; pointer-events: none; }
 .mocr-tag-tip strong { display: block; color: var(--line-hot); font-weight: 600; }
-.mocr-tag.hot .mocr-tag-tip, .mocr-tag:hover .mocr-tag-tip, .mocr-tag:focus-visible .mocr-tag-tip { visibility: visible; }
 .mocr-stage[data-screens="mine"] .mocr-tag-tip [data-set="apollo"], .mocr-stage[data-screens="apollo"] .mocr-tag-tip [data-set="mine"] { display: none; }
 
 /* The open console: one project, floating at the right below the masthead, with an "i" for its position. */
