@@ -781,3 +781,8 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 /* The 10x10 screens hold half the text of the 10x20 one. */
 .screen-about:not([data-screen="main"]) { padding: calc(var(--h) * .06) calc(var(--h) * .065); font-size: calc(var(--h) * .029); }
 .screen-about:not([data-screen="main"]) .crt-title { font-size: 1.7em; }
+
+/* When the figures were last counted: in the footer, and (where the room hides the footer) at the room's foot. */
+.colophon-updated { flex-basis: 100%; font-size: .85rem; color: var(--dim); }
+.room-updated { align-self: center; padding: .25rem .55rem .2rem; font: 500 .8rem/1 var(--silk); letter-spacing: .03em;
+  color: var(--dim); background: rgba(23, 27, 31, .8); border-radius: 4px; }

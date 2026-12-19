@@ -122,6 +122,12 @@ APOLLO_SCREENS = [
 ]
 
 
+def updated_label(as_of: str) -> str:
+    """"December 2026" -> "12-26": when the site's figures were last counted, for the footer."""
+    when = dt.datetime.strptime(as_of, "%B %Y")
+    return f"{when.month:02d}-{when.year % 100:02d}"
+
+
 def apollo_next() -> dict:
     """Station id -> the next position in the room, {id, call}."""
     by_call = {s["call"]: s for s in STATIONS + APOLLO_ONLY}
@@ -348,6 +354,7 @@ def load() -> dict:
         "apollo_only": APOLLO_ONLY,
         "apollo_next": apollo_next(),
         "apollo_screens": APOLLO_SCREENS,
+        "updated": updated_label(site["scale"]["as_of"]),
         "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),

@@ -107,21 +107,21 @@
     {% set clocks = [
       ("gmt", "Greenwich Mean Time right now, as day of the year, hours, minutes and seconds. The room's real wall clock read the same way.",
               "Greenwich Mean Time, day of the year first: day 104 is 14 April 1970. Mission events were planned and logged in GMT and in ground elapsed time; in Houston it was the evening of the 13th."),
-      ("pods", "Pods running in the meklab cluster, counted " ~ site.scale.as_of ~ ".",
+      ("pods", "Pods running in the meklab cluster.",
                "Ground elapsed time: hours, minutes and seconds since liftoff at 19:13 GMT on 11 April. It follows the broadcast on the right screen, which ran from about 055:14 to 055:46."),
-      ("mrs", "Merge requests merged across every meklab repository, counted " ~ site.scale.as_of ~ ".",
+      ("mrs", "Merge requests merged across every meklab repository.",
               "Time to the fourth midcourse correction, planned five hours before lunar orbit (about 072:25). The third had been called off two days in, at 047:42. Counted from the press kit's plan; which timers the room showed that evening isn't documented."),
       ("build", "Time since this version of the site was built and published, in days, hours and minutes.",
                 "An event timer, reading zero. The photo taken during this broadcast shows a pair of timers above the TV screen at 000:00:00: no burn was due."),
       ("clock2", "The time in Salt Lake City right now, where the lab is.",
                  "Time to the crew's rest period, planned to start at 061:00. Counted from the Mission Report; which timers the room showed isn't documented."),
-      ("clock3", "Commits across every meklab repository since January 2026, counted when this version was built.",
+      ("clock3", "Commits across every meklab repository since January 2026.",
                  "Time to lunar orbit insertion, planned at 077:25 in the press kit. Eight minutes after the broadcast ended, the oxygen tank failed and the landing was off."),
-      ("clock5", "HTTPS services the cluster serves, counted " ~ site.scale.as_of ~ ".",
+      ("clock5", "HTTPS services the cluster serves.",
                  "The ground elapsed time planned for lunar orbit insertion, from the press kit."),
-      ("clock7", "Tickets completed in the lab's issue tracker, counted " ~ site.scale.as_of ~ ".",
+      ("clock7", "Tickets completed in the lab's issue tracker.",
                  "The ground elapsed time planned for splashdown on a full mission, from the press kit. Apollo 13 came home at 142:54 instead, around the Moon without stopping."),
-      ("clock9", "CPU cores across the Proxmox cluster, counted " ~ site.scale.as_of ~ ".",
+      ("clock9", "CPU cores across the Proxmox cluster.",
                  "The second event timer: time to ignition, at zero with no burn scheduled, as in the photo taken during this broadcast."),
     ] %}
     {% for id, mine, apollo in clocks %}
@@ -138,6 +138,8 @@
       <button type="button" class="room-card-close">Look around</button>
     </section>
     <div class="room-controls">
+      {# The room pages hide the footer, so its "Updated" line sits here. #}
+      <span class="room-updated">Updated {{ updated }}</span>
       <button type="button" class="room-intro">What is this room?</button>
       <div class="screen-toggle" role="group" aria-label="Show the room as">
         <button type="button" data-set="mine" aria-pressed="true">{{ mine_label }}</button>
