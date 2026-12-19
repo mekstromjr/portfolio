@@ -66,7 +66,11 @@
     </div>
     <div class="wall-screen wall-wing-l2" data-screen="wingL2">
       <div class="wall-view wall-resume-more" data-view="resume" tabindex="-1" hidden>
-        <p class="wall-screen-title">Education</p>
+        {# Now leads the zoomed-in screen, with its links, so they can be reached and clicked. #}
+        <p class="wall-screen-title">Now</p>
+        <ul class="wall-now-list">{% for item in site.now %}<li>{{ item }}</li>{% endfor %}</ul>
+        <p class="wall-contact"><a href="mailto:{{ site.email }}">Email</a><a href="{{ site.github }}">GitHub</a>{% if site.linkedin %}<a href="{{ site.linkedin }}">LinkedIn</a>{% endif %}</p>
+        <p class="wall-screen-title wall-screen-title-next">Education</p>
         <p class="wall-resume-line"><span class="wall-role">{{ site.education.degree }}</span>, {{ site.education.school }} <span class="wall-when">{{ site.education.when }}</span></p>
         <p class="wall-screen-title wall-screen-title-next">Skills</p>
         <dl class="wall-skills">
@@ -139,6 +143,8 @@
     </section>
     {# The tour: a bubble pointing at one thing at a time, and a ring around it. static/mocr.js places both and fills
        the text; it starts from the card above, on a first visit or from "Take the tour". #}
+    {# Why a project's source is private: opened from its console's "Private source" key (static/mocr.js). #}
+    <p class="private-pop" role="status" hidden></p>
     <div class="tour" hidden>
       <div class="tour-ring"></div>
       <section class="tour-bubble" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text" tabindex="-1">
@@ -254,7 +260,7 @@
       {{ console_view() }}
       <div class="console-keys" data-part="keys">
         <button type="button" class="mocr-back">Back to the room</button>
-        {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off" data-set="mine">Private source</span>{% endif %}
+        {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<details class="console-key console-key-private" data-set="mine"><summary>Private source</summary><span class="private-why">{{ p.private_reason or "This one's source isn't public." }}</span></details>{% endif %}
         {% set after = apollo_next[s.id] %}
         <button type="button" class="console-next" data-next-mine="{{ next.id }}" data-next-apollo="{{ after.id }}">Next: <span data-set="mine">{{ by_slug[next.project].short }}</span><span data-set="apollo">{{ after.call }}</span></button>
       </div>

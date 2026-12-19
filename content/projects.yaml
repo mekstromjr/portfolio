@@ -9,6 +9,7 @@
   status: live
   featured: true
   public: false
+  private_reason: "This is the lab's own infrastructure: the network layout, the access rules, and how backups and secrets fit together. Publishing it would hand anyone a map of the house network. The homelab page says how it's run instead."
   since: 2025
   pitch: A Kubernetes cluster in my house, run like production so I can learn how production fails.
   shots:
@@ -65,6 +66,7 @@
   status: live
   featured: false
   public: false
+  private_reason: "Its setup is tied to the house's own storage and media library. It may go public once that's separated from the code."
   since: 2026
   pitch: A 2009 MacBook Pro, rebuilt so a grandfather can archive his own DVD shelf.
   shots:
@@ -225,6 +227,7 @@
   status: live
   featured: false
   public: false
+  private_reason: "It handles household members' personal details, the same data it removes from broker sites, so the code and its history stay private, with a written threat model behind that call."
   since: 2026
   pitch: A self-hosted stand-in for paid data broker removal, for the whole household.
   shots:
@@ -250,6 +253,7 @@
   status: in-progress
   featured: false
   public: false
+  private_reason: "Still taking shape: the hardware, the firmware and the cluster side change from week to week. It may go public once it settles."
   since: 2026
   pitch: A small ESP32-S3 recorder that records lectures on a schedule and hands them to the cluster to turn into notes.
   summary: >-
@@ -268,6 +272,7 @@
   status: live
   featured: false
   public: false
+  private_reason: "The game's original question pack is the heart of it, and publishing the code would publish the answers with it."
   since: 2025
   pitch: A party game played on phones. Everyone guesses a number, then bets on whose guess is closest.
   shots:
