@@ -578,6 +578,9 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .dsky-tag:focus-visible { opacity: 1; left: .9rem; top: 5.5rem; width: auto; height: auto; padding: .3rem .6rem; color: #0d1a0d; background: #a6f25c; border-radius: 3px; }
 .dsky-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; container-type: inline-size; display: flex; align-items: center; justify-content: center; }
 .dsky-face[hidden], .dsky-face.behind { display: none; }
+/* Fades in over the DSKY's own texture, which draws the same face, so opening it doesn't jump. */
+.dsky-face:not([hidden]) { animation: dsky-face-in .45s ease backwards; }
+@keyframes dsky-face-in { from { opacity: 0; } to { opacity: 1; } }
 .dsky-face .dsky { width: 100%; }
 .dsky-panel { position: absolute; left: .75rem; bottom: .75rem; width: min(24rem, 34%); max-height: calc(100% - 6.5rem); overflow-y: auto; padding: .9rem 1.1rem 1rem; z-index: 4;
   background: rgba(31, 36, 41, .92); border: 1px solid #4a535c; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .38); outline: none; }

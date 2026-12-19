@@ -832,22 +832,64 @@ async function start() {
   let dskyUnit = null;
   let dskyHalo = null;
   // Its face: gray case, the lamp panel at the left, the green display at the right, the keypad below.
-  const dskyTexture = canvasTexture(240, 272, (ctx, w, h) => {
-    ctx.fillStyle = "#8d9394"; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#2a2d2e"; ctx.fillRect(10, 10, w - 20, 130);
-    for (let row = 0; row < 7; row += 1) {
-      for (let column = 0; column < 2; column += 1) {
-        ctx.fillStyle = (row + column) % 3 === 0 ? "#e8d9a8" : "#d9dcd2";
-        ctx.fillRect(18 + column * 52, 16 + row * 17, 46, 12);
-      }
-    }
-    ctx.fillStyle = "#0d1a0d"; ctx.fillRect(126, 16, 98, 118);
-    ctx.fillStyle = "#a6f25c";
-    for (let line = 0; line < 5; line += 1) ctx.fillRect(134, 24 + line * 22, line < 2 ? 36 : 82, 12);
-    ctx.fillStyle = "#c9ccc6";
-    for (let row = 0; row < 3; row += 1) {
-      for (let column = 0; column < 7; column += 1) ctx.fillRect(14 + column * 31, 152 + row * 38, 26, 30);
-    }
+  // The DSKY as it rests on the desk: the same face as the working one (static/dsky.js) laid over it when opened,
+  // lamps, the green electroluminescent registers and the keypad, so opening it doesn't jump from a sketch.
+  function drawDsky(ctx, w, h) {
+    const round = (x, y, rw, rh, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, rw, rh, r); ctx.fill(); };
+    const text = (value, x, y, size, color, weight = 600) => {
+      ctx.fillStyle = color; ctx.font = `${weight} ${size}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(value, x, y);
+    };
+    ctx.fillStyle = "#8f9496"; ctx.fillRect(0, 0, w, h);
+    round(6, 6, w - 12, h - 12, 8, "#9ca1a3");
+    // Status lamps, two columns.
+    const top = { x: 20, y: 20, w: 208, h: 228 };
+    round(top.x, top.y, top.w, top.h, 6, "#55595c");
+    const LAMPS = [["UPLINK ACTY", "TEMP"], ["NO ATT", "GIMBAL LOCK"], ["STBY", "PROG"], ["KEY REL", "RESTART"], ["OPR ERR", "TRACKER"], ["", "ALT"], ["", "VEL"]];
+    LAMPS.forEach((row, rowIndex) => row.forEach((label, column) => {
+      const amber = ["TEMP", "GIMBAL LOCK", "PROG", "TRACKER"].includes(label);   // lit as the working face starts
+      const x = top.x + 9 + column * 99; const y = top.y + 9 + rowIndex * 31;
+      round(x, y, 91, 25, 3, amber ? "#dccb92" : label ? "#d6d7d0" : "#bdbdb6");
+      if (label) text(label, x + 45.5, y + 13, 11, "#4a4d4b");
+    }));
+    // The registers.
+    const el = { x: 240, y: 20, w: 220, h: 228 };
+    round(el.x, el.y, el.w, el.h, 6, "#2a2e2c");
+    round(el.x + 5, el.y + 5, el.w - 10, el.h - 10, 4, "#0b120c");
+    const GREEN = "#a6f25c";
+    const label = (value, x, y, lw) => { round(x, y, lw, 16, 2, GREEN); text(value, x + lw / 2, y + 8.5, 11, "#0b120c", 700); };
+    label("PROG", el.x + 120, el.y + 14, 88);
+    text("00", el.x + 178, el.y + 52, 34, GREEN, 500);
+    label("VERB", el.x + 14, el.y + 78, 88); label("NOUN", el.x + 120, el.y + 78, 88);
+    text("06", el.x + 58, el.y + 116, 34, GREEN, 500); text("01", el.x + 178, el.y + 116, 34, GREEN, 500);
+    ["+00144", "+00045", "+01193"].forEach((value, index) => {
+      const y = el.y + 140 + index * 28;
+      ctx.fillStyle = "rgba(166, 242, 92, .55)"; ctx.fillRect(el.x + 14, y - 2, el.w - 28, 1.5);
+      text(value, el.x + 128, y + 13, 28, GREEN, 500);
+    });
+    // The keypad.
+    const pad = { x: 20, y: 262, w: w - 40, h: h - 282 };
+    round(pad.x, pad.y, pad.w, pad.h, 6, "#55595c");
+    const key = (value, x, y, kw, kh) => {
+      round(x, y + 3, kw, kh, 5, "#9a9b95");
+      round(x, y, kw, kh, 5, "#e6e5dd");
+      const lines = value.split(" ");
+      lines.forEach((line, index) => text(line, x + kw / 2, y + kh / 2 + (index - (lines.length - 1) / 2) * 16, lines.length > 1 ? 15 : 19, "#353836"));
+    };
+    const cell = { w: 54, h: 70, gap: 8 };
+    const col = (index) => pad.x + 12 + index * (cell.w + cell.gap);
+    const rowY = (index) => pad.y + 14 + index * (cell.h + cell.gap);
+    key("VERB", col(0), rowY(0) + 36, cell.w, cell.h); key("NOUN", col(0), rowY(1) + 36, cell.w, cell.h);
+    [["+", "-", "0"], ["7", "4", "1"], ["8", "5", "2"], ["9", "6", "3"], ["CLR", "PRO", "KEY REL"]].forEach((column, index) =>
+      column.forEach((value, row) => key(value, col(index + 1), rowY(row), cell.w, cell.h)));
+    key("ENTR", col(6), rowY(0) + 36, cell.w, cell.h); key("RSET", col(6), rowY(1) + 36, cell.w, cell.h);
+  }
+  const dskyTexture = canvasTexture(480, 544, drawDsky);
+  // Redrawn once the condensed face is loaded, so the labels aren't in a fallback font.
+  document.fonts?.ready.then(() => {
+    drawDsky(dskyTexture.image.getContext("2d"), dskyTexture.image.width, dskyTexture.image.height);
+    dskyTexture.needsUpdate = true;
+    requestRender();
   });
   const pickable = [];
 
