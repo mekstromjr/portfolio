@@ -130,13 +130,24 @@
     </button>
     {% endfor %}
     {% set mine_label = "Personal" %}
-    {# The title card: where you are and what the room is, over the room on a first visit and from "What is this room?". #}
+    {# The title card: where you are and what the room is, over the room on a first visit and from "Take the tour". #}
     <section class="room-card" aria-labelledby="room-card-title" hidden>
       <p class="room-card-eyebrow">Mission Operations Control Room 2 · Houston</p>
       <p class="room-card-title" id="room-card-title">Mission Control, as it was for the Apollo missions</p>
       <p>This is my site, built into the room: each lit console holds one of my projects, and the big screens hold the rest. Flip the switch at the bottom right to see the room the way the flight controllers did.</p>
-      <button type="button" class="room-card-close">Look around</button>
+      <p class="room-card-actions"><button type="button" class="room-card-tour">Start the tour</button><button type="button" class="room-card-close">Skip, I'll explore</button></p>
     </section>
+    {# The tour: a bubble pointing at one thing at a time, and a ring around it. static/mocr.js places both and fills
+       the text; it starts from the card above, on a first visit or from "Take the tour". #}
+    <div class="tour" hidden>
+      <div class="tour-ring"></div>
+      <section class="tour-bubble" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text" tabindex="-1">
+        <p class="tour-count"></p>
+        <p class="tour-title" id="tour-title"></p>
+        <p class="tour-text" id="tour-text"></p>
+        <p class="tour-actions"><button type="button" class="tour-skip">Skip tour</button><span class="tour-dots" aria-hidden="true"></span><button type="button" class="tour-back">Back</button><button type="button" class="tour-next">Next</button></p>
+      </section>
+    </div>
     <div class="room-turn" role="status" hidden>
       <p>For the best view, turn your phone sideways.</p>
       <button type="button" class="room-turn-close" aria-label="Dismiss">&times;</button>
@@ -144,7 +155,7 @@
     <div class="room-controls">
       {# The room pages hide the footer, so its "Updated" line sits here. #}
       <span class="room-updated">Updated {{ updated }}</span>
-      <button type="button" class="room-intro">What is this room?</button>
+      <button type="button" class="room-intro">Take the tour</button>
       <div class="screen-toggle" role="group" aria-label="Show the room as">
         <button type="button" data-set="mine" aria-pressed="true">{{ mine_label }}</button>
         <button type="button" data-set="apollo" aria-pressed="false">Apollo</button>
