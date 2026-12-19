@@ -199,12 +199,12 @@ def commit_map() -> dict | None:
         + "".join(labels) + "".join(cells) + "</svg>"
     )
     return {"svg": svg, "total": snapshot["total"], "active_days": snapshot["active_days"], "since": f"{first:%B %Y}",
-            "levels": COMMIT_LEVELS, "calendar": commit_calendar(snapshot, first, last)}
+            "levels": COMMIT_LEVELS, "calendar": commit_calendar(snapshot, first, last, per_row=4)}
 
 
 def commit_calendar(snapshot: dict, first: dt.date, last: dt.date, per_row: int = 6) -> str:
-    """The same days as small month calendars (Monday first), six months to a row: a shape that fills the square
-    homelab screen in the 3D room, where the year-long strip would be a sliver."""
+    """The same days as small month calendars (Monday first), per_row months to a row: a shape that fills a column
+    of the homelab screen in the 3D room, where the year-long strip would be a sliver."""
     counts = snapshot["days"]
     step = CELL + GAP
     month_width = 7 * step - GAP

@@ -682,6 +682,7 @@ async function start() {
   const screenMaterials = new Map();   // each named wall screen's material, whose map the screen set switches
   const clockCorners = new Map();
   const screenMeshes = [];   // the wall screens, for clicking one in the room view
+  const screenVariants = new Map();   // name -> {apollo, mine}: screens drawn wider in the Personal set
   // Front: a flat center section and two angled wings, as on the floor plan. Grey panels below, screens, clocks above.
   function wallSection(x1, z1, x2, z2, screens, clocks) {
     const length = Math.hypot(x2 - x1, z2 - z1);
@@ -695,25 +696,36 @@ async function start() {
     group.add(at(box(length, SCREEN.height + 0.3, 0.08, materials.black), 0, screenMid, 0.04));
     let x = -(screens.reduce((sum, [width]) => sum + width, 0) + 0.1 * (screens.length - 1)) / 2;
     group.updateMatrixWorld(true);
-    screens.forEach(([width, name]) => {
+    // A screen may have a wider Personal version (mineWidth), centred where the real one is: the right wing's single
+    // 10x10 leaves half its black band empty, so in the Personal set the screen fills the band. Apollo keeps the
+    // real one. Both share one material; applyScreens shows the one for the current set.
+    screens.forEach(([width, name, mineWidth]) => {
       const material = glow(mineTextures[name]);
       screenMaterials.set(name, material);
-      const mesh = at(plane(width, SCREEN.height, material), x + width / 2, screenMid, 0.085);
-      mesh.userData.screen = name;
-      screenMeshes.push(mesh);
-      group.add(mesh);
-      // A frame around each screen, filling half of the gap on each side, so two screens side by side read as two
-      // (the 10x20 plotting display and the 10x10 beside it, dark during the Apollo broadcast, especially).
-      const FRAME = 0.05;
-      [[width + 2 * FRAME, FRAME, x + width / 2, SCREEN.bottom + SCREEN.height + FRAME / 2],
-        [width + 2 * FRAME, FRAME, x + width / 2, SCREEN.bottom - FRAME / 2],
-        [FRAME, SCREEN.height, x - FRAME / 2, screenMid], [FRAME, SCREEN.height, x + width + FRAME / 2, screenMid]]
-        .forEach(([fw, fh, fx, fy]) => group.add(at(plane(fw, fh, materials.screenFrame), fx, fy, 0.086)));
-      {
+      const center = x + width / 2;
+      const build = (w) => {
+        const left = center - w / 2;
+        const parts = new THREE.Group();
+        const mesh = at(plane(w, SCREEN.height, material), center, screenMid, 0.085);
+        mesh.userData.screen = name;
+        screenMeshes.push(mesh);
+        parts.add(mesh);
+        // A frame around each screen, filling half of the gap on each side, so two screens side by side read as
+        // two (the 10x20 plotting display and the 10x10 beside it, dark during the Apollo broadcast, especially).
+        const FRAME = 0.05;
+        [[w + 2 * FRAME, FRAME, center, SCREEN.bottom + SCREEN.height + FRAME / 2],
+          [w + 2 * FRAME, FRAME, center, SCREEN.bottom - FRAME / 2],
+          [FRAME, SCREEN.height, left - FRAME / 2, screenMid], [FRAME, SCREEN.height, left + w + FRAME / 2, screenMid]]
+          .forEach(([fw, fh, fx, fy]) => parts.add(at(plane(fw, fh, materials.screenFrame), fx, fy, 0.086)));
+        group.add(parts);
         const top = SCREEN.bottom + SCREEN.height;
-        screenCorners.set(name, [[x, top], [x + width, top], [x + width, SCREEN.bottom], [x, SCREEN.bottom]]
-          .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09))));
-      }
+        const corners = [[left, top], [left + w, top], [left + w, SCREEN.bottom], [left, SCREEN.bottom]]
+          .map(([cx, cy]) => group.localToWorld(new THREE.Vector3(cx, cy, 0.09)));
+        return { parts, corners };
+      };
+      const real = build(width);
+      screenCorners.set(name, real.corners);
+      if (mineWidth) screenVariants.set(name, { apollo: real, mine: build(Math.min(mineWidth, length - 0.3)) });
       x += width + 0.1;
     });
     group.add(at(box(length, CLOCK.height + 0.2, 0.08, materials.black), 0, CLOCK.y, 0.04));
@@ -734,7 +746,7 @@ async function start() {
   wallSection(ROOM.left, ROOM.wingLeft, centerLeft, ROOM.front, [[W, "wingL1"], [W, "wingL2"]], [[-1.55, "gmt"], [1.55, "clock2"]]);
   wallSection(centerLeft, ROOM.front, centerRight, ROOM.front, [[2 * W, "main"], [W, "side"]],
     [[-4.0, "clock3"], [-2.0, "pods"], [0, "clock5"], [2.0, "mrs"], [4.0, "clock7"]]);
-  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA"]], [[-1.0, "build"], [1.0, "clock9"]]);
+  wallSection(centerRight, ROOM.front, ROOM.right, ROOM.wingRight, [[W, "wingA", Infinity]], [[-1.0, "build"], [1.0, "clock9"]]);
   drawClocks();
 
   // Back: the glass-fronted viewing room, raised behind the last row.
@@ -1202,9 +1214,10 @@ async function start() {
   // sits in perspective on angled screens too. Returns false when any corner is behind the camera.
   const BASE = new WeakMap();   // element -> { width, height }
   function sizeFor(element, points, baseHeight) {
-    if (!BASE.has(element)) {
-      const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
-      BASE.set(element, { width: baseHeight * ratio, height: baseHeight });
+    // Re-measured when the shape changes: the right-wing screen is wider in the Personal set.
+    const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
+    if (!BASE.has(element) || Math.abs(BASE.get(element).ratio - ratio) > 0.001) {
+      BASE.set(element, { width: baseHeight * ratio, height: baseHeight, ratio });
       element.style.width = `${(baseHeight * ratio).toFixed(1)}px`;
       element.style.height = `${baseHeight}px`;
       element.style.setProperty("--h", `${baseHeight}px`);
@@ -1521,7 +1534,7 @@ async function start() {
     const bounds = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes], false);
+    const hits = raycaster.intersectObjects([...pickable, ...screenMeshes.filter((mesh) => mesh.parent.visible)], false);
     if (hits.some((hit) => hit.object.userData.dsky)) return "dsky";
     if (!hits[0]) return null;
     return hits[0].object.userData.station || `screen:${hits[0].object.userData.screen}`;
@@ -1638,6 +1651,12 @@ async function start() {
       material.map = mine ? mineTextures[name] : apolloTextures[name];
       // In the room view the side screen plays the prints feed; the portrait is laid over it only for About.
       const html = mine && (name !== "side" || focused.includes("side"));
+      const variants = screenVariants.get(name);
+      if (variants) {
+        variants.apollo.parts.visible = !mine;
+        variants.mine.parts.visible = mine;
+        screenCorners.set(name, (mine ? variants.mine : variants.apollo).corners);
+      }
       wallScreens.get(name)?.classList.toggle("off", !html);
     });
     setButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.set === screenSet)));

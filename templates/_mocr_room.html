@@ -79,6 +79,7 @@
     </div>
     <div class="wall-screen wall-wing-a" data-screen="wingA">
       <div class="wall-view wall-homelab" tabindex="-1">
+        <div class="wall-homelab-main">
         <header class="wall-homelab-head">
           <h2>The homelab</h2>
           <p class="wall-tour"><a href="/homelab/">The full tour: history, principles and topology</a></p>
@@ -91,6 +92,7 @@
             {% for figure, label in group['items'] %}<dd><span class="wall-figure">{{ figure }}</span><span class="wall-figure-label">{{ label }}</span></dd>{% endfor %}
           </dl>
           {% endfor %}
+        </div>
         </div>
         {% if commits %}
         <div class="wall-commits">

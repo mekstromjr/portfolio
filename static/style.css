@@ -556,23 +556,28 @@ html.mocr-ready, html.mocr-ready body { height: 100%; overflow: hidden; }
 .wall-wing-a .wall-view, .wall-wing-l1 .wall-view, .wall-wing-l2 .wall-view { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--h) * .07) calc(var(--h) * .09);
   background: linear-gradient(rgba(8, 20, 24, .96), rgba(8, 20, 24, .98)); color: #d8f3ec; text-shadow: 0 0 calc(var(--h) * .02) rgba(95, 224, 208, .5); }
 .wall-homelab { outline: none; }
-.wall-homelab { padding-top: calc(var(--h) * .045) !important; padding-bottom: calc(var(--h) * .035) !important; }
+/* Personal set: the screen fills the right wing's band (about 1.76:1). Title and figures on the left, the year's
+   commits as a 4x3 calendar on the right. */
+.wall-homelab { display: grid !important; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: calc(var(--h) * .07);
+  align-items: center; padding: calc(var(--h) * .07) calc(var(--h) * .08) !important; }
+.wall-homelab-main { min-width: 0; }
 .wall-homelab-head { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 1em; }
-.wall-homelab h2 { margin: 0; font: 600 calc(var(--h) * .07)/1 var(--silk); color: #f4fbf8; }
-.wall-homelab-head .wall-tour { margin: 0; justify-self: end; text-align: right; font-size: calc(var(--h) * .026); }
+.wall-homelab h2 { margin: 0; font: 600 calc(var(--h) * .09)/1 var(--silk); color: #f4fbf8; }
+.wall-homelab-head .wall-tour { margin: 0; justify-self: end; text-align: right; font-size: calc(var(--h) * .03); }
 .wall-homelab-head .wall-homelab-lede { grid-column: 1 / -1; }
-.wall-homelab-lede { margin: .35em 0 0; font: 400 calc(var(--h) * .031)/1.35 var(--serif); }
+.wall-homelab-lede { margin: .4em 0 0; font: 400 calc(var(--h) * .038)/1.35 var(--serif); }
 /* Four big figures to a row, one row per group, its label down the left edge. */
-.wall-figures { display: grid; gap: calc(var(--h) * .008); margin-top: calc(var(--h) * .022); }
+.wall-figures { display: grid; gap: calc(var(--h) * .016); margin-top: calc(var(--h) * .04); }
 .wall-figure-row { display: grid; grid-template-columns: calc(var(--h) * .04) repeat(4, minmax(0, 1fr)); gap: calc(var(--h) * .018); margin: 0;
-  padding-top: calc(var(--h) * .012); border-top: 1px solid rgba(143, 216, 204, .25); }
-.wall-figure-row dt { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 calc(var(--h) * .022)/1 var(--silk); letter-spacing: .12em;
+  padding-top: calc(var(--h) * .02); border-top: 1px solid rgba(143, 216, 204, .25); }
+.wall-figure-row dt { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 calc(var(--h) * .026)/1 var(--silk); letter-spacing: .12em;
   text-transform: uppercase; color: #8fd8cc; text-align: right; }
 .wall-figure-row dd { margin: 0; display: flex; flex-direction: column; gap: .2em; }
-.wall-figure { font: 600 calc(var(--h) * .052)/1 var(--silk); color: #ffd27a; text-shadow: 0 0 calc(var(--h) * .02) rgba(255, 210, 122, .35); }
-.wall-figure-label { font: 500 calc(var(--h) * .022)/1.2 var(--silk); color: #cde9e3; }
-.wall-commits { margin-top: calc(var(--h) * .018); }
-.wall-homelab .wall-commits-title { margin: 0 0 .45em; font: 600 calc(var(--h) * .036)/1.1 var(--silk); color: #f4fbf8; }
+.wall-figure { font: 600 calc(var(--h) * .07)/1 var(--silk); color: #ffd27a; text-shadow: 0 0 calc(var(--h) * .02) rgba(255, 210, 122, .35); }
+.wall-figure-label { font: 500 calc(var(--h) * .027)/1.2 var(--silk); color: #cde9e3; }
+.wall-commits { min-width: 0; }
+.wall-homelab .wall-commits-title { margin: 0 0 .6em; font: 600 calc(var(--h) * .048)/1.15 var(--silk); color: #f4fbf8; }
+.wall-commits-title span { display: block; margin: .25em 0 0 !important; }
 .wall-commits-title span { margin-left: .5em; font-weight: 500; font-size: .7em; color: #8fd8cc; }
 .wall-tour { margin: 1.1em 0 0; font: 600 calc(var(--h) * .045)/1.2 var(--silk); letter-spacing: .02em; }
 .wall-tour a { color: #ffd27a; }
