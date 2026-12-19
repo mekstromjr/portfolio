@@ -778,3 +778,6 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
 .screen-panel.bare .screen-about { visibility: hidden; }
 .mocr[data-screens="apollo"] .wall-screen { cursor: default; }
 .mocr[data-screens="mine"] .dsky-panel [data-set="apollo"], .mocr[data-screens="apollo"] .dsky-panel [data-set="mine"] { display: none; }
+/* The 10x10 screens hold half the text of the 10x20 one. */
+.screen-panel:not([data-screen="main"]) .screen-about { padding: calc(var(--h) * .06) calc(var(--h) * .065); font-size: calc(var(--h) * .029); }
+.screen-panel:not([data-screen="main"]) .screen-about .crt-title { font-size: 1.7em; }

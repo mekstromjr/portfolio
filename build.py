@@ -101,15 +101,24 @@ ROOM_ORDER = ["BOOSTER", "RETRO", "FDO", "GUIDO", "SURGEON", "CAPCOM", "EECOM", 
 # Facts and sources: static/apollo/SOURCES.md.
 APOLLO_SCREENS = [
     {"id": "wingL1", "kicker": "Left wing", "title": "Mission events",
-     "body": ["Apollo 13's events so far, in ground elapsed time and GMT: liftoff, translunar injection, docking with the lunar module, and the midcourse correction onto a hybrid trajectory."]},
+     "body": ["Apollo 13's events so far, in ground elapsed time and GMT: liftoff, translunar injection, docking with the lunar module, and the midcourse correction onto a hybrid trajectory.",
+              "The photograph taken during this broadcast doesn't reach the left wing, so what these two screens showed that evening isn't recorded; this page is a plausible one. A group display could carry a computer page, a flight-plan page from an opaque televiewer camera, a reference slide or a TV picture, all through the Display/Control System's video switching matrix."],
+     "source": "Hoover, NASA TN D-7685; SP-4029 Apollo 13 timeline"},
     {"id": "wingL2", "kicker": "Left wing", "title": "Crew and spacecraft",
-     "body": ["The crew and the spacecraft for this flight: Lovell, Swigert and Haise, the command module Odyssey, the lunar module Aquarius, and the Fra Mauro landing site."]},
+     "body": ["The crew and the spacecraft for this flight: Lovell, Swigert and Haise, the command module Odyssey, the lunar module Aquarius, and the Fra Mauro landing site.",
+              "Like the screen beside it, out of frame in the photograph from this evening, so a plausible page rather than a recorded one. By one account, only the Assistant Flight Director and the Operations and Procedures officer could change what the group displays showed."],
+     "source": "earlyspaceflight.nl (MOCR group displays), citing Philco documentation"},
     {"id": "main", "kicker": "Center", "title": "The plotting display",
-     "body": ["Above, the Earth Moon transit plot: the spacecraft's path from Earth toward the Moon, in thousands of nautical miles. Below, a world map with the ground tracks of the Earth orbits and the reach of each tracking station."]},
+     "body": ["Seven projectors in the 'Bat Cave' behind the wall drew this screen from the rear. One projected a glass slide carrying both maps; two spotting projectors moved the spacecraft symbols; four scribing projectors drew the tracks live, a diamond stylus cutting through the coating of a glass slide in front of a xenon lamp, steered by the Real Time Computer Complex.",
+              "During the coast to the Moon it showed the mission's progress: the Earth Moon transit plot above, in thousands of nautical miles, and the world map with the ground tracks below. The photograph from this evening shows both. The circles around the tracking stations are this model's addition; they aren't legible in the photograph."],
+     "source": "HAER TX-109-C pp. 16-17; Hoover, NASA TN D-7685; photo S70-35139"},
     {"id": "side", "kicker": "Center", "title": "Dark this evening",
-     "body": ["This screen was dark in the photograph taken during the broadcast."]},
+     "body": ["Dark in the photograph taken during the broadcast. Every screen could take a picture from either projection system, the plotters or the video projectors; which one this was assigned to that evening, and why it was blank, isn't recorded."],
+     "source": "Photo S70-35139; mannedspaceops.org (display projection rooms)"},
     {"id": "wingA", "kicker": "Right wing", "title": "The television broadcast",
-     "body": ["The crew's third broadcast, from inside the lunar module, as the room saw it live."]},
+     "body": ["The crew's fourth broadcast, as NASA counts them, from inside the lunar module with the command module's color camera, on the room's big screen in color. The photograph from this evening caught Fred Haise on it, about 055:36.",
+              "Goldstone's 210-foot dish took the signal, and it came to Houston by microwave. The camera sent its colors one after another; in Houston, tape machines and disk recorders put the red, green and blue fields back together into ordinary color television, as on the missions before. Video projectors, by NASA's account Eidophors, put it on the screen, while the consoles' own monitors showed it in black and white."],
+     "source": "Coan, NASA TN D-7476; Wood, Apollo Television (ALSJ); Apollo 13 Flight Journal, day 3; NASA MCC restoration"},
 ]
 
 
@@ -121,7 +130,7 @@ def apollo_next() -> dict:
             for i, s in enumerate(order)}
 
 
-# The Apollo set is Apollo 13's third TV transmission, GET 055:14 to 055:46:30. What each position's two console
+# The Apollo set is Apollo 13's fourth TV transmission (as NASA catalogs it), GET 055:14 to 055:46:30. What each position's two console
 # monitors showed, from two research passes (portfolio review section 17; static/apollo/SOURCES.md). Console tubes
 # were monochrome, light on dark (photo S70-35139, taken during this broadcast).
 #   kind  "format": a computer display by number and title (Apollo 13 display format list, earlyspaceflight.nl);

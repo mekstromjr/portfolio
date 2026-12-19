@@ -265,6 +265,7 @@
         <p class="crt-call">{{ sc.kicker }}</p>
         <p class="crt-title">{{ sc.title }}</p>
         {% for para in sc.body %}<p>{{ para }}</p>{% endfor %}
+        {% if sc.source %}<p class="screen-source">Sources: {{ sc.source }}</p>{% endif %}
       </div>
       <div class="console-view" role="group" aria-label="Show this screen as">
         <button type="button" class="screen-back console-view-back">Back to the room</button>

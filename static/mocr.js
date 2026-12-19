@@ -266,7 +266,7 @@ async function start() {
       }));
     });
   }
-  // The Apollo set is the evening of 13 April 1970 (Houston time): Apollo 13's third TV transmission, from inside
+  // The Apollo set is the evening of 13 April 1970 (Houston time): Apollo 13's fourth TV transmission (NASA's count), from inside
   // the lunar module Aquarius, GET 055:14 to 055:46:30 (NASA SP-4029). The recording (static/apollo/SOURCES.md)
   // starts at 02:27 GMT, day 104. One video feeds one canvas; the right wall screen and every console tuned to the
   // TV channel show that canvas, so they are always on the same frame, like the room's closed-circuit TV.
@@ -1954,6 +1954,10 @@ async function start() {
     const station = [...panels.values()].find((panel) => panel.dataset.project === slug)?.dataset.station
       || (panels.has(slug) ? slug : null);
     if (next === "projects" && station) open(station, { focus: false });
+    else if (next === "projects" && slug.startsWith("screen-") && screenPanels.has(slug.slice(7))) {
+      if (screenSet !== "apollo") { screenSet = "apollo"; applyScreens(); }
+      openScreen(slug.slice(7));
+    }
   });
   document.addEventListener("visibilitychange", () => setFeeds());
   setInterval(() => {

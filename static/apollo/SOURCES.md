@@ -12,7 +12,7 @@ NASA photographs S71-41357, S68-56007, S69-26301, S69-59525, S69-39593 and S69-3
 
 | File | What it is | Source |
 |---|---|---|
-| apollo13-tv.mp4 | Apollo 13's third TV transmission, from the lunar module Aquarius: GET 055:14 to 055:46:30, 02:27 GMT on day 104 (14 April 1970). 32 min 4 s, re-encoded to 320x238, 12 fps, no audio. The source's opening slate ("APOLLO 13 LM TOUR GMT 104:02:27") and closing black are trimmed. | Internet Archive item Apollo-13_TV-Transmission-LM-Tour, uploaded by NASA JSC (Apollo 13 Resource Reel, 2020) |
+| apollo13-tv.mp4 | Apollo 13's fourth TV transmission (NASA's catalog number for photo S70-35139, taken during it), from the lunar module Aquarius: GET 055:14 to 055:46:30, 02:27 GMT on day 104 (14 April 1970). 32 min 4 s, re-encoded to 320x238, 12 fps, no audio. The source's opening slate ("APOLLO 13 LM TOUR GMT 104:02:27") and closing black are trimmed. | Internet Archive item Apollo-13_TV-Transmission-LM-Tour, uploaded by NASA JSC (Apollo 13 Resource Reel, 2020) |
 | apollo13-tv-poster.webp | A frame from the same file, shown until the video plays. | as above |
 | world.json | Land outlines for the center screen's world map: Natural Earth 1:110m land without Antarctica, as [lon, lat] rings. The ground tracks under it are computed from Apollo 13's parking orbit (32.5 degrees, about 88 minutes) and the station marks are MSFN sites by call letters. Not a NASA source; lakes and inland seas are not cut out. | Natural Earth, ne_110m_land (public domain), https://www.naturalearthdata.com |
 
@@ -36,3 +36,30 @@ Other references: the White Team roster (Review Board, Appendix B); the Apollo 1
 log, INCO look angle displays, site status); the Apollo 13 Flight Journal, day 3 (broadcast timeline, PAO range
 readout); NASA TN D-7685 (console hardware); display numbers and titles from the Apollo 13 format list on
 earlyspaceflight.nl.
+
+## The front screens, the clocks and the DSKY
+
+What each front screen's "About this screen" view says, the clock band, and the DSKY's caption in the Apollo set.
+Where a source is secondary or a detail is inferred, the page says so.
+
+- Projection: rear projection from the "Bat Cave" behind the wall; a seven-projector plotter (one background
+  slide, two spotting and four scribing projectors, xenon lamps) and video projectors. HAER TX-109-C, pp. 16-17
+  (https://www.nasa.gov/wp-content/uploads/2025/09/apollomc-habshaer.pdf); Skudlarek, NTRS 19900011346. Eidophor
+  projectors: NASA, Apollo MCC restoration (https://www.nasa.gov/johnson/history/apollo-mcc-restoration/).
+- Group displays and the video switching matrix: Hoover, NASA TN D-7685 (NTRS 19740015284); Sullivan and Burbank,
+  NASA TN D-8316 (NTRS 19760024152). Who could change them (AFLIGHT and O&P): earlyspaceflight.nl, MOCR group
+  displays, a secondary source citing Philco PHO-FAM001.
+- The plotting display during translunar coast showed mission progress: Hoover, TN D-7685, printed p. 7. The
+  acquisition circles around the stations are this model's addition; they aren't legible in S70-35139.
+- Television: color camera on Apollo 13's translunar coast, Coan, NASA TN D-7476 (NTRS 19740002701); Goldstone to
+  Houston by microwave and color conversion in Houston, Bill Wood, "Apollo Television"
+  (https://apollojournals.org/alsj/ApolloTV-Acrobat7.pdf, for Apollo 10 and 11; Apollo 13 assumed the same).
+- Broadcast: NASA catalogs this as Apollo 13's fourth TV transmission (S70-35139 caption). Picture at about
+  055:14:36, closed at 055:46:30; the photo falls about 055:36 (Apollo 13 Flight Journal, day 3, "Before the Storm").
+- Clocks: GET and GMT from launch at 19:13:03 GMT, 11 April 1970. The two event timers at 000:00:00 are read from
+  S70-35139. Lunar orbit insertion planned at 077:25 and splashdown at 241:04 (Apollo 13 press kit); the fourth
+  midcourse correction at LOI minus 5 hours, about 072:25 (press kit, derived); crew rest from 061:00 (Apollo 13
+  Mission Report, MSC-02680). Which timers the band actually showed, and in what order, isn't documented.
+- DSKY: two in the command module, one in the lunar module; Houston watched the computer by telemetry and loaded it
+  by uplink (Goodman, AIAA 2009-6455, NTRS 20090026451; Flight Journal day 3). LM power was off from 054:59, before
+  the broadcast (Mission Report), so its DSKY was dark. No console in the room had a DSKY.
