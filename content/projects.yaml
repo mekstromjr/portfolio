@@ -94,6 +94,8 @@
   shots:
     - file: vinyl-inventory
       alt: "The vinyl inventory: the next accession number, a record search, and sides waiting to be recaptured or reviewed."
+    - file: vinyl-card
+      alt: "The 4x6 archive card printed for a record set: its accession number as text and a barcode, Bill Evans Trio's Waltz For Debby on Riverside, and a capture log with a box to tick for each side."
   summary: >-
     A capture station with a kiosk interface, an inventory server with barcode accession
     cards, and a pipeline from raw capture through quality checks and metadata lookup.
@@ -165,6 +167,8 @@
   shots:
     - file: yardwise-today
       alt: "YardWise's Today page: nothing due, and a box for asking the garden assistant a question."
+    - file: yardwise-plants
+      alt: "The YardWise plant inventory for a sample garden: a search box, an A-to-Z index, and cards for plants such as Blueberry 'Bluecrop', Garlic 'Music' and Hosta 'Sum and Substance', each waiting for a spot on the map."
   summary: >-
     A phone-first garden journal for a non-technical owner: a property map, a plant
     inventory, and shared family accounts. The repo includes a manual written for an AI
