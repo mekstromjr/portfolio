@@ -58,18 +58,18 @@
           {% for job in site.experience %}<li><span class="wall-role">{{ job.role }}</span> <span class="wall-org">{{ job.org }}</span> <span class="wall-when">{{ job.when }}</span></li>{% endfor %}
           <li><span class="wall-role">{{ site.education.degree }}</span> <span class="wall-org">{{ site.education.school }}</span> <span class="wall-when">{{ site.education.when }}</span></li>
         </ul>
-        <p class="wall-tour"><a href="/resume/">The full résumé</a></p>
+        <p class="wall-resume-actions"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">The full résumé</a></p>
       </div>
     </div>
     <div class="wall-screen wall-wing-l2" data-screen="wingL2">
       <div class="wall-view wall-resume-more" data-view="resume" tabindex="-1" hidden>
+        <p class="wall-resume-actions wall-resume-actions-top"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">Printable page</a></p>
         <p class="wall-screen-title">Education</p>
         <p class="wall-resume-line"><span class="wall-role">{{ site.education.degree }}</span>, {{ site.education.school }} <span class="wall-when">{{ site.education.when }}</span></p>
         <p class="wall-screen-title wall-screen-title-next">Skills</p>
         <dl class="wall-skills">
           {% for skill in site.skills %}<div><dt>{{ skill.label }}</dt><dd>{{ skill.text or skill['items']|join(', ') }}</dd></div>{% endfor %}
         </dl>
-        <p class="wall-resume-actions"><a class="wall-button" href="{{ asset('Michael-Ekstrom-Resume.pdf') }}" download="Michael-Ekstrom-Resume.pdf">Download the résumé (PDF)</a><a href="/resume/">Printable page</a></p>
       </div>
       <div class="wall-view wall-now" data-default>
         <p class="wall-screen-title">Now</p>
@@ -122,7 +122,7 @@
     {# The title card: where you are and what the room is, over the room on a first visit and from "What is this room?". #}
     <section class="room-card" aria-labelledby="room-card-title" hidden>
       <p class="room-card-eyebrow">Mission Operations Control Room 2 · Houston</p>
-      <p class="room-card-title" id="room-card-title">Mission Control, as it was for the Apollo Moon landings</p>
+      <p class="room-card-title" id="room-card-title">Mission Control, as it was for the Apollo missions</p>
       <p>This is my site, built into the room: each lit console holds one of my projects, and the big screens hold the rest. Flip the switch at the bottom right to see the room the way the flight controllers did.</p>
       <button type="button" class="room-card-close">Look around</button>
     </section>
@@ -161,19 +161,40 @@
         </span>
       </button>
       {% endfor %}
+      {% for s in apollo_only %}
+      <button type="button" class="mocr-tag" data-station="{{ s.id }}" data-apollo-only aria-controls="station-{{ s.id }}" aria-describedby="tag-{{ s.id }}-tip">
+        <span class="visually-hidden">{{ s.call }}, {{ s.title }}</span>
+        <span class="mocr-tag-tip" id="tag-{{ s.id }}-tip" role="tooltip"><span data-set="apollo"><strong>{{ s.call }}</strong> {{ s.title }}</span></span>
+      </button>
+      {% endfor %}
     </div>
-    {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
-       highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
-    {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
-    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].src }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].src }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
-      <div class="crt crt-left" data-part="left">
-        <div data-set="apollo">
-          {% set desk = console_displays[s.call] %}
+    {# The Apollo half of a console panel: the position on the left tube, its two monitors during the broadcast on
+       the right. Shared by the project stations and the positions that hold no project. #}
+    {% macro apollo_left(s) %}{% set desk = console_displays[s.call] %}
           <p class="crt-call">{{ s.call }}</p>
           <p class="crt-title">{{ s.title }}</p>
           <p>{{ s.job }}</p>
           {% if desk.crew %}<p class="crt-crew">On console during the broadcast: {{ desk.crew }}</p>{% endif %}
           {% if desk.note %}<p class="crt-note">{{ desk.note }}</p>{% endif %}
+    {%- endmacro %}
+    {% macro apollo_right(s) %}
+          <p class="crt-title">On its two monitors, GET 055:14 to 055:46</p>
+          <ul class="ticks">{% for monitor in console_displays[s.call].monitors %}<li>{{ monitor|display_label }}</li>{% endfor %}</ul>
+          <p class="crt-note">Each monitor was a TV picture: computer numbers over a slide of fixed headings, picked by display number from a keyboard on the console, or any channel on the room's TV system. Switch to "The console" to see them.</p>
+    {%- endmacro %}
+    {% macro console_view() %}
+      <div class="console-view" role="group" aria-label="Show this console as">
+        <button type="button" class="mocr-back console-view-back">Back to the room</button>
+        <button type="button" data-console-view="about" aria-pressed="true">About this station</button>
+        <button type="button" data-console-view="console" aria-pressed="false">The console</button>
+      </div>
+    {%- endmacro %}
+    {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
+       highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
+    {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].src }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].src }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
+      <div class="crt crt-left" data-part="left">
+        <div data-set="apollo">{{ apollo_left(s) }}
         </div>
         <div data-set="mine">
         <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
@@ -190,10 +211,7 @@
         </div>
       </div>
       <div class="crt crt-right" data-part="right">
-        <div data-set="apollo">
-          <p class="crt-title">On its two monitors, GET 055:14 to 055:46</p>
-          <ul class="ticks">{% for monitor in console_displays[s.call].monitors %}<li>{{ monitor|display_label }}</li>{% endfor %}</ul>
-          <p class="crt-note">Each monitor was a TV picture: computer numbers over a slide of fixed headings, picked by display number from a keyboard on the console, or any channel on the room's TV system. Switch to "The console" to see them.</p>
+        <div data-set="apollo">{{ apollo_right(s) }}
         </div>
         <div data-set="mine">
         {% if p.shots %}{% set shot = p.shots[0] %}<figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>{% endif %}
@@ -205,15 +223,26 @@
         {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
         </div>
       </div>
-      <div class="console-view" role="group" aria-label="Show this console as">
-        <button type="button" class="mocr-back console-view-back">Back to the room</button>
-        <button type="button" data-console-view="about" aria-pressed="true">About this station</button>
-        <button type="button" data-console-view="console" aria-pressed="false">The console</button>
-      </div>
+      {{ console_view() }}
       <div class="console-keys" data-part="keys">
         <button type="button" class="mocr-back">Back to the room</button>
         {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<span class="console-key console-key-off" data-set="mine">Private source</span>{% endif %}
-        <button type="button" class="console-next" data-next="{{ next.id }}">Next: {{ by_slug[next.project].short }}</button>
+        {% set after = apollo_next[s.id] %}
+        <button type="button" class="console-next" data-next-mine="{{ next.id }}" data-next-apollo="{{ after.id }}">Next: <span data-set="mine">{{ by_slug[next.project].short }}</span><span data-set="apollo">{{ after.call }}</span></button>
+      </div>
+    </section>
+    {% endfor %}
+    {# The positions that hold no project open only in the Apollo set. #}
+    {% for s in apollo_only %}{% set after = apollo_next[s.id] %}
+    <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-call="{{ s.call }}" data-apollo-only aria-label="{{ s.call }}, {{ s.title }}" tabindex="-1" hidden>
+      <div class="crt crt-left" data-part="left"><div data-set="apollo">{{ apollo_left(s) }}
+      </div></div>
+      <div class="crt crt-right" data-part="right"><div data-set="apollo">{{ apollo_right(s) }}
+      </div></div>
+      {{ console_view() }}
+      <div class="console-keys" data-part="keys">
+        <button type="button" class="mocr-back">Back to the room</button>
+        <button type="button" class="console-next" data-next-apollo="{{ after.id }}">Next: <span data-set="apollo">{{ after.call }}</span></button>
       </div>
     </section>
     {% endfor %}

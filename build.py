@@ -71,6 +71,40 @@ STATIONS = [
 ]
 
 
+# The positions that hold no project: in the Personal set their consoles stay dark, in the Apollo set every
+# position in the room can be opened. Titles and jobs as for STATIONS; crew and monitors are in CONSOLE_DISPLAYS.
+APOLLO_ONLY = [
+    {"id": "booster", "call": "BOOSTER", "title": "Booster Systems Engineer",
+     "job": "Watched the Saturn V's three stages from liftoff until the S-IVB had sent the spacecraft toward the Moon."},
+    {"id": "gnc", "call": "GNC", "title": "Guidance, Navigation and Control Systems Engineer",
+     "job": "Watched the command and service module's guidance and control hardware: its gyros, its thrusters and the big service propulsion engine."},
+    {"id": "telmu", "call": "TELMU", "title": "Telemetry, Electrical and EVA Mobility Unit Officer",
+     "job": "Watched the lunar module's electrical and environmental systems, and the spacesuits and backpacks for the Moonwalks."},
+    {"id": "control", "call": "CONTROL", "title": "Lunar Module Control Officer",
+     "job": "Watched the lunar module's guidance, navigation, control and propulsion systems: the engines that would land it and lift it off again."},
+    {"id": "aflight", "call": "AFLIGHT", "title": "Assistant Flight Director",
+     "job": "Backed up FLIGHT, keeping the room's paperwork and coordination moving so the Flight Director could stay on the decisions."},
+    {"id": "dfo", "call": "DFO", "title": "Director of Flight Operations",
+     "job": "The seat for the head of flight operations at the Manned Spacecraft Center, above the flight directors."},
+    {"id": "hq", "call": "HQ", "title": "NASA Headquarters",
+     "job": "A seat for senior management from NASA Headquarters in Washington, who followed the mission from the back row."},
+    {"id": "dod", "call": "DOD", "title": "Department of Defense Representative",
+     "job": "Coordinated the military's support for the mission: tracking help, aircraft, and the recovery ships at splashdown."},
+]
+# The room's positions in order, front row first, left to right, as on the floor plan (static/mocr.js ROWS). In the
+# Apollo set a console's Next goes to the next position here, not the next project.
+ROOM_ORDER = ["BOOSTER", "RETRO", "FDO", "GUIDO", "SURGEON", "CAPCOM", "EECOM", "GNC", "TELMU", "CONTROL",
+              "INCO", "O&P", "AFLIGHT", "FLIGHT", "FAO", "NETWORK", "PAO", "DFO", "HQ", "DOD"]
+
+
+def apollo_next() -> dict:
+    """Station id -> the next position in the room, {id, call}."""
+    by_call = {s["call"]: s for s in STATIONS + APOLLO_ONLY}
+    order = [by_call[call] for call in ROOM_ORDER]
+    return {s["id"]: {"id": order[(i + 1) % len(order)]["id"], "call": order[(i + 1) % len(order)]["call"]}
+            for i, s in enumerate(order)}
+
+
 # The Apollo set is Apollo 13's third TV transmission, GET 055:14 to 055:46:30. What each position's two console
 # monitors showed, from two research passes (portfolio review section 17; static/apollo/SOURCES.md). Console tubes
 # were monochrome, light on dark (photo S70-35139, taken during this broadcast).
@@ -286,6 +320,8 @@ def load() -> dict:
             for key, (label, blurb) in PROJECT_GROUPS.items()
         ],
         "stations": STATIONS,
+        "apollo_only": APOLLO_ONLY,
+        "apollo_next": apollo_next(),
         "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
         "timeline": timeline(),
