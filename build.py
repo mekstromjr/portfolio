@@ -97,28 +97,42 @@ ROOM_ORDER = ["BOOSTER", "RETRO", "FDO", "GUIDO", "SURGEON", "CAPCOM", "EECOM", 
               "INCO", "O&P", "AFLIGHT", "FLIGHT", "FAO", "NETWORK", "PAO", "DFO", "HQ", "DOD"]
 
 
+# Where the Apollo screens' texts come from: label and link, shown under each text (static/apollo/SOURCES.md has more).
+SOURCE_LINKS = {
+    "haer": ("HAER TX-109-C, Apollo Mission Control, pp. 16-17", "https://www.nasa.gov/wp-content/uploads/2025/09/apollomc-habshaer.pdf"),
+    "hoover": ("Hoover, NASA TN D-7685", "https://ntrs.nasa.gov/citations/19740015284"),
+    "coan": ("Coan, NASA TN D-7476", "https://ntrs.nasa.gov/citations/19740002701"),
+    "wood": ("Wood, Apollo Television", "https://apollojournals.org/alsj/ApolloTV-Acrobat7.pdf"),
+    "afj13": ("Apollo 13 Flight Journal, day 3", "https://www.nasa.gov/history/afj/ap13fj/07day3-before-the-storm.html"),
+    "sp4029": ("NASA SP-4029, Apollo 13 timeline", "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm"),
+    "s70": ("NASA photo S70-35139", "https://images.nasa.gov/details/S70-35139"),
+    "restoration": ("NASA, Apollo Mission Control restoration", "https://www.nasa.gov/johnson/history/apollo-mcc-restoration/"),
+    "mannedspaceops": ("mannedspaceops.org, Mission Control's support rooms", "https://www.mannedspaceops.org/history/other-support-rooms/"),
+    "earlyspaceflight": ("earlyspaceflight.nl, MOCR group displays (citing Philco documentation)", "https://www.earlyspaceflight.nl/Mission_Management/JSC/MCC/MOCR/MOCR-page2.html"),
+}
+
 # The front wall in the Apollo set: what each screen shows during the broadcast, for its "About this screen" view.
 # Facts and sources: static/apollo/SOURCES.md.
 APOLLO_SCREENS = [
     {"id": "wingL1", "kicker": "Left wing", "title": "Mission events",
      "body": ["Apollo 13's events so far, in ground elapsed time and GMT: liftoff, translunar injection, docking with the lunar module, and the midcourse correction onto a hybrid trajectory.",
               "The photograph taken during this broadcast doesn't reach the left wing, so what these two screens showed that evening isn't recorded; this page is a plausible one. A group display could carry a computer page, a flight-plan page from an opaque televiewer camera, a reference slide or a TV picture, all through the Display/Control System's video switching matrix."],
-     "source": "Hoover, NASA TN D-7685; SP-4029 Apollo 13 timeline"},
+     "sources": ["hoover", "sp4029"]},
     {"id": "wingL2", "kicker": "Left wing", "title": "Crew and spacecraft",
      "body": ["The crew and the spacecraft for this flight: Lovell, Swigert and Haise, the command module Odyssey, the lunar module Aquarius, and the Fra Mauro landing site.",
               "Like the screen beside it, out of frame in the photograph from this evening, so a plausible page rather than a recorded one. By one account, only the Assistant Flight Director and the Operations and Procedures officer could change what the group displays showed."],
-     "source": "earlyspaceflight.nl (MOCR group displays), citing Philco documentation"},
+     "sources": ["earlyspaceflight"]},
     {"id": "main", "kicker": "Center", "title": "The plotting display",
      "body": ["Seven projectors in the 'Bat Cave' behind the wall drew this screen from the rear. One projected a glass slide carrying both maps; two spotting projectors moved the spacecraft symbols; four scribing projectors drew the tracks live, a diamond stylus cutting through the coating of a glass slide in front of a xenon lamp, steered by the Real Time Computer Complex.",
               "During the coast to the Moon it showed the mission's progress: the Earth Moon transit plot above, in thousands of nautical miles, and the world map with the ground tracks below. The photograph from this evening shows both. The circles around the tracking stations are this model's addition; they aren't legible in the photograph."],
-     "source": "HAER TX-109-C pp. 16-17; Hoover, NASA TN D-7685; photo S70-35139"},
+     "sources": ["haer", "hoover", "s70"]},
     {"id": "side", "kicker": "Right wing", "title": "Dark this evening",
      "body": ["Dark in the photograph taken during the broadcast. Every screen could take a picture from either projection system, the plotters or the video projectors; which one this was assigned to that evening, and why it was blank, isn't recorded."],
-     "source": "Photo S70-35139; mannedspaceops.org (display projection rooms)"},
+     "sources": ["s70", "mannedspaceops"]},
     {"id": "wingA", "kicker": "Right wing", "title": "The television broadcast",
      "body": ["The crew's fourth broadcast, as NASA counts them, from inside the lunar module with the command module's color camera, on the room's big screen in color. The photograph from this evening caught Fred Haise on it, about 055:36.",
               "Goldstone's 210-foot dish took the signal, and it came to Houston by microwave. The camera sent its colors one after another; in Houston, tape machines and disk recorders put the red, green and blue fields back together into ordinary color television, as on the missions before. Video projectors, by NASA's account Eidophors, put it on the screen, while the consoles' own monitors showed it in black and white."],
-     "source": "Coan, NASA TN D-7476; Wood, Apollo Television (ALSJ); Apollo 13 Flight Journal, day 3; NASA MCC restoration"},
+     "sources": ["coan", "wood", "afj13", "restoration"]},
 ]
 
 
@@ -354,6 +368,7 @@ def load() -> dict:
         "apollo_only": APOLLO_ONLY,
         "apollo_next": apollo_next(),
         "apollo_screens": APOLLO_SCREENS,
+        "source_links": SOURCE_LINKS,
         "updated": updated_label(site["scale"]["as_of"]),
         "console_displays": CONSOLE_DISPLAYS,
         "commits": commit_map(),
