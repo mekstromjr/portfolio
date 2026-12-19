@@ -1624,7 +1624,6 @@ async function start() {
     if (MODE_GROUP[mode]) setMode("title", { push: true });
     else flyTo(orbitPose());
   }
-  section.querySelectorAll(".screen-back").forEach((button) => button.addEventListener("click", () => backToRoom()));
   section.querySelectorAll("[data-screen-view]").forEach((button) => button.addEventListener("click", () => {
     screenView = button.dataset.screenView;
     applyScreenView();
@@ -1685,7 +1684,6 @@ async function start() {
     tag.addEventListener("focus", () => { hovered = id; paintHighlights(); });
     tag.addEventListener("blur", () => { hovered = null; paintHighlights(); });
   });
-  section.querySelectorAll(".mocr-back").forEach((button) => button.addEventListener("click", () => backToRoom()));
   section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () =>
     open(screenSet === "apollo" ? button.dataset.nextApollo : button.dataset.nextMine)));
   // An open console: "About this station" lays the description over its screens; "The console" takes the overlays
@@ -2238,7 +2236,6 @@ async function start() {
   function unlock() {
     setMode("projects");
   }
-  dskyPanel?.querySelector(".dsky-close").addEventListener("click", () => backToRoom());
   function setMode(next, { instant = false, push = false } = {}) {
     if (MODE_GROUP[next] && !MODE_GROUP[mode]) rememberRoom();   // into About, Homelab or the résumé from the room
     if (next !== "projects" && current) {

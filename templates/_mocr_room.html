@@ -170,7 +170,6 @@
     <button type="button" class="dsky-tag" aria-controls="dsky-panel" aria-expanded="false"><span class="visually-hidden">Open the DSKY on the GUIDO console</span></button>
     <div class="dsky-face" hidden></div>
     <section class="dsky-panel" id="dsky-panel" aria-label="Apollo Guidance Computer DSKY" tabindex="-1" hidden>
-      <button type="button" class="dsky-close">Back to the room</button>
       <div class="dsky-wrap" data-noun="01" data-section="{{ dsky_section }}" data-r1="{{ regs[0] }}" data-r2="{{ regs[1] }}" data-r3="{{ regs[2] }}" data-l1="{{ labels[0] }}" data-l2="{{ labels[1] }}" data-l3="{{ labels[2] }}">
         <p class="dsky-placard"><span class="placard-title">Apollo Guidance Computer DSKY</span><span class="placard-sub" data-set="mine">Apollo's flight software is a big part of why I want to write my own.</span><span class="placard-sub" data-set="apollo">Not in the real room: no console in Mission Control had one. This is the crew's keyboard and display for the Apollo Guidance Computer. Apollo 13's command module had two and the lunar module one; Houston watched the computer by telemetry and loaded it by uplink. During this broadcast the lunar module was on the command module's power with its own systems off, so its DSKY was dark.</span><span class="screen-source dsky-sources" data-set="apollo">Sources: {% for key in ["goodman", "afj13", "mission_report"] %}{% set label, url = source_links[key] %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</span></p>
         {{ dsky({"verb": "06", "noun": "01", "r1": regs[0], "r2": regs[1], "r3": regs[2], "labels": labels, "section": dsky_section}) }}
@@ -215,7 +214,6 @@
     {%- endmacro %}
     {% macro console_view() %}
       <div class="console-view" role="group" aria-label="Show this console as">
-        <button type="button" class="mocr-back console-view-back">Back to the room</button>
         <button type="button" data-console-view="about" aria-pressed="true">About this station</button>
         <button type="button" data-console-view="console" aria-pressed="false">The console</button>
       </div>
@@ -256,7 +254,6 @@
       </div>
       {{ console_view() }}
       <div class="console-keys" data-part="keys">
-        <button type="button" class="mocr-back">Back to the room</button>
         {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<details class="console-key console-key-private" data-set="mine"><summary>Private source</summary><span class="private-why">{{ p.private_reason or "This one's source isn't public." }}</span></details>{% endif %}
         {% set after = apollo_next[s.id] %}
         <button type="button" class="console-next" data-next-mine="{{ next.id }}" data-next-apollo="{{ after.id }}">Next: <span data-set="mine">{{ by_slug[next.project].short }}</span><span data-set="apollo">{{ after.call }}</span></button>
@@ -272,7 +269,6 @@
       </div></div>
       {{ console_view() }}
       <div class="console-keys" data-part="keys">
-        <button type="button" class="mocr-back">Back to the room</button>
         <button type="button" class="console-next" data-next-apollo="{{ after.id }}">Next: <span data-set="apollo">{{ after.call }}</span></button>
       </div>
     </section>
@@ -291,7 +287,6 @@
       </div>
       {% endfor %}
       <div class="console-view" role="group" aria-label="Show these screens as">
-        <button type="button" class="screen-back console-view-back">Back to the room</button>
         <button type="button" data-screen-view="about" aria-pressed="true">About {{ "this screen" if ids|length == 1 else "these screens" }}</button>
         <button type="button" data-screen-view="screen" aria-pressed="false">The {{ "screen" if ids|length == 1 else "screens" }}</button>
       </div>
