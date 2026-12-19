@@ -1236,7 +1236,8 @@ async function start() {
   ROWS.forEach((row, rowIndex) => row.banks.forEach(([startX, calls]) => bank(row, startX, calls, rowIndex)));
 
   // ---------- camera: an orbit around the room's center, kept inside the walls ----------
-  const ORBIT_TARGET = new THREE.Vector3(0.4, 1.4, -2.2);
+  const ORBIT_TARGET = new THREE.Vector3(0.4, 1.4, -2.2);   // the home orbit point
+  const orbitTarget = ORBIT_TARGET.clone();   // where the camera orbits now: panning moves it, Reset view brings it home
   const ORBIT_HOME = { azimuth: -0.55, elevation: 0.34, radius: 13.5 };   // back-left corner, like the 1968 photo
   const ORBIT_LIMITS = { elevation: [0.2, 1.2], radius: [4, 15] };
   const INSIDE = {
@@ -1260,8 +1261,8 @@ async function start() {
       Math.sin(orbit.elevation),
       Math.cos(orbit.elevation) * Math.cos(orbit.azimuth),
     );
-    const radius = Math.min(orbit.radius, distanceToWalls(ORBIT_TARGET, direction));
-    return { position: ORBIT_TARGET.clone().addScaledVector(direction, radius), target: ORBIT_TARGET.clone(), shift: 0 };
+    const radius = Math.min(orbit.radius, distanceToWalls(orbitTarget, direction));
+    return { position: orbitTarget.clone().addScaledVector(direction, radius), target: orbitTarget.clone(), shift: 0 };
   }
 
   // An open project: square-on to its console, both CRTs and the button strip filling the window.
@@ -1325,8 +1326,10 @@ async function start() {
   // The landing view is the overview: the whole room from the back corner, the name on the big screen.
   // A tall window looks at the wall more squarely, so the name screen isn't cut off at the side.
   const ORBIT_HOME_TALL = { azimuth: -0.12, elevation: 0.3, radius: 15 };
+  const homeOrbit = () => (stage.clientWidth < stage.clientHeight ? ORBIT_HOME_TALL : ORBIT_HOME);
   const titlePose = () => {
-    Object.assign(orbit, stage.clientWidth < stage.clientHeight ? ORBIT_HOME_TALL : ORBIT_HOME);
+    Object.assign(orbit, homeOrbit());
+    orbitTarget.copy(ORBIT_TARGET);
     return orbitPose();
   };
   // About fills the center screen; the portrait is part of it.
@@ -1713,14 +1716,69 @@ async function start() {
   }
 
   // ---------- looking around: drag, arrow keys, + and - ----------
-  const isHome = () => Math.abs(orbit.azimuth - ORBIT_HOME.azimuth) < 1e-3
-    && Math.abs(orbit.elevation - ORBIT_HOME.elevation) < 1e-3 && Math.abs(orbit.radius - ORBIT_HOME.radius) < 1e-3;
+  const isHome = () => {
+    const home = homeOrbit();
+    return Math.abs(orbit.azimuth - home.azimuth) < 1e-3 && Math.abs(orbit.elevation - home.elevation) < 1e-3
+      && Math.abs(orbit.radius - home.radius) < 1e-3 && orbitTarget.distanceTo(ORBIT_TARGET) < 1e-3;
+  };
 
   function moveOrbit(change) {
     if (current || !inRoom()) return;
     orbit.azimuth += change.azimuth || 0;
     orbit.elevation = Math.min(ORBIT_LIMITS.elevation[1], Math.max(ORBIT_LIMITS.elevation[0], orbit.elevation + (change.elevation || 0)));
     orbit.radius = Math.min(ORBIT_LIMITS.radius[1], Math.max(ORBIT_LIMITS.radius[0], orbit.radius + (change.radius || 0)));
+    applyOrbit();
+  }
+  // The orbit point stays inside the room, at its own height, a little clear of the walls.
+  function clampTarget() {
+    orbitTarget.x = Math.min(INSIDE.max.x - 1.2, Math.max(INSIDE.min.x + 1.2, orbitTarget.x));
+    orbitTarget.z = Math.min(INSIDE.max.z - 1.2, Math.max(INSIDE.min.z + 1.2, orbitTarget.z));
+    orbitTarget.y = ORBIT_TARGET.y;
+  }
+  const flatForward = new THREE.Vector3();
+  const flatRight = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+  // Pan: slide the orbit point across the floor, relative to where the camera faces. dx, dy in screen pixels.
+  function panBy(dx, dy) {
+    if (current || !inRoom()) return;
+    camera.getWorldDirection(flatForward);
+    flatForward.y = 0;
+    if (flatForward.lengthSq() < 1e-6) return;
+    flatForward.normalize();
+    flatRight.crossVectors(flatForward, UP);
+    const scale = Math.max(orbit.radius, 4) * 0.0016;
+    orbitTarget.addScaledVector(flatRight, -dx * scale).addScaledVector(flatForward, dy * scale);
+    clampTarget();
+    applyOrbit();
+  }
+  // What lies under a screen point, for zooming toward it: the nearest visible surface, or null.
+  function surfaceUnder(clientX, clientY) {
+    const bounds = canvas.getBoundingClientRect();
+    pointer.set(((clientX - bounds.left) / bounds.width) * 2 - 1, -((clientY - bounds.top) / bounds.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(scene.children, true)
+      .find((h) => h.object.visible && h.object.material?.visible !== false && !h.object.userData.halo && h.object.parent?.visible !== false);
+    return hit ? hit.point : null;
+  }
+  // Zoom toward the cursor: the camera closes in on what's under it, and once it's as close as the orbit allows,
+  // it keeps going forward by moving the orbit point. amount < 0 zooms in.
+  const zoomGoal = new THREE.Vector3();
+  function zoomAt(clientX, clientY, amount) {
+    if (current || !inRoom()) return;
+    const point = surfaceUnder(clientX, clientY);
+    const before = orbit.radius;
+    const after = Math.min(ORBIT_LIMITS.radius[1], Math.max(ORBIT_LIMITS.radius[0], before * Math.exp(amount)));
+    if (point && amount < 0) {
+      zoomGoal.copy(point);
+      zoomGoal.y = ORBIT_TARGET.y;
+      const share = after < before ? 1 - after / before : Math.min(0.12, -amount * 0.8);   // at the closest, step forward
+      orbitTarget.lerp(zoomGoal, share);
+      clampTarget();
+    }
+    orbit.radius = after;
+    applyOrbit();
+  }
+  function applyOrbit() {
     tween = null;
     const pose = orbitPose();
     view.position.copy(pose.position);
@@ -1731,7 +1789,8 @@ async function start() {
   }
 
   resetButton.addEventListener("click", () => {
-    Object.assign(orbit, ORBIT_HOME);
+    Object.assign(orbit, homeOrbit());
+    orbitTarget.copy(ORBIT_TARGET);
     resetButton.hidden = true;
     flyTo(orbitPose());
     mount.focus({ preventScroll: true });
@@ -1781,23 +1840,30 @@ async function start() {
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.size === 2) { pinchSpread = spread(); press = null; canvas.classList.remove("dragging"); }
   });
+  let pinchMiddle = null;
+  const middle = () => { const [a, b] = [...touches.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   canvas.addEventListener("pointermove", (event) => {
     if (!touches.has(event.pointerId)) return;
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.size !== 2) return;
     const now = spread();
+    const mid = middle();
     if (!inRoom()) unlock();
-    moveOrbit({ radius: (pinchSpread - now) * 0.03 });
+    if (pinchMiddle) panBy(mid.x - pinchMiddle.x, mid.y - pinchMiddle.y);   // two fingers moving together pan
+    if (pinchSpread > 0 && now > 0) zoomAt(mid.x, mid.y, Math.log(pinchSpread / now));   // apart or together zoom
     pinchSpread = now;
+    pinchMiddle = mid;
   });
-  const lift = (event) => { touches.delete(event.pointerId); };
+  const lift = (event) => { touches.delete(event.pointerId); if (touches.size < 2) pinchMiddle = null; };
   canvas.addEventListener("pointerup", lift);
   canvas.addEventListener("pointercancel", lift);
 
   let press = null;   // set while a pointer is down; a press that moves more than a few pixels is a drag, not a click
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || touches.size > 1) return;
-    press = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, dragging: false };
+    if ((event.button !== 0 && event.button !== 2) || touches.size > 1) return;
+    // Right-drag, or Shift + drag, pans; a plain left-drag orbits.
+    press = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, dragging: false,
+      pan: event.button === 2 || event.shiftKey, right: event.button === 2 };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
@@ -1809,7 +1875,8 @@ async function start() {
         if (!inRoom()) unlock();
       }
       if (press.dragging) {
-        moveOrbit({ azimuth: -(event.clientX - press.lastX) * 0.006, elevation: (event.clientY - press.lastY) * 0.004 });
+        if (press.pan) panBy(event.clientX - press.lastX, event.clientY - press.lastY);
+        else moveOrbit({ azimuth: -(event.clientX - press.lastX) * 0.006, elevation: (event.clientY - press.lastY) * 0.004 });
         press.lastX = event.clientX;
         press.lastY = event.clientY;
         return;
@@ -1824,7 +1891,7 @@ async function start() {
   });
   function release(event) {
     if (!press) return;
-    const wasDrag = press.dragging;
+    const wasDrag = press.dragging || press.right;   // a right-click never opens anything
     press = null;
     canvas.classList.remove("dragging");
     if (event.type === "pointerup" && !wasDrag) {
@@ -1845,6 +1912,16 @@ async function start() {
   }
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());   // right-drag pans
+  // The wheel, and a trackpad's pinch (which arrives as a wheel with ctrlKey), zoom toward the cursor.
+  canvas.addEventListener("wheel", (event) => {
+    if (current || screenOpen || dskyOpen) return;
+    event.preventDefault();
+    if (!inRoom()) unlock();
+    const lines = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+    const amount = event.deltaY * lines * (event.ctrlKey ? 0.01 : 0.0015);
+    zoomAt(event.clientX, event.clientY, Math.max(-0.5, Math.min(0.5, amount)));
+  }, { passive: false });
   canvas.addEventListener("pointerleave", () => { if (!press && hovered) { hovered = null; paintHighlights(); } });
 
   // ---------- views: the title shot, About, and the consoles ----------
@@ -1964,8 +2041,8 @@ async function start() {
       target: () => (dskyCorners.length ? projectedBox(dskyCorners) : null) },
     { title: "Getting around",
       text: () => (touch
-        ? "Drag to look around and pinch to move closer; Reset view, here, brings you back. All projects, at the top, lists everything plainly."
-        : "Drag to look around and scroll to move closer; Reset view, here, brings you back. All projects, at the top, lists everything plainly."),
+        ? "Drag to look around, drag with two fingers to move across the room, and pinch to zoom in on whatever's between them. Reset view, here, brings you back; All projects, at the top, lists everything plainly."
+        : "Drag to look around, right-drag (or Shift + drag) to move across the room, and scroll or pinch to zoom in on whatever's under the pointer. Reset view, here, brings you back; All projects, at the top, lists everything plainly."),
       reset: true, target: () => elementBox(resetButton) },
   ];
   const dots = tour?.querySelector(".tour-dots");
