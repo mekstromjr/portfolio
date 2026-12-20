@@ -136,6 +136,12 @@ async function start() {
   const listToggle = document.querySelector(".list-toggle");
   const drawerClose = drawer?.querySelector(".catalog-close");
   const resetButton = section.querySelector(".mocr-reset");
+  // Safari's Tab skips buttons and links unless "Press Tab to highlight each item" is on, but always stops where a
+  // tabindex is set. The room is nearly all buttons, so its own controls say so explicitly (the rest of the site
+  // keeps Safari's usual behaviour).
+  section.querySelectorAll("button, a[href], summary").forEach((element) => {
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
+  });
   const tags = new Map([...section.querySelectorAll(".mocr-tag[data-station]")].map((tag) => [tag.dataset.station, tag]));
   // The front screens' keyboard buttons, one per group (the pointer picks the screens through the canvas).
   const screenTags = [...section.querySelectorAll(".screen-tag")];
@@ -1029,7 +1035,7 @@ async function start() {
           ctx.fillStyle = "rgba(143, 184, 230, .35)"; ctx.fillRect(left, y - 10, width, 1.5);
         }
         ctx.font = `500 25px ${SANS}`;
-        panel.querySelectorAll('.crt-right [data-set="mine"] .ticks li').forEach((item) => {
+        panel.querySelectorAll('.placard [data-set="mine"] .ticks li').forEach((item) => {
           if (y > h - 110) return;
           ctx.fillStyle = "#ffd27a"; ctx.fillRect(left, y + 11, 8, 8);
           ctx.fillStyle = "#e6eef8";
@@ -1237,6 +1243,7 @@ async function start() {
             left: corners(x - 0.42, 1.06, 0.37, 0.28, -0.276),
             right: corners(x + 0.42, 1.06, 0.37, 0.28, -0.276),
             keys: corners(x, 0.81, 1.16, 0.2, -0.2, 0.55),   // the middle of the strip, inside the view
+            placard: corners(x, 1.06, 0.34, 0.36, -0.276),   // between the two bezels, as tall as they are
             plate: corners(x, 1.555, 0.52, 0.13, -0.355),
           },
         });
@@ -1257,12 +1264,33 @@ async function start() {
   };
   const orbit = { ...ORBIT_HOME };
 
-  function distanceToWalls(origin, direction) {
+  // The floor under a point: the trench, a row's step, or the viewing room behind the glass (whose lower wall runs up to
+  // the window sill). The camera stays a little above it, so a turn never swings it under a tier.
+  const SILL = VIEWING.floor + 0.9;
+  function floorAt(z) {
+    if (z > ROOM.glass - 0.35) return z < ROOM.glass + 0.35 ? SILL : VIEWING.floor;
+    let floor = 0;
+    ROWS.forEach((row) => { if (z > row.z - 0.95 - 0.3) floor = Math.max(floor, row.floor); });
+    return floor;
+  }
+  const rayPoint = new THREE.Vector3();
+  function distanceToWalls(origin, direction, floors = false) {
     let limit = Infinity;
     ["x", "y", "z"].forEach((axis) => {
       if (direction[axis] > 1e-6) limit = Math.min(limit, (INSIDE.max[axis] - origin[axis]) / direction[axis]);
       else if (direction[axis] < -1e-6) limit = Math.min(limit, (INSIDE.min[axis] - origin[axis]) / direction[axis]);
     });
+    if (!floors) return limit;
+    // The orbit camera then walks out along the ray and stops short of the first step, riser or sill it would pass
+    // under (once it's above the floor: an orbit point low on a step still gets its camera out from under it).
+    const step = 0.05;
+    let clear = origin.y >= floorAt(origin.z) + 0.4;
+    for (let t = step; t < limit; t += step) {
+      rayPoint.copy(origin).addScaledVector(direction, t);
+      const above = rayPoint.y >= floorAt(rayPoint.z) + 0.4;
+      if (clear && !above) return t - step;
+      clear ||= above;
+    }
     return limit;
   }
 
@@ -1272,7 +1300,7 @@ async function start() {
       Math.sin(orbit.elevation),
       Math.cos(orbit.elevation) * Math.cos(orbit.azimuth),
     );
-    const radius = Math.min(orbit.radius, distanceToWalls(orbitTarget, direction));
+    const radius = Math.min(orbit.radius, distanceToWalls(orbitTarget, direction, true));
     return { position: orbitTarget.clone().addScaledVector(direction, radius), target: orbitTarget.clone(), shift: 0 };
   }
 
@@ -1382,20 +1410,32 @@ async function start() {
   // HTML laid onto a 3D rectangle. Each element keeps a fixed CSS size (its base height, and the rectangle's own
   // proportions), and a projective matrix3d maps its corners onto the rectangle's four projected corners, so text
   // sits in perspective on angled screens too. Returns false when any corner is behind the camera.
-  const BASE = new WeakMap();   // element -> { width, height }
-  function sizeFor(element, points, baseHeight) {
+  const BASE = new WeakMap();   // element -> { width, height, ratio }
+  // Safari draws transformed HTML at its CSS size and then scales the picture, so text stretched past its base size
+  // blurs. Once the camera stops, a console's parts shown larger than their base grow the base to match (never below
+  // the default): their font sizes are fractions of --h, so the layout keeps its proportions and only the drawing gets
+  // sharper. Only the console parts: the DSKY's type is clamped in px and the wall screens hold px-sized charts, so
+  // those would lay out differently, and a console view always fits the window while a wall screen can be zoomed huge.
+  function sizeFor(element, points, baseHeight, shownHeight = 0) {
     // Re-measured when the shape changes: the right-wing screen is wider in the Personal set.
     const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
-    if (!BASE.has(element) || Math.abs(BASE.get(element).ratio - ratio) > 0.001) {
-      BASE.set(element, { width: baseHeight * ratio, height: baseHeight, ratio });
-      element.style.width = `${(baseHeight * ratio).toFixed(1)}px`;
-      element.style.height = `${baseHeight}px`;
-      element.style.setProperty("--h", `${baseHeight}px`);
+    const old = BASE.get(element);
+    let height = old && Math.abs(old.ratio - ratio) <= 0.001 ? old.height : baseHeight;
+    if (!tween && shownHeight > 0) {
+      const fitted = Math.max(baseHeight, Math.min(2 * size.height, Math.round(shownHeight / 10) * 10));
+      if (Math.abs(fitted - height) / height > 0.08) height = fitted;
+    }
+    if (!old || old.height !== height || Math.abs(old.ratio - ratio) > 0.001) {
+      const scrolled = old && element.scrollTop ? element.scrollTop / old.height : 0;
+      BASE.set(element, { width: height * ratio, height, ratio });
+      element.style.width = `${(height * ratio).toFixed(1)}px`;
+      element.style.height = `${height}px`;
+      element.style.setProperty("--h", `${height}px`);
+      if (scrolled) element.scrollTop = scrolled * height;
     }
     return BASE.get(element);
   }
-  function layOver(element, points, baseHeight) {
-    const { width, height } = sizeFor(element, points, baseHeight);
+  function layOver(element, points, baseHeight, grow = false) {
     const screen = [];
     for (const point of points) {
       corner.copy(point).applyMatrix4(camera.matrixWorldInverse);
@@ -1403,6 +1443,10 @@ async function start() {
       corner.copy(point).project(camera);
       screen.push([(corner.x * 0.5 + 0.5) * size.width, (-corner.y * 0.5 + 0.5) * size.height]);
     }
+    // How tall it shows: the mean of its two side edges, in CSS pixels.
+    const shown = (Math.hypot(screen[3][0] - screen[0][0], screen[3][1] - screen[0][1])
+      + Math.hypot(screen[2][0] - screen[1][0], screen[2][1] - screen[1][1])) / 2;
+    const { width, height } = sizeFor(element, points, baseHeight, grow ? shown : 0);
     // Unit square to quad (Heckbert), then scaled from the element's own pixel size.
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = screen;
     const sx = x0 - x1 + x2 - x3;
@@ -1453,7 +1497,7 @@ async function start() {
       const { parts, bank: ownBank } = stations.get(id);
       panel.querySelectorAll("[data-part]").forEach((element) => {
         const corners = parts[element.dataset.part];
-        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 300);
+        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 320, true);
         element.classList.toggle("behind", !onScreen);
         // Flying in from across the room, the consoles in between cover these too.
         if (onScreen) element.style.clipPath = visiblePart(corners, ownBank);
@@ -1690,13 +1734,21 @@ async function start() {
     // than to the page. The screen buttons show again once the room is drawn, so focus waits for its opener a moment.
     // Lost: on the page, in something now hidden, or still on a view's own container (tabindex -1).
     const lost = () => { const active = document.activeElement; return !active || active === document.body || Boolean(active.closest("[hidden]")) || active.matches('[tabindex="-1"]'); };
-    if (lost()) mount.focus({ preventScroll: true });
-    if (!opener) return;
+    if (opener) focusWhenShown(opener);
+    else if (lost()) mount.focus({ preventScroll: true });
+  }
+  // Focus back onto a room button once the camera has stopped and the button is drawn again; the room holds it until
+  // then. Safari focuses a visibility:hidden element where Chrome refuses, and a button focused mid-flight made the
+  // follow-focus turn (below) aim from the wrong place.
+  let focusWait = 0;
+  function focusWhenShown(element) {
+    const token = ++focusWait;
+    mount.focus({ preventScroll: true });
     let frames = 0;
     const settle = () => {
-      if (document.activeElement !== mount) return;   // the visitor has moved on
-      if (opener.checkVisibility()) opener.focus({ preventScroll: true });
-      else if (++frames < 90) requestAnimationFrame(settle);
+      if (token !== focusWait || document.activeElement !== mount) return;   // superseded, or the visitor moved on
+      if (!tween && element.checkVisibility({ visibilityProperty: true })) element.focus({ preventScroll: true });
+      else if (++frames < 240) requestAnimationFrame(settle);
     };
     requestAnimationFrame(settle);
   }
@@ -1714,7 +1766,7 @@ async function start() {
     history.replaceState(null, "", window.location.pathname + window.location.search);
     paintHighlights();
     flyTo(orbitPose());
-    tags.get(previous).focus({ preventScroll: true });
+    focusWhenShown(tags.get(previous));
   }
 
   tags.forEach((tag, id) => {
@@ -1744,21 +1796,6 @@ async function start() {
   });
   section.querySelectorAll(".console-next").forEach((button) => button.addEventListener("click", () =>
     open(screenSet === "apollo" ? button.dataset.nextApollo : button.dataset.nextMine)));
-  // An open console: "About this station" lays the description over its screens; "The console" takes the overlays
-  // away so the console itself shows, its CRTs carrying what the screen set puts on them. The choice carries over.
-  let consoleView = "about";
-  function applyConsoleView() {
-    panels.forEach((panel) => {
-      panel.classList.toggle("bare", consoleView === "console");
-      panel.querySelectorAll("[data-console-view]").forEach((button) => {
-        button.setAttribute("aria-pressed", String(button.dataset.consoleView === consoleView));
-      });
-    });
-  }
-  section.querySelectorAll("[data-console-view]").forEach((button) => button.addEventListener("click", () => {
-    consoleView = button.dataset.consoleView;
-    applyConsoleView();
-  }));
   // The "i" beside a console's name: what that position did in the real room, and why this project sits there.
   section.querySelectorAll(".mocr-info").forEach((button) => {
     const about = section.querySelector(`#${button.getAttribute("aria-controls")}`);
@@ -1910,20 +1947,60 @@ async function start() {
     }
   });
 
-  // Tabbing onto a console, a screen, wall text or a clock the camera can't see turns the camera to face it, so
-  // focus is never off screen. Keyboard focus only (a click lands on something already in view).
+  // Tabbing onto a console, a screen, wall text or a clock turns the camera to centre it, so focus is never off screen
+  // or at the edge. Keyboard focus only (a click lands on something already in view).
+  const awayFrom = new THREE.Vector3();
+  const centred = new THREE.Vector3();
   const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
   function faceToward(point) {
-    const away = orbitTarget.clone().sub(point);
-    away.y = 0;
-    if (away.lengthSq() < 1e-6) return;
-    orbit.azimuth += wrapAngle(Math.atan2(away.x, away.z) - orbit.azimuth);
+    // Look along a line through the point: from where the camera stands for something out in the room, square to the
+    // wall for something on it. The orbit point goes on that line, the nearest spot to the point it's allowed to be,
+    // so the camera, the orbit point and the point line up and the point lands mid-picture.
+    orbitTarget.copy(point);
+    clampTarget();
+    const nearest = orbitTarget.clone();
+    awayFrom.subVectors(nearest, point);
+    if (awayFrom.x ** 2 + awayFrom.z ** 2 < 1e-4) awayFrom.subVectors(camera.position, point);
+    const azimuth = orbit.azimuth + wrapAngle(Math.atan2(awayFrom.x, awayFrom.z) - orbit.azimuth);
+    // High up (the clocks), a lower camera may still fit the line; else the nearest spot, turned toward the point.
+    let found = false;
+    for (const elevation of [orbit.elevation, ORBIT_LIMITS.elevation[0]]) {
+      const direction = new THREE.Vector3(
+        Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.cos(azimuth));
+      for (let along = 0; along < 12 && !found; along += 0.1) {
+        centred.copy(point).addScaledVector(direction, along);
+        orbitTarget.copy(centred);
+        clampTarget();
+        found = orbitTarget.distanceTo(centred) < 1e-3;
+      }
+      if (found) { orbit.elevation = elevation; break; }
+    }
+    if (!found) orbitTarget.copy(nearest);
+    orbit.azimuth = azimuth;
     flyTo(orbitPose());
     resetButton.hidden = isHome() && !focused();
   }
+  // A link on a wall screen: its own spot on the screen, from where it sits in the screen's (untransformed) layout, so
+  // a link at the edge of a wide screen is the thing centred, not the screen's middle.
+  function spotOnScreen(element, host, [topLeft, topRight, bottomRight, bottomLeft]) {
+    let x = element.offsetWidth / 2;
+    let y = element.offsetHeight / 2;
+    for (let node = element; node && node !== host; node = node.offsetParent) {
+      x += node.offsetLeft - (node.offsetParent?.scrollLeft || 0);
+      y += node.offsetTop - (node.offsetParent?.scrollTop || 0);
+    }
+    const u = Math.min(1, Math.max(0, x / host.offsetWidth));
+    const v = Math.min(1, Math.max(0, y / host.offsetHeight));
+    const top = topLeft.clone().lerp(topRight, u);
+    return top.lerp(bottomLeft.clone().lerp(bottomRight, u), v);
+  }
+  // The stage never scrolls (overflow: hidden), but focusing something off screen makes the browser scroll it anyway to
+  // show it, which slides the whole room sideways and leaves blank page in view. WebKit does that after focusin has
+  // run, so put it back whenever it happens rather than once beforehand.
+  stage.addEventListener("scroll", () => { if (stage.scrollLeft || stage.scrollTop) stage.scrollTo(0, 0); });
   section.addEventListener("focusin", (event) => {
     const element = event.target;
-    if (!inRoom() || current || !element.matches(":focus-visible")) return;
+    if (!inRoom() || current || !element.matches(":focus-visible") || !element.checkVisibility({ visibilityProperty: true })) return;
     const host = element.closest(".wall-screen, .wall-clock, .screen-tag, .mocr-tag[data-station]");
     if (!host) return;
     const corners = host.matches(".wall-clock") ? clockCorners.get(host.dataset.clock)
@@ -1931,12 +2008,15 @@ async function start() {
       : host.matches(".screen-tag") ? Object.keys(SCREEN_GROUP).filter((name) => SCREEN_GROUP[name] === host.dataset.screenGroup).flatMap((name) => screenCorners.get(name) || [])
         : screenCorners.get(host.dataset.screen);
     if (!corners?.length) return;
-    stage.scrollTo(0, 0);   // the browser may have scrolled the stage to the off-screen element
+    // Already about mid-picture (within a twentieth of the window): leave the camera be.
     const box = element.getBoundingClientRect();
     const bounds = stage.getBoundingClientRect();
-    const inView = box.left >= bounds.left + 8 && box.right <= bounds.right - 8
-      && box.top >= bounds.top + size.top && box.bottom <= bounds.bottom - 8;
-    if (!inView) faceToward(corners.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(corners.length));
+    const middleX = bounds.left + bounds.width / 2;
+    const middleY = bounds.top + size.top + (bounds.height - size.top) / 2;
+    const near = Math.abs(box.left + box.width / 2 - middleX) < bounds.width * 0.05
+      && Math.abs(box.top + box.height / 2 - middleY) < bounds.height * 0.05;
+    if (!near) faceToward(host.matches(".wall-screen") ? spotOnScreen(element, host, corners)
+      : corners.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(corners.length));
   });
 
   const raycaster = new THREE.Raycaster();
@@ -2151,7 +2231,7 @@ async function start() {
     { title: "The consoles", focus: tourConsole,
       text: () => (screenSet === "apollo"
         ? `Every console is a real flight controller's position, with who sat there during Apollo 13's broadcast and what was on its screens. ${tapOrClick} one to take its seat.`
-        : `Each lit console holds one of my projects. ${tapOrClick} one to take its seat: its screens tell you about it, and "The console" shows them as they are.`),
+        : `Each lit console holds one of my projects. ${tapOrClick} one to take its seat: its screens show the project, and the card between them tells you about it.`),
       target: () => projectedBox(Object.values(stations.get(tourConsole()).parts).flat()) },
     { title: "The big screens",
       text: () => (screenSet === "apollo"
