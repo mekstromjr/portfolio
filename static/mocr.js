@@ -1926,6 +1926,37 @@ async function start() {
     mount.focus({ preventScroll: true });
   });
 
+  // The style sheet stops pinches from zooming the page, but a browser can still zoom it (an accessibility "force zoom"
+  // setting, say). Zoomed, the page's corners are off screen and every drag turns the room, so Reset view, the screen
+  // set toggle and Back follow the part of the page in view (style.css .page-zoomed), at their usual size.
+  function followVisualViewport() {   // a declaration, not a const: the room's on/off switch calls it before this line runs
+    const visible = window.visualViewport;
+    if (!visible) return;
+    const zoomed = visible.scale > 1.01 && document.documentElement.classList.contains("mocr-ready");
+    section.classList.toggle("page-zoomed", zoomed);
+    if (!zoomed) return;
+    const vars = {
+      "--vv-left": visible.offsetLeft, "--vv-top": visible.offsetTop,
+      "--vv-right": stage.clientWidth - visible.offsetLeft - visible.width,
+      "--vv-bottom": stage.clientHeight - visible.offsetTop - visible.height,
+    };
+    for (const [name, value] of Object.entries(vars)) section.style.setProperty(name, `${value}px`);
+    section.style.setProperty("--vv-shrink", String(1 / visible.scale));
+    // Scale each control about the page corner it's inset from; the insets change with the screen size.
+    for (const [selector, corner] of [[".mocr-reset", "end"], [".room-controls", "end"], [".room-back", "start"]]) {
+      const control = section.querySelector(selector);
+      if (!control) continue;
+      const inset = getComputedStyle(control);
+      control.style.transformOrigin = corner === "end"
+        ? `calc(100% + ${inset.right}) calc(100% + ${inset.bottom})`
+        : `calc(-1 * ${inset.left}) calc(-1 * ${inset.top})`;
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", followVisualViewport);
+    window.visualViewport.addEventListener("scroll", followVisualViewport);
+  }
+
   mount.addEventListener("keydown", (event) => {
     const step = event.shiftKey ? 2.5 : 1;
     const moves = {
@@ -2040,18 +2071,21 @@ async function start() {
     return hits[0].object.userData.station || `screen:${hits[0].object.userData.screen}`;
   }
 
-  // Two fingers pinch the camera in and out, as the wheel does; a pinch is never a click or a drag.
+  // Two fingers pinch the camera in and out, as the wheel does; a pinch is never a click or a drag. Anywhere on the
+  // page, not just the canvas: the style sheet stops the browser zooming the page, so a pinch on a screen or the masthead
+  // zooms the room instead of doing nothing. Capture phase, so the count is up before the canvas's own handlers run.
   const touches = new Map();
   let pinchSpread = 0;
   const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  canvas.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
+  const pinchable = () => document.documentElement.classList.contains("mocr-ready") && !screenOpen && !dskyOpen;
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || !pinchable()) return;
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.size === 2) { pinchSpread = spread(); press = null; canvas.classList.remove("dragging"); }
-  });
+  }, true);
   let pinchMiddle = null;
   const middle = () => { const [a, b] = [...touches.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  canvas.addEventListener("pointermove", (event) => {
+  document.addEventListener("pointermove", (event) => {
     if (!touches.has(event.pointerId)) return;
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.size !== 2) return;
@@ -2062,10 +2096,10 @@ async function start() {
     if (pinchSpread > 0 && now > 0) zoomAt(mid.x, mid.y, Math.log(pinchSpread / now));   // apart or together zoom
     pinchSpread = now;
     pinchMiddle = mid;
-  });
+  }, true);
   const lift = (event) => { touches.delete(event.pointerId); if (touches.size < 2) pinchMiddle = null; };
-  canvas.addEventListener("pointerup", lift);
-  canvas.addEventListener("pointercancel", lift);
+  document.addEventListener("pointerup", lift, true);
+  document.addEventListener("pointercancel", lift, true);
 
   let press = null;   // set while a pointer is down; a press that moves more than a few pixels is a drag, not a click
   canvas.addEventListener("pointerdown", (event) => {
@@ -2516,6 +2550,7 @@ async function start() {
     }
     roomActive = active;
     document.documentElement.classList.toggle("mocr-ready", active);
+    followVisualViewport();
     if (listToggle) listToggle.hidden = !active || !inRoom();
     if (drawerClose) drawerClose.hidden = !active;
     if (drawer) {
