@@ -1412,15 +1412,16 @@ async function start() {
   // sits in perspective on angled screens too. Returns false when any corner is behind the camera.
   const BASE = new WeakMap();   // element -> { width, height, ratio }
   // Safari draws transformed HTML at its CSS size and then scales the picture, so text stretched past its base size
-  // blurs. Once the camera stops, an element shown larger than its base grows its base to match (never below the
-  // default): font sizes are fractions of --h, so the layout keeps its proportions and only the drawing gets sharper.
-  function sizeFor(element, points, baseHeight, shownHeight) {
+  // blurs. Once the camera stops, a console's parts shown larger than their base grow the base to match (never below
+  // the default): their font sizes are fractions of --h, so the layout keeps its proportions and only the drawing gets
+  // sharper. Only the console parts: the DSKY's type is clamped in px and the wall screens hold px-sized charts, so
+  // those would lay out differently, and a console view always fits the window while a wall screen can be zoomed huge.
+  function sizeFor(element, points, baseHeight, shownHeight = 0) {
     // Re-measured when the shape changes: the right-wing screen is wider in the Personal set.
     const ratio = points[0].distanceTo(points[1]) / points[0].distanceTo(points[3]);
     const old = BASE.get(element);
     let height = old && Math.abs(old.ratio - ratio) <= 0.001 ? old.height : baseHeight;
     if (!tween && shownHeight > 0) {
-      // Capped: zoomed right up to a wall screen, a full-size layer would be thousands of pixels each way.
       const fitted = Math.max(baseHeight, Math.min(2 * size.height, Math.round(shownHeight / 10) * 10));
       if (Math.abs(fitted - height) / height > 0.08) height = fitted;
     }
@@ -1434,7 +1435,7 @@ async function start() {
     }
     return BASE.get(element);
   }
-  function layOver(element, points, baseHeight) {
+  function layOver(element, points, baseHeight, grow = false) {
     const screen = [];
     for (const point of points) {
       corner.copy(point).applyMatrix4(camera.matrixWorldInverse);
@@ -1445,7 +1446,7 @@ async function start() {
     // How tall it shows: the mean of its two side edges, in CSS pixels.
     const shown = (Math.hypot(screen[3][0] - screen[0][0], screen[3][1] - screen[0][1])
       + Math.hypot(screen[2][0] - screen[1][0], screen[2][1] - screen[1][1])) / 2;
-    const { width, height } = sizeFor(element, points, baseHeight, shown);
+    const { width, height } = sizeFor(element, points, baseHeight, grow ? shown : 0);
     // Unit square to quad (Heckbert), then scaled from the element's own pixel size.
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = screen;
     const sx = x0 - x1 + x2 - x3;
@@ -1496,7 +1497,7 @@ async function start() {
       const { parts, bank: ownBank } = stations.get(id);
       panel.querySelectorAll("[data-part]").forEach((element) => {
         const corners = parts[element.dataset.part];
-        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 320);
+        const onScreen = layOver(element, corners, element.dataset.part === "keys" ? 130 : 320, true);
         element.classList.toggle("behind", !onScreen);
         // Flying in from across the room, the consoles in between cover these too.
         if (onScreen) element.style.clipPath = visiblePart(corners, ownBank);

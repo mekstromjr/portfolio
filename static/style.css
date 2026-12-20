@@ -677,6 +677,9 @@ html.mocr-ready body.page-index .catalog-wrap { display: block; }
   background: #14181b; color: #e4e0d2; border-top: calc(var(--h) * .012) solid var(--accent); border-radius: calc(var(--h) * .012);
   box-shadow: 0 0 0 1px #2c3238, inset 0 0 calc(var(--h) * .06) rgba(0, 0, 0, .5); text-shadow: none; }
 .crt.placard h2 { font-size: 1.75em; }
+/* Focusable so the arrow keys scroll it (Safari makes no scroll box focusable on its own). */
+.crt.placard:focus { outline: none; }
+.crt.placard:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
 .crt.placard .ticks li::before { border-color: var(--accent); }
 .crt.placard .stack, .crt.placard .crt-note { color: #a8a390; }
 .crt.placard .crt-title { color: var(--accent-hi); }
