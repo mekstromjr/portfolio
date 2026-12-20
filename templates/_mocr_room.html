@@ -220,20 +220,15 @@
     {% macro apollo_right(s) %}
           <p class="crt-title">On its two monitors, GET 055:14 to 055:46</p>
           <ul class="ticks">{% for monitor in console_displays[s.call].monitors %}<li>{{ monitor|display_label }}</li>{% endfor %}</ul>
-          <p class="crt-note">Each monitor was a TV picture: computer numbers over a slide of fixed headings, picked by display number from a keyboard on the console, or any channel on the room's TV system. Switch to "The console" to see them.</p>
+          <p class="crt-note">Each monitor was a TV picture: computer numbers over a slide of fixed headings, picked by display number from a keyboard on the console, or any channel on the room's TV system. The two screens either side of this card show them.</p>
     {%- endmacro %}
-    {% macro console_view() %}
-      <div class="console-view" role="group" aria-label="Show this console as">
-        <button type="button" data-console-view="about" aria-pressed="true">About this station</button>
-        <button type="button" data-console-view="console" aria-pressed="false">The console</button>
-      </div>
-    {%- endmacro %}
-    {# An open project, laid over its console: the left CRT carries the description, the right one the screenshot and
-       highlights, and the sloped button strip the links. static/mocr.js places the three parts every frame. #}
+    {# An open project, its console's screens left as they are (the project's screenshots or pages in the Personal set,
+       the position's displays in Apollo) and a placard between them, as a museum would label it: what it is, where it
+       sits, and why. The sloped button strip carries the links. static/mocr.js places both parts every frame. #}
     {% for s in stations %}{% set p = by_slug[s.project] %}{% set next = stations[(loop.index0 + 1) % stations|length] %}
     <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-project="{{ p.slug }}" data-short="{{ p.short }}" data-call="{{ s.call }}" data-status="{{ p.status }}"{% if p.shots %} data-screen="{{ p.shots[0].src }}"{% endif %}{% if p.shots|length > 1 %} data-screen-second="{{ p.shots[1].src }}"{% endif %} aria-labelledby="station-{{ s.id }}-title" tabindex="-1" hidden>
-      <div class="crt crt-left" data-part="left">
-        <div data-set="apollo">{{ apollo_left(s) }}
+      <div class="crt placard" data-part="placard">
+        <div data-set="apollo">{{ apollo_left(s) }}{{ apollo_right(s) }}
         </div>
         <div data-set="mine">
         <p class="project-head"><span class="stamp">{{ p.status_label }}</span><span class="since mono">since {{ p.since }}</span></p>
@@ -247,22 +242,17 @@
         </div>
         <p class="mocr-pitch">{{ p.pitch }}</p>
         <p>{{ p.summary }}</p>
-        </div>
-      </div>
-      <div class="crt crt-right" data-part="right">
-        <div data-set="apollo">{{ apollo_right(s) }}
-        </div>
-        <div data-set="mine">
-        {% if p.shots %}{% set shot = p.shots[0] %}<figure class="project-shot"><a href="{{ shot.src }}"><img src="{{ shot.src }}" alt="{{ shot.alt }}" width="1200" height="750" loading="lazy" decoding="async"></a></figure>{% endif %}
         {% if p.highlights %}
         <ul class="ticks">
           {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
         </ul>
         {% endif %}
         {% if p.stack %}<p class="stack mono">{{ p.stack|join(' · ') }}</p>{% endif %}
+        {# The screenshots are on the screens; here they're words for screen readers (text, not links: a link here would
+           be a Tab stop nobody can see). #}
+        {% for shot in p.shots[:2] %}<p class="visually-hidden">On the {{ "left" if loop.first else "right" }} screen: {{ shot.alt }}</p>{% endfor %}
         </div>
       </div>
-      {{ console_view() }}
       <div class="console-keys" data-part="keys">
         {% if p.github %}<a class="console-key" data-set="mine" href="{{ p.github }}">Source on GitHub</a>{% else %}<details class="console-key console-key-private" data-set="mine"><summary>Private source</summary><span class="private-why">{{ p.private_reason or "This one's source isn't public." }}</span></details>{% endif %}
         {% set after = apollo_next[s.id] %}
@@ -273,11 +263,8 @@
     {# The positions that hold no project open only in the Apollo set. #}
     {% for s in apollo_only %}{% set after = apollo_next[s.id] %}
     <section class="mocr-panel" id="station-{{ s.id }}" data-station="{{ s.id }}" data-call="{{ s.call }}" data-apollo-only aria-label="{{ s.call }}, {{ s.title }}" tabindex="-1" hidden>
-      <div class="crt crt-left" data-part="left"><div data-set="apollo">{{ apollo_left(s) }}
+      <div class="crt placard" data-part="placard"><div data-set="apollo">{{ apollo_left(s) }}{{ apollo_right(s) }}
       </div></div>
-      <div class="crt crt-right" data-part="right"><div data-set="apollo">{{ apollo_right(s) }}
-      </div></div>
-      {{ console_view() }}
       <div class="console-keys" data-part="keys">
         <button type="button" class="console-next" data-next-apollo="{{ after.id }}">Next: <span data-set="apollo">{{ after.call }}</span></button>
       </div>
